@@ -55,11 +55,11 @@ CreditSetu is a **borrower-side agent** with a **lender-side workspace**. One pr
 
 | Home | Chat with Setu |
 |---|---|
-| ![Home](docs/screenshots/home.png) | ![Chat](docs/screenshots/chat.png) |
+| ![CreditSetu home screen with the hero banner, Chat with Setu and guided-check buttons, credit-gap statistics and four 'How it works' steps](docs/screenshots/home.png) | ![Ask Setu chat screen showing a sample conversation about demo business Sunita with cash-flow figures and the message input](docs/screenshots/chat.png) |
 | **Every scheme with its source** | **Full Hindi experience** |
-| ![Schemes in chat](docs/screenshots/chat-schemes.png) | ![Hindi chat](docs/screenshots/chat-hindi.png) |
+| ![Ask Setu chat screen showing a monthly money-in/money-out bar chart, a suggested loan plan and an eligible MUDRA Kishore scheme card](docs/screenshots/chat-schemes.png) | ![Ask Setu chat screen in Hindi showing Setu's guidance in Devanagari, sample borrower details and yes/no/unsure reply buttons](docs/screenshots/chat-hindi.png) |
 | **Bank officer queue** | **Bank officer file view** |
-| ![Bank queue](docs/screenshots/bank-queue.png) | ![Bank file](docs/screenshots/bank-file.png) |
+| ![Bank officer workspace showing the incoming owner-approved files table with reference, business, amount, readiness score, status and missing documents](docs/screenshots/bank-queue.png) | ![Open owner-approved loan file for Sunita Tailoring Works showing readiness score 73, the requested PM Vishwakarma and MUDRA Kishore plan, and the summary tab](docs/screenshots/bank-file.png) |
 
 > All demo data is **synthetic**: a 14-month statement for Sunita, a PDF version of it, a quotation photo, and six fictional businesses in the bank queue.
 
