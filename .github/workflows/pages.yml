@@ -75,21 +75,6 @@ jobs:
           name: screenshot-baselines
           path: site/tests/__screenshots__
 
-      - name: DEBUG where screenshot diffs are
-        if: ${{ failure() }}
-        run: |
-          pip install -q pillow
-          python3 - <<'PY'
-          import glob
-          from PIL import Image
-          for f in glob.glob('test-results/**/*-diff.png', recursive=True):
-              im = Image.open(f).convert('RGB'); w, h = im.size; px = im.load()
-              print('DIFF', f, w, h)
-              for y0 in range(0, h, 40):
-                  cols = [x for y in range(y0, min(h, y0 + 40)) for x in range(w) if px[x, y][0] > 200 and px[x, y][1] < 80 and px[x, y][2] < 80]
-                  if len(cols) > 30:
-                      print(f'  y {y0}-{y0+40}: {len(cols)} px, x {min(cols)}-{max(cols)}')
-          PY
       - name: Upload the test report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
