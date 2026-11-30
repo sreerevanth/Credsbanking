@@ -143,6 +143,14 @@ def test_locale_words_match_at_word_starts_only():
     assert find_new_unit("नवीन धंदा, जुना माल") is True                         # a new business selling old goods
 
 
+def test_assamese_letters_ra_and_wa_parse():
+    from credsbanking.agent.nlu import find_trade
+    assert find_trade("মই দৰ্জী") == "tailor"            # ৰ, not Bengali র
+    assert find_trade("মই ৰাজমিস্ত্ৰী") == "mason"
+    assert find_trade("মই কুমাৰ") == "potter"
+    assert find_trade("মোৰ ৱেল্ডিঙৰ দোকান") == "fabrication"   # ৱ, not Bengali ও/ব
+
+
 def test_locales_ship_inside_the_package():
     from pathlib import Path
     assert i18n.LOCALES == Path(i18n.__file__).resolve().parent / "locales"
