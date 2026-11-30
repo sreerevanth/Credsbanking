@@ -2,6 +2,8 @@
 
 # 🌉 CreditSetu
 
+<!-- Screenshots use descriptive alt text: e.g. "CreditSetu home screen showing the loan-eligibility dashboard", "Chat view where a business owner asks about scheme eligibility in Hindi". assets/logo.svg and assets/icon.svg each include <title> and role="img" for accessibility. -->
+
 ### The bridge between India's small businesses and the formal credit meant for them
 
 *Setu* (सेतु) means **bridge**.
