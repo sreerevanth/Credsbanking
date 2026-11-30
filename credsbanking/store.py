@@ -49,7 +49,8 @@ CREATE TABLE IF NOT EXISTS applications (
     status TEXT NOT NULL DEFAULT 'received',
     officer_note TEXT DEFAULT '',
     source TEXT DEFAULT 'owner',
-    dek TEXT
+    dek TEXT,
+    review_json TEXT
 );
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -77,8 +78,10 @@ def connect(path: Optional[Path] = None):
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA secure_delete=ON")  # overwrite freed pages, so replaced plaintext doesn't linger
     con.executescript(SCHEMA)
-    if "dek" not in {r[1] for r in con.execute("PRAGMA table_info(applications)")}:
-        con.execute("ALTER TABLE applications ADD COLUMN dek TEXT")  # databases from before encryption
+    cols = {r[1] for r in con.execute("PRAGMA table_info(applications)")}
+    for col in ("dek", "review_json"):  # databases from before encryption / officer review flags
+        if col not in cols:
+            con.execute(f"ALTER TABLE applications ADD COLUMN {col} TEXT")
     audit.migrate(con)
     try:
         yield con
@@ -99,21 +102,21 @@ def new_ref(rng: Optional[random.Random] = None) -> str:
 def submit(*, business_name: str, owner_name: str, trade: str, district: str, state: str, amount: int,
            score: int, band: str, plan: list, file_json: str, draft_md: str, documents: list,
            source: str = "owner", created_at: Optional[str] = None, path: Optional[Path] = None,
-           ref: Optional[str] = None) -> str:
+           ref: Optional[str] = None, review: Optional[list] = None) -> str:
     ref = ref or new_ref()
     at = created_at or _now()
     secret = {"file_json": file_json, "draft_md": draft_md, "documents_json": json.dumps(documents, ensure_ascii=False),
-              "dek": None}
+              "review_json": json.dumps(review or [], ensure_ascii=False), "dek": None}
     if crypto.enabled():
         crypto.seal_row(secret, ref)
     with connect(path) as con:
         con.execute(
             "INSERT INTO applications (ref, created_at, updated_at, business_name, owner_name, trade, district, state,"
-            " amount, score, band, plan_json, file_json, draft_md, documents_json, status, source, dek)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " amount, score, band, plan_json, file_json, draft_md, documents_json, status, source, dek, review_json)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (ref, at, at, business_name, owner_name, trade, district, state, amount, score, band,
              json.dumps(plan, ensure_ascii=False), secret["file_json"], secret["draft_md"], secret["documents_json"],
-             "received", source, secret["dek"]))
+             "received", source, secret["dek"], secret["review_json"]))
         audit.append(con, ref, at, "received", "Owner-approved file received via Credsbanking.", "system")
     return ref
 
@@ -141,6 +144,7 @@ def get(ref: str, path: Optional[Path] = None) -> Optional[dict]:
     app["plan"] = json.loads(app["plan_json"] or "[]")
     app["documents"] = json.loads(app["documents_json"] or "[]")
     app["file"] = json.loads(app["file_json"] or "{}")
+    app["review_flags"] = json.loads(app.pop("review_json", None) or "[]")  # officer-only
     return app
 
 
@@ -149,6 +153,7 @@ def list_all(path: Optional[Path] = None) -> list[dict]:
         rows = [crypto.open_row(dict(r)) for r in con.execute("SELECT * FROM applications ORDER BY created_at DESC")]
     for r in rows:
         r.pop("dek", None)
+        r["n_flags"] = len(json.loads(r.pop("review_json", None) or "[]"))
         docs = json.loads(r.get("documents_json") or "[]")
         r["missing_docs"] = sum(1 for d in docs if d.get("status") == "missing")
     return rows
@@ -184,13 +189,15 @@ def encrypt_existing(path: Optional[Path] = None) -> int:
         raise crypto.KeyError_("Set CREDSBANKING_KEY before encrypting existing applications.")
     changed = 0
     with connect(path) as con:
-        rows = [dict(r) for r in con.execute("SELECT ref, file_json, draft_md, documents_json, dek FROM applications")]
+        cols = ", ".join(crypto.ENCRYPTED_COLUMNS)
+        rows = [dict(r) for r in con.execute(f"SELECT ref, {cols}, dek FROM applications")]
         for row in rows:
             if row["dek"] and any(crypto.is_encrypted(row[c]) for c in crypto.ENCRYPTED_COLUMNS):
                 continue
             crypto.seal_row(row, row["ref"])
-            con.execute("UPDATE applications SET file_json=?, draft_md=?, documents_json=?, dek=? WHERE ref=?",
-                        (row["file_json"], row["draft_md"], row["documents_json"], row["dek"], row["ref"]))
+            sets = ", ".join(f"{c}=?" for c in crypto.ENCRYPTED_COLUMNS)
+            con.execute(f"UPDATE applications SET {sets}, dek=? WHERE ref=?",
+                        (*(row[c] for c in crypto.ENCRYPTED_COLUMNS), row["dek"], row["ref"]))
             changed += 1
     if changed:
         _vacuum(path)  # rebuild the file so no page still holds the old plaintext

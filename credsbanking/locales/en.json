@@ -266,6 +266,10 @@
  },
  "officer": {
   "title": "Bank officer workspace",
+  "flags": "Questions to ask ({n})",
+  "flags_none": "Nothing in the statement stands out for follow-up.",
+  "flags_note": "These are prompts for a conversation, not findings. They are worked out from the statement, shown only to officers, and never change the score or eligibility.",
+  "flags_ask": "Ask",
   "history": "Status history",
   "history_ok": "History consistent: {n} chained events with no edits, gaps or reordering. Removal of the latest events shows only against a saved anchor (credsbanking audit verify --anchor).",
   "history_bad": "History check failed. An event for this file was changed after it was written:",

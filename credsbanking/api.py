@@ -222,7 +222,7 @@ def create_app() -> FastAPI:
         if status:
             rows = [r for r in rows if r["status"] == status]
         keep = ("ref", "created_at", "updated_at", "business_name", "owner_name", "trade", "district", "state",
-                "amount", "score", "band", "status", "missing_docs", "source")
+                "amount", "score", "band", "status", "missing_docs", "n_flags", "source")
         return {"applications": [{k: r.get(k) for k in keep} for r in rows]}
 
     @api.get("/v1/officer/applications/{ref}", tags=["officer"])

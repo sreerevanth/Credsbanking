@@ -1,7 +1,7 @@
 """Encryption at rest for loan files (envelope encryption).
 
 Each application gets its own random 256-bit data key (DEK). The DEK encrypts the sensitive
-columns (``file_json``, ``draft_md``, ``documents_json``) with AES-256-GCM, and is itself
+columns (``file_json``, ``draft_md``, ``documents_json``, ``review_json``) with AES-256-GCM, and is itself
 wrapped by a key-encryption key (KEK) from a :class:`KeyProvider`. The default provider reads
 ``CREDSBANKING_KEY``; a KMS adapter only has to implement ``wrap`` / ``unwrap``.
 
@@ -28,7 +28,7 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 FIELD_PREFIX = "enc:v1:"
-ENCRYPTED_COLUMNS = ("file_json", "draft_md", "documents_json")
+ENCRYPTED_COLUMNS = ("file_json", "draft_md", "documents_json", "review_json")
 
 
 class KeyError_(Exception):

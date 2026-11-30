@@ -5,6 +5,7 @@ from __future__ import annotations
 import hmac
 import os
 from datetime import datetime
+from html import escape
 
 import pandas as pd
 import streamlit as st
@@ -116,7 +117,8 @@ def render() -> None:
             note = f" · {e['note']}" if e.get("note") else ""
             st.markdown(f"`{e['at'].replace('T', ' ')}` **{labels.get(e['status'], e['status'])}** · {e.get('actor') or ''}{note}")
 
-    tabs = st.tabs([t["summary"], t["cashflow"], t["schemes"], t["docs"], t["full"]])
+    flags = app.get("review_flags", [])
+    tabs = st.tabs([t["summary"], t["cashflow"], t["schemes"], t["docs"], t["full"], t["flags"].format(n=len(flags))])
     with tabs[0]:
         a, b = st.columns([1, 2])
         a.markdown(f"<div class='cs-card'><div class='score-big'>{sc.get('total', '–')}</div><div class='small'>{t['score']} · {sc.get('band', '')}</div>"
@@ -150,6 +152,16 @@ def render() -> None:
     with tabs[4]:
         st.markdown(app["draft_md"] or "")
         st.download_button("Download JSON loan file", app["file_json"] or "{}", file_name=f"{app['ref']}.json")
+    with tabs[5]:
+        st.caption(t["flags_note"])
+        if not flags:
+            st.markdown(t["flags_none"])
+        for fl in flags:
+            # payer names come from the uploaded statement, so escape everything shown as HTML
+            st.markdown(f"<div class='cs-card'><b>{escape(fl['title'])}</b><p>{escape(fl['detail'])}</p>"
+                        f"<p><i>{t['flags_ask']}:</i> {escape(fl['ask'])}</p></div>", unsafe_allow_html=True)
+            if fl.get("transactions"):
+                st.dataframe(pd.DataFrame(fl["transactions"]), hide_index=True, width="stretch")
 
     st.markdown(f"#### {t['action']}")
     with st.form(f"act_{ref}"):

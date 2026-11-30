@@ -9,6 +9,7 @@ from typing import Optional
 from .application import document_checklist, draft_application, loan_file_json
 from .models import Applicant, CashFlowProfile, ReadinessScore
 from .profile import build_profile
+from .review_flags import review_flags
 from .schemes import match_schemes, suggest_plan
 from .score import plan_emi, readiness_score
 
@@ -41,6 +42,7 @@ class LoanPackage:
     analysis: Analysis
     applicant: Applicant
     have: set = field(default_factory=set)
+    review: list = field(default_factory=list)   # officer-only questions; never part of the score or file
 
 
 def build_package(applicant: Applicant, txns: list, have: Optional[set] = None) -> LoanPackage:
@@ -49,7 +51,8 @@ def build_package(applicant: Applicant, txns: list, have: Optional[set] = None) 
     checklist = document_checklist(applicant, have, a.plan)
     draft = draft_application(applicant, a.profile, a.score, a.plan, a.results, checklist)
     file_json = loan_file_json(applicant, a.profile, a.score, a.plan, a.results)
-    return LoanPackage(draft, file_json, checklist, a, applicant, have)
+    review = [f.as_dict() for f in review_flags(txns)]   # computed after, and apart from, the analysis
+    return LoanPackage(draft, file_json, checklist, a, applicant, have, review)
 
 
 def submission_kwargs(pkg: LoanPackage) -> dict:
@@ -57,4 +60,4 @@ def submission_kwargs(pkg: LoanPackage) -> dict:
     return dict(business_name=ap.business_name, owner_name=ap.owner_name, trade=ap.trade or "",
                 district=ap.district, state=ap.state, amount=int(ap.loan_amount or 0),
                 score=an.score.total, band=an.score.band, plan=an.plan, file_json=pkg.file_json,
-                draft_md=pkg.draft_md, documents=pkg.checklist)
+                draft_md=pkg.draft_md, documents=pkg.checklist, review=pkg.review)
