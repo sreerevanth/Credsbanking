@@ -16,7 +16,12 @@ const SECTIONS = ['#languages', '#bank', '#how', '#fair', '#contribute', '#faq',
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
-  await page.evaluate(() => document.fonts.ready);
+  // Script fonts (the assistants' names) load only once their glyphs are laid out, which can be after
+  // fonts.ready first resolves: load every face up front so each shot uses the final fonts.
+  await page.evaluate(async () => {
+    await Promise.all([...document.fonts].map((f) => f.load().catch(() => null)));
+    await document.fonts.ready;
+  });
   // load every lazy image before any shot
   await page.evaluate(async () => {
     for (const img of document.querySelectorAll('img[loading="lazy"]')) img.loading = 'eager';
