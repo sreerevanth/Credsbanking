@@ -82,6 +82,15 @@ def _build_parser() -> argparse.ArgumentParser:
     ae.add_argument("--out", type=Path, help="File to write (default: print)")
     ae.add_argument("--db", type=Path)
 
+    k = sub.add_parser("keys", help="Encryption at rest: make, apply and rotate keys")
+    ksub = k.add_subparsers(dest="keys_cmd", required=True)
+    ksub.add_parser("generate", help="Print a new random key for CREDSBANKING_KEY")
+    for name, help_ in (("status", "Count plain and encrypted applications, by key"),
+                        ("encrypt-existing", "Encrypt every plain application with CREDSBANKING_KEY"),
+                        ("rotate", "Re-wrap every data key under CREDSBANKING_KEY (old keys in CREDSBANKING_OLD_KEYS)")):
+        kp = ksub.add_parser(name, help=help_)
+        kp.add_argument("--db", type=Path, help="Database path (default: CREDSBANKING_DB)")
+
     a = sub.add_parser("api", help="Run the REST API (needs fastapi and uvicorn)")
     a.add_argument("--host", default="127.0.0.1")
     a.add_argument("--port", type=int, default=8000)
@@ -218,6 +227,31 @@ def cmd_audit(args: argparse.Namespace, out) -> int:
     return 0
 
 
+def cmd_keys(args: argparse.Namespace, out) -> int:
+    from . import crypto, store
+    try:
+        if args.keys_cmd == "generate":
+            print(crypto.generate_key(), file=out)
+            print("Keep it in a secret store. Losing it makes encrypted applications unreadable.", file=sys.stderr)
+            return 0
+        if args.keys_cmd == "status":
+            st = store.encryption_status(args.db)
+            current = crypto.provider().current_id()
+            print(f"Current key: {current or 'none (CREDSBANKING_KEY not set; new files are stored plain)'}", file=out)
+            print(f"Plain applications: {st['plain']}", file=out)
+            for kid, n in sorted(st["by_key"].items()):
+                print(f"Encrypted under {kid}: {n}" + ("  (current)" if kid == current else ""), file=out)
+            return 0
+        if args.keys_cmd == "encrypt-existing":
+            print(f"Encrypted {store.encrypt_existing(args.db)} applications.", file=out)
+            return 0
+        print(f"Re-wrapped {store.rotate_key(args.db)} data keys under {crypto.provider().current_id()}.", file=out)
+        return 0
+    except crypto.KeyError_ as e:
+        print(f"error: {e}", file=out)
+        return 2
+
+
 def main(argv: Optional[list[str]] = None, out=None) -> int:
     out = out or sys.stdout
     args = _build_parser().parse_args(argv)
@@ -229,6 +263,8 @@ def main(argv: Optional[list[str]] = None, out=None) -> int:
         return cmd_rules_validate(args, out)
     if args.cmd == "audit":
         return cmd_audit(args, out)
+    if args.cmd == "keys":
+        return cmd_keys(args, out)
     return cmd_api(args, out)
 
 

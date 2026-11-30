@@ -1,5 +1,6 @@
 streamlit>=1.46
 pandas>=2.0
+cryptography>=42         # encryption at rest (CREDSBANKING_KEY)
 pdfplumber>=0.11          # PDF bank statements
 rapidocr_onnxruntime>=1.2 # on-device OCR for quotation / invoice photos
 pillow>=10

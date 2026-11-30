@@ -202,7 +202,7 @@ ruff check .
 credsbanking rules validate
 ```
 
-**Optional settings** (see [`.env.example`](.env.example)): `CREDSBANKING_OFFICER_PIN` locks the bank workspace behind a PIN, `CREDSBANKING_OFFICER_TOKEN` turns on the officer API, `CREDSBANKING_RULES` points at a different rules file, and `CREDSBANKING_DB` sets where applications are stored.
+**Optional settings** (see [`.env.example`](.env.example)): `CREDSBANKING_OFFICER_PIN` locks the bank workspace behind a PIN, `CREDSBANKING_OFFICER_TOKEN` turns on the officer API, `CREDSBANKING_RULES` points at a different rules file, `CREDSBANKING_DB` sets where applications are stored, and `CREDSBANKING_KEY` encrypts loan files at rest (see below).
 
 **Deploy a free public link:** see [DEPLOY.md](DEPLOY.md) (Streamlit Community Cloud in about 5 minutes; Docker and Hugging Face Spaces also covered).
 
@@ -239,6 +239,8 @@ credsbanking check --trade tailor --amount 300000 --existing --age 34 --no-defau
 credsbanking rules validate                            # check data/schemes.json (CI runs this too)
 credsbanking audit verify                              # check that no status change was edited afterwards
 ```
+
+**Encryption at rest.** Set `CREDSBANKING_KEY` (make one with `credsbanking keys generate`) and each new application's loan file, draft and document list are encrypted with AES-256-GCM, under a data key of its own that is wrapped by your key. Names, trade, district, amount and status stay plain, so the officer queue can still list and sort. `credsbanking keys encrypt-existing` migrates older files, and `credsbanking keys status` shows what's covered. To rotate, put the old key in `CREDSBANKING_OLD_KEYS`, the new one in `CREDSBANKING_KEY`, and run `credsbanking keys rotate`. Only the small data keys are rewritten. A KMS can replace the environment key by implementing `wrap`/`unwrap` ([`crypto.py`](credsbanking/crypto.py)). The threat model is in [SECURITY.md](SECURITY.md#encryption-at-rest).
 
 **Audit log.** Every status change is hash-chained to the one before it, both across the whole store and per file. An edited event, or one removed or reordered from inside the history, shows up in `credsbanking audit verify` and on the officer file. Removing the *newest* events, or rebuilding the whole chain, can only be caught against a head saved somewhere else: run `credsbanking audit head` regularly and check later with `--anchor <hash>`. `credsbanking audit export --out history.jsonl` writes the events plus the hashing recipe, so an auditor can check them without Credsbanking (`audit verify --file history.jsonl`). The algorithm is in [`audit.py`](credsbanking/audit.py).
 
