@@ -12,6 +12,10 @@ const MASKS = { '#how': '.mo-pc__visual img', '#fair': '.panel .stage' };
 // On the phone these two sections are two screens tall and hold rescaled screenshots and mocks; CI's
 // Chromium differs from a local run by about 4% of pixels there, so they get a wider tolerance.
 const PHONE_TOLERANCE = { '#how': 0.06, '#fair': 0.06 };
+// On the phone the assistants' names in 13 scripts rasterize differently between CI and a local run, though
+// their layout matches: mask just those names there (desktop and tablet still compare them, and
+// landing.spec checks that every name is on the page).
+const PHONE_MASKS = { '#languages': '.lang__native' };
 const SECTIONS = ['#languages', '#bank', '#how', '#fair', '#contribute', '#faq', '#developers', 'footer.closing'];
 
 test.beforeEach(async ({ page }) => {
@@ -40,7 +44,7 @@ for (const sel of SECTIONS) {
     await page.waitForTimeout(400);
     await expect(el).toHaveScreenshot(`${sel.replace(/[#.]/g, '').replace(/\s+/g, '-')}.png`, {
       style: SECTION_STYLE,
-      mask: MASKS[sel] ? [page.locator(MASKS[sel])] : [],
+      mask: [MASKS[sel], isMobile && PHONE_MASKS[sel]].filter(Boolean).map((m) => page.locator(m)),
       ...(isMobile && PHONE_TOLERANCE[sel] ? { maxDiffPixelRatio: PHONE_TOLERANCE[sel] } : {}),
     });
   });
