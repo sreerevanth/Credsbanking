@@ -14,7 +14,8 @@ const MASKS = { '#how': '.mo-pc__visual img', '#fair': '.panel .stage' };
 const PHONE_TOLERANCE = { '#how': 0.06, '#fair': 0.06 };
 // A section taller than the phone screen is captured partly from off-screen paint, which differs between
 // machines (the fixed action bar even showed through). For these, grow the screen to the section first.
-const PHONE_FIT = new Set(['#languages']);
+// The footer is about 1,050px tall on a phone, so it needs the same treatment.
+const PHONE_FIT = new Set(['#languages', 'footer.closing']);
 const SECTIONS = ['#languages', '#bank', '#how', '#fair', '#contribute', '#faq', '#developers', 'footer.closing'];
 
 test.beforeEach(async ({ page }) => {
