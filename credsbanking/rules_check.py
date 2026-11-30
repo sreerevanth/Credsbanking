@@ -106,6 +106,13 @@ def validate_rules(rules: Any, *, today: date | None = None) -> Report:
         except ValueError:
             report.errors.append(f"'checked_on' must be YYYY-MM-DD, got {checked_on!r}")
 
+    for key in ("c_expired", "c_expired_fix"):
+        for lang in LANGUAGES:
+            if rules.get(key) and not rules.get(f"{key}_{lang}"):
+                report.warnings.append(f"no '{key}_{lang}' translation")
+    if any("valid_until" in s for s in rules["schemes"] if isinstance(s, dict)) and "{date}" not in rules.get("c_expired", ""):
+        report.errors.append("schemes use 'valid_until', so 'c_expired' must exist and contain {date}")
+
     seen_ids: set[str] = set()
     for idx, scheme in enumerate(rules["schemes"]):
         sid = scheme.get("id", f"#{idx}") if isinstance(scheme, dict) else f"#{idx}"
@@ -131,6 +138,18 @@ def validate_rules(rules: Any, *, today: date | None = None) -> Report:
                     report.errors.append(f"{where}: '{num}' must be a positive number")
 
         n_sources = _check_sources(scheme, where, report)
+
+        for key, why in (("valid_until", "it is no longer shown as eligible; check whether it was extended"),
+                         ("verify_after", "please re-check this scheme against its official source")):
+            if key not in scheme:
+                continue
+            try:
+                when = date.fromisoformat(str(scheme[key]))
+            except ValueError:
+                report.errors.append(f"{where}: '{key}' must be YYYY-MM-DD, got {scheme[key]!r}")
+                continue
+            if when < (today or date.today()):
+                report.warnings.append(f"{where}: {key} {when.isoformat()} has passed; {why}")
 
         for lang in LANGUAGES:
             for key in TRANSLATED_SCHEME_KEYS:

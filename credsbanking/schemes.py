@@ -7,6 +7,9 @@ applicant's facts and returns pass / fail / unknown. A scheme is:
 - ``needs_info`` if none fail but at least one depends on a fact we don't have
 - ``eligible``   if every applicable criterion passes
 
+A scheme past its ``valid_until`` date is never ``eligible``: it becomes ``needs_info`` with a
+criterion saying until when it was approved, and it is left out of suggested plans.
+
 The LLM never decides eligibility; it can only rephrase these results.
 """
 
@@ -14,9 +17,11 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import date
 from pathlib import Path
 from typing import Optional
 
+from . import i18n
 from .models import Applicant, CriterionResult, SchemeResult
 
 DEFAULT_RULES = Path(__file__).resolve().parent.parent / "data" / "schemes.json"
@@ -74,7 +79,22 @@ def localized(obj: dict, key: str, lang: str, default: str = "") -> str:
     return _l(obj, key, lang, default)
 
 
-def evaluate_scheme(rule: dict, applicant: Applicant, lang: str = "en") -> SchemeResult:
+def _long_date(d: date, lang: str) -> str:
+    month = d.strftime("%B")
+    return f"{d.day} {i18n.section(lang, 'months').get(month, month)} {d.year}"
+
+
+def expired_on(rule: dict, today: Optional[date] = None) -> Optional[date]:
+    """The scheme's ``valid_until`` date if it has passed, else None."""
+    until = rule.get("valid_until")
+    if not until:
+        return None
+    until_d = date.fromisoformat(until)
+    return until_d if (today or date.today()) > until_d else None
+
+
+def evaluate_scheme(rule: dict, applicant: Applicant, lang: str = "en", rules: Optional[dict] = None,
+                    today: Optional[date] = None) -> SchemeResult:
     facts = applicant.as_facts()
     sources = rule.get("sources", [])
     results: list[CriterionResult] = []
@@ -88,6 +108,14 @@ def evaluate_scheme(rule: dict, applicant: Applicant, lang: str = "en") -> Schem
         results.append(CriterionResult(text=_l(crit, "text", lang), status=status,
                                        source_title=src["title"], source_url=src["url"],
                                        fix=_l(crit, "fix", lang)))
+
+    ended = expired_on(rule, today)
+    if ended:
+        texts = rules or load_rules()
+        src = sources[0] if sources else {"title": "", "url": ""}
+        results.append(CriterionResult(text=_l(texts, "c_expired", lang).format(date=_long_date(ended, lang)),
+                                       status="unknown", source_title=src["title"], source_url=src["url"],
+                                       fix=_l(texts, "c_expired_fix", lang)))
 
     if any(r.status == "fail" for r in results):
         overall = "not_fit"
@@ -105,21 +133,22 @@ def evaluate_scheme(rule: dict, applicant: Applicant, lang: str = "en") -> Schem
         status=overall, summary=_l(rule, "summary", lang), benefit=_l(rule, "benefit", lang),
         apply_via=_l(rule, "apply_via", lang), criteria=results, covers_amount=covers,
         indicative_rate=rule.get("indicative_rate"), tenure_months=rule.get("tenure_months"),
-        status_note=_l(rule, "status_note", lang),
+        status_note=_l(rule, "status_note", lang), expired=bool(ended),
     )
 
 
 STATUS_ORDER = {"eligible": 0, "needs_info": 1, "not_fit": 2}
 
 
-def match_schemes(applicant: Applicant, rules: Optional[dict] = None, lang: str = "en") -> list[SchemeResult]:
+def match_schemes(applicant: Applicant, rules: Optional[dict] = None, lang: str = "en",
+                  today: Optional[date] = None) -> list[SchemeResult]:
     """Evaluate every scheme. Loans first (cheapest indicative rate first), then guarantees.
 
     MUDRA categories that don't match the loan amount are dropped from the list
     instead of shown as "not a fit", so the owner sees one MUDRA answer.
     """
     rules = rules or load_rules()
-    results = [evaluate_scheme(r, applicant, lang) for r in rules["schemes"]]
+    results = [evaluate_scheme(r, applicant, lang, rules=rules, today=today) for r in rules["schemes"]]
 
     mudra = [r for r in results if r.scheme == "PM MUDRA Yojana"]
     keep_mudra = [r for r in mudra if r.status != "not_fit"] or mudra[:1]
@@ -135,10 +164,11 @@ def suggest_plan(applicant: Applicant, results: list[SchemeResult], lang: str = 
     """Greedy plan: fill the loan need from the cheapest eligible / likely-eligible loans first.
 
     Returns [{"scheme_id", "name", "amount", "rate", "tenure_months", "status"}]. The owner decides.
+    Schemes past their ``valid_until`` date are never put in a plan.
     """
     need = applicant.loan_amount or 0
     plan = []
-    candidates = [r for r in results if r.kind == "loan" and r.status in ("eligible", "needs_info")]
+    candidates = [r for r in results if r.kind == "loan" and r.status in ("eligible", "needs_info") and not r.expired]
     candidates.sort(key=lambda r: (r.indicative_rate or 99, STATUS_ORDER[r.status]))
     used_schemes = set()
     for r in candidates:

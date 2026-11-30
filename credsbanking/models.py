@@ -96,6 +96,7 @@ class SchemeResult:
     indicative_rate: Optional[float] = None
     tenure_months: Optional[int] = None
     status_note: str = ""
+    expired: bool = False  # past the scheme's ``valid_until`` date in the rules
 
 
 @dataclass

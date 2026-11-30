@@ -1,6 +1,36 @@
 {
   "checked_on": "2026-11-20",
   "disclaimer": "Prototype rules encoded from official sources for demonstration. Always confirm on the linked official page before applying.",
+  "c_expired": "Officially approved only until {date}. These rules have no confirmation that it continues.",
+  "c_expired_hi": "आधिकारिक मंज़ूरी केवल {date} तक थी। इन नियमों में इसके जारी रहने की पुष्टि नहीं है।",
+  "c_expired_mr": "अधिकृत मंजुरी फक्त {date} पर्यंत होती. या नियमांमध्ये ती पुढे सुरू असल्याची पुष्टी नाही.",
+  "c_expired_bn": "সরকারি অনুমোদন ছিল শুধু {date} পর্যন্ত। এই নিয়মে প্রকল্পটি চালু থাকার নিশ্চয়তা নেই।",
+  "c_expired_gu": "સત્તાવાર મંજૂરી માત્ર {date} સુધી હતી. આ નિયમોમાં યોજના ચાલુ રહેવાની પુષ્ટિ નથી.",
+  "c_expired_pa": "ਸਰਕਾਰੀ ਮਨਜ਼ੂਰੀ ਸਿਰਫ਼ {date} ਤੱਕ ਸੀ। ਇਨ੍ਹਾਂ ਨਿਯਮਾਂ ਵਿੱਚ ਯੋਜਨਾ ਜਾਰੀ ਰਹਿਣ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੈ।",
+  "c_expired_or": "ସରକାରୀ ଅନୁମୋଦନ କେବଳ {date} ପର୍ଯ୍ୟନ୍ତ ଥିଲା। ଏହି ନିୟମରେ ଯୋଜନା ଜାରି ରହିବାର ନିଶ୍ଚିତତା ନାହିଁ।",
+  "c_expired_as": "চৰকাৰী অনুমোদন কেৱল {date} লৈকে আছিল। এই নিয়মত আঁচনিখন চলি থকাৰ নিশ্চয়তা নাই।",
+  "c_expired_ta": "அதிகாரப்பூர்வ ஒப்புதல் {date} வரை மட்டுமே இருந்தது. இந்த விதிகளில் திட்டம் தொடர்வது உறுதிசெய்யப்படவில்லை.",
+  "c_expired_te": "అధికారిక ఆమోదం {date} వరకు మాత్రమే ఉంది. ఈ నియమాలలో పథకం కొనసాగుతున్నట్లు నిర్ధారణ లేదు.",
+  "c_expired_kn": "ಅಧಿಕೃತ ಅನುಮೋದನೆ {date} ವರೆಗೆ ಮಾತ್ರ ಇತ್ತು. ಈ ನಿಯಮಗಳಲ್ಲಿ ಯೋಜನೆ ಮುಂದುವರಿದಿರುವುದು ದೃಢಪಟ್ಟಿಲ್ಲ.",
+  "c_expired_ml": "ഔദ്യോഗിക അംഗീകാരം {date} വരെ മാത്രമായിരുന്നു. ഈ നിയമങ്ങളിൽ പദ്ധതി തുടരുന്നതായി സ്ഥിരീകരിച്ചിട്ടില്ല.",
+  "c_expired_ur": "سرکاری منظوری صرف {date} تک تھی۔ ان اصولوں میں اسکیم جاری رہنے کی تصدیق نہیں ہے۔",
+  "c_expired_ne": "आधिकारिक स्वीकृति {date} सम्म मात्र थियो। यी नियममा योजना जारी रहेको पुष्टि छैन।",
+  "c_expired_sd": "سرڪاري منظوري رڳو {date} تائين هئي. انهن اصولن ۾ اسڪيم جاري رهڻ جي تصديق ناهي.",
+  "c_expired_fix": "Check the official portal, or ask your bank whether the scheme is still open, before applying.",
+  "c_expired_fix_hi": "आवेदन से पहले आधिकारिक पोर्टल देखें या बैंक से पूछें कि योजना अभी खुली है या नहीं।",
+  "c_expired_fix_mr": "अर्ज करण्यापूर्वी अधिकृत पोर्टल पाहा किंवा बँकेला विचारा की योजना अजून सुरू आहे का.",
+  "c_expired_fix_bn": "আবেদনের আগে সরকারি পোর্টাল দেখুন বা ব্যাংককে জিজ্ঞেস করুন প্রকল্পটি এখনও চালু আছে কি না।",
+  "c_expired_fix_gu": "અરજી કરતા પહેલાં સત્તાવાર પોર્ટલ જુઓ અથવા બેંકને પૂછો કે યોજના હજુ ચાલુ છે કે નહીં.",
+  "c_expired_fix_pa": "ਅਰਜ਼ੀ ਦੇਣ ਤੋਂ ਪਹਿਲਾਂ ਸਰਕਾਰੀ ਪੋਰਟਲ ਦੇਖੋ ਜਾਂ ਬੈਂਕ ਤੋਂ ਪੁੱਛੋ ਕਿ ਯੋਜਨਾ ਅਜੇ ਖੁੱਲ੍ਹੀ ਹੈ ਜਾਂ ਨਹੀਂ।",
+  "c_expired_fix_or": "ଆବେଦନ ପୂର୍ବରୁ ସରକାରୀ ପୋର୍ଟାଲ ଦେଖନ୍ତୁ କିମ୍ବା ବ୍ୟାଙ୍କକୁ ପଚାରନ୍ତୁ ଯୋଜନା ଏବେ ବି ଖୋଲା ଅଛି କି ନାହିଁ।",
+  "c_expired_fix_as": "আবেদনৰ আগতে চৰকাৰী পৰ্টেল চাওক বা বেংকক সোধক আঁচনিখন এতিয়াও খোলা আছে নে নাই।",
+  "c_expired_fix_ta": "விண்ணப்பிக்கும் முன் அதிகாரப்பூர்வ இணையதளத்தைப் பாருங்கள் அல்லது திட்டம் இன்னும் திறந்துள்ளதா என வங்கியிடம் கேளுங்கள்.",
+  "c_expired_fix_te": "దరఖాస్తు చేసే ముందు అధికారిక పోర్టల్ చూడండి లేదా పథకం ఇంకా తెరిచి ఉందో లేదో బ్యాంకును అడగండి.",
+  "c_expired_fix_kn": "ಅರ್ಜಿ ಸಲ್ಲಿಸುವ ಮೊದಲು ಅಧಿಕೃತ ಪೋರ್ಟಲ್ ನೋಡಿ ಅಥವಾ ಯೋಜನೆ ಇನ್ನೂ ತೆರೆದಿದೆಯೇ ಎಂದು ಬ್ಯಾಂಕ್ ಅನ್ನು ಕೇಳಿ.",
+  "c_expired_fix_ml": "അപേക്ഷിക്കും മുമ്പ് ഔദ്യോഗിക പോർട്ടൽ നോക്കുക, അല്ലെങ്കിൽ പദ്ധതി ഇപ്പോഴും തുറന്നിട്ടുണ്ടോ എന്ന് ബാങ്കിനോട് ചോദിക്കുക.",
+  "c_expired_fix_ur": "درخواست سے پہلے سرکاری پورٹل دیکھیں یا بینک سے پوچھیں کہ اسکیم ابھی کھلی ہے یا نہیں۔",
+  "c_expired_fix_ne": "आवेदन दिनुअघि आधिकारिक पोर्टल हेर्नुहोस् वा योजना अझै खुला छ कि छैन बैंकलाई सोध्नुहोस्।",
+  "c_expired_fix_sd": "درخواست کان اڳ سرڪاري پورٽل ڏسو يا بئنڪ کان پڇو ته اسڪيم اڃا کليل آهي يا نه.",
   "schemes": [
     {
       "id": "pm_vishwakarma_t1",
@@ -903,6 +933,7 @@
       "indicative_rate": 11.0,
       "tenure_months": 60,
       "apply_via": "PMEGP e-portal (KVIC)",
+      "valid_until": "2026-03-31",
       "status_note": "Verify: PMEGP was approved to 31 March 2026 and its continuation is being decided. Check the official portal before applying.",
       "sources": [
         {
@@ -1319,6 +1350,7 @@
       "summary": "Government credit guarantee that backs MUDRA loans, so the lender doesn't need collateral. The lender applies for it.",
       "benefit": "Collateral-free MUDRA loan; no action needed from you beyond applying for MUDRA.",
       "apply_via": "Automatic through the MUDRA lender",
+      "valid_until": "2031-03-31",
       "sources": [
         {
           "title": "CGFMU continuation to March 2031",
