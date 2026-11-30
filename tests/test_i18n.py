@@ -15,6 +15,8 @@ EN = i18n.raw("en")
 OTHERS = [code for code in i18n.languages() if code != "en"]
 # The bank officer workspace is for bank staff; a locale may leave it to English.
 OPTIONAL = ("officer.",)
+# Word tables whose keys are the words themselves.
+FREE = ("nlu.numbers",)
 
 
 def _leaves(node, prefix=""):
@@ -35,9 +37,11 @@ def _get(node, path):
 def test_locale_has_exactly_the_english_keys(lang):
     loc = i18n.raw(lang)
     en_keys = {k for k in i18n.key_paths(EN) if not k.startswith(OPTIONAL)}
-    loc_keys = {k for k in i18n.key_paths(loc) if not k.startswith(OPTIONAL)}
+    loc_keys = {k for k in i18n.key_paths(loc) if not k.startswith(OPTIONAL + FREE)}
+    en_keys = {k for k in en_keys if not k.startswith(FREE)}
     assert not (en_keys - loc_keys), f"{lang} is missing {sorted(en_keys - loc_keys)[:10]}"
-    assert not (loc_keys - i18n.key_paths(EN)), f"{lang} has keys English doesn't: {sorted(loc_keys - i18n.key_paths(EN))}"
+    stray = loc_keys - i18n.key_paths(EN)
+    assert not stray, f"{lang} has keys English doesn't: {sorted(stray)}"
 
 
 @pytest.mark.parametrize("lang", OTHERS)
@@ -96,7 +100,8 @@ def test_quick_reply_buttons_carry_a_whole_conversation(lang):
         last = replies[-1]
         if any(r["kind"] == "score" for r in replies):
             break
-        key = next((k for k in picks if last["text"].startswith(t[k][:10])), None)
+        key = next((k for k in picks if last["text"] == t[k] or ("{" in t[k] and last["text"].startswith(t[k].split("{")[0]))),
+                   None)
         assert key, f"{lang}: unexpected reply {last['text'][:80]!r}"
         replies = agent.handle(t[f"{key}_quick"][picks[key]])
         assert not any(r["text"] == t["unknown"] for r in replies), f"{lang}: '{t[f'{key}_quick'][picks[key]]}' not understood"

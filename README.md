@@ -6,7 +6,7 @@
 
 ### Loan readiness for India's small businesses, in the owner's own language
 
-An open-source assistant that reads a bank statement, checks six government schemes against their official rules and drafts a loan file the owner approves. **15 named assistants, one per language:** Maya (English) and Asha (आशा, Hindi and Hinglish) work today; Arjo, Gauri, Hetal, Gurpreet, Kathir, Lasya, Kiran, Nila, Lipi, Jonali, Zoya, Bibek and Sameer are [open issues you can pick up](#%EF%B8%8F-15-assistants-one-per-language).
+An open-source assistant that reads a bank statement, checks six government schemes against their official rules and drafts a loan file the owner approves. **15 named assistants, one per language:** Maya (English), Asha (आशा, Hindi and Hinglish) and Gauri (गौरी, Marathi) work today; Arjo, Hetal, Gurpreet, Kathir, Lasya, Kiran, Nila, Lipi, Jonali, Zoya, Bibek and Sameer are [open issues you can pick up](#%EF%B8%8F-15-assistants-one-per-language).
 
 [![SWoC Season 7](https://img.shields.io/badge/SWoC-Season%207-1D76DB?style=flat-square&logo=snowflake&logoColor=white)](https://www.swoc.in/)
 [![CI](https://github.com/sreerevanth/Credsbanking/actions/workflows/ci.yml/badge.svg)](https://github.com/sreerevanth/Credsbanking/actions/workflows/ci.yml)
@@ -16,7 +16,7 @@ An open-source assistant that reads a bank statement, checks six government sche
 ![Version](https://img.shields.io/badge/version-0.2.0-16233F?style=flat-square)
 <br>
 [![Assistants](https://img.shields.io/badge/assistants-15%20languages-8F5410?style=flat-square)](#%EF%B8%8F-15-assistants-one-per-language)
-![Live](https://img.shields.io/badge/live-English%20%C2%B7%20हिन्दी%20%C2%B7%20Hinglish-23694A?style=flat-square)
+![Live](https://img.shields.io/badge/live-English%20%C2%B7%20हिन्दी%20%C2%B7%20मराठी-23694A?style=flat-square)
 [![Open issues](https://img.shields.io/github/issues/sreerevanth/Credsbanking?style=flat-square&color=E8A33D&label=open%20issues)](https://github.com/sreerevanth/Credsbanking/issues)
 [![Good first issues](https://img.shields.io/github/issues/sreerevanth/Credsbanking/good%20first%20issue?style=flat-square&color=7057ff&label=good%20first%20issues)](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
 ![Tests](https://img.shields.io/badge/tests-69%20Python%20%2B%2063%20browser-23694A?style=flat-square)
@@ -52,7 +52,7 @@ An open-source assistant that reads a bank statement, checks six government sche
 
 ## ✨ At a glance
 
-- 🗣️ **Speaks the owner's language.** Each language has its own named assistant. Today Maya speaks English and Asha speaks Hindi and Hinglish (*"dedh lakh"*, *"तीन लाख चाहिए"*). Thirteen more Indian languages are open issues, each with a native-script name ready.
+- 🗣️ **Speaks the owner's language.** Each language has its own named assistant. Today Maya speaks English, Asha speaks Hindi and Hinglish (*"dedh lakh"*, *"तीन लाख चाहिए"*) and Gauri speaks Marathi. Twelve more Indian languages are on the way, each with a native-script name ready.
 - 🔗 **Every eligibility claim cites its source.** MUDRA, PM Vishwakarma, PMEGP, Stand-Up India, CGFMU and CGTMSE, each criterion linked to the official rule. If a fact is unknown, the answer is "needs info", never a guess.
 - ⚖️ **A fair score you can read.** The readiness score has no input for gender, caste, religion or region, and a test proves it. Every factor says what it measured and how to improve.
 - ✍️ **The owner approves, always.** Sending a file to the bank is a button for the owner, never a tool the AI can call.
@@ -111,7 +111,7 @@ A loan conversation is easier in the language you think in. So every language ge
 | 🟢 | English | **Maya** | Live: chat and full UI |
 | 🟢 | Hindi · हिन्दी (and Hinglish) | **Asha** · आशा | Live: chat and full UI |
 | 🟡 | Bengali · বাংলা | **Arjo** · আর্য | Open: [#69](https://github.com/sreerevanth/Credsbanking/issues/69) |
-| 🟡 | Marathi · मराठी | **Gauri** · गौरी | Open: [#22](https://github.com/sreerevanth/Credsbanking/issues/22) (also moves UI text into locale files) |
+| 🟢 | Marathi · मराठी | **Gauri** · गौरी | Live: chat and full UI ([#22](https://github.com/sreerevanth/Credsbanking/issues/22)); native review welcome |
 | 🟡 | Gujarati · ગુજરાતી | **Hetal** · હેતલ | Open: [#70](https://github.com/sreerevanth/Credsbanking/issues/70) |
 | 🟡 | Punjabi · ਪੰਜਾਬੀ | **Gurpreet** · ਗੁਰਪ੍ਰੀਤ | Open: [#71](https://github.com/sreerevanth/Credsbanking/issues/71) |
 | 🟡 | Tamil · தமிழ் | **Kathir** · கதிர் | Open: [#54](https://github.com/sreerevanth/Credsbanking/issues/54) |
@@ -128,14 +128,14 @@ A loan conversation is easier in the language you think in. So every language ge
 
 Every assistant will get its own voice through [ElevenLabs](https://elevenlabs.io/), so an owner can speak a question and hear the answer. The plan, including how voice IDs plug into `elevenlabs_voice_id` in `assistants.json`, is in [#68](https://github.com/sreerevanth/Credsbanking/issues/68). On-device speech to text for Hindi voice notes is [#50](https://github.com/sreerevanth/Credsbanking/issues/50).
 
-### 🧭 What "end to end" means for a new language
+### 🧭 How a language goes live
 
-Each language issue (#22, #54, #55, #69–#78) asks for the same four things, so the work is predictable and reviewable:
+All of the owner-facing text lives in **`locales/<lang>.json`**, one file per language with the same keys as [`locales/en.json`](locales/en.json). A language goes live in four steps:
 
-1. **Understanding**: the offline agent in [`credsbanking/agent/nlu.py`](credsbanking/agent/nlu.py) recognises trades, amounts (including local words for lakh and fractions), yes/no and new vs running business in that language.
-2. **Replies**: the assistant's lines and the scheme and score explanations are translated, keeping every source link.
-3. **Interface**: the app's buttons and labels, once UI text lives in locale files ([#22](https://github.com/sreerevanth/Credsbanking/issues/22)).
-4. **Tests**: conversations in the new language run in CI, like the English and Hindi ones in [`tests/`](tests/). Then set `"app_text": true` for that language in `assistants.json`.
+1. **Locale file**: translate `locales/en.json` into `locales/<lang>.json`. Its `nlu` section lists the words the offline agent should understand in that language: trades, number words (one and a half, two and a half), lakh and thousand, yes/no, new vs running, and the words its own quick-reply buttons use. Missing keys fall back to English, so nothing breaks while you work.
+2. **Scheme texts**: add `name_<lang>`, `summary_<lang>`, `benefit_<lang>`, `apply_via_<lang>` and each criterion's `text_<lang>` / `fix_<lang>` to [`data/schemes.json`](data/schemes.json). `credsbanking rules validate --strict` lists anything missing.
+3. **Switch it on**: set `"app_text": true` in [`data/assistants.json`](data/assistants.json) and run `python site/build_assistants.py`.
+4. **Tests**: [`tests/test_i18n.py`](tests/test_i18n.py) checks the keys and placeholders match English, then plays a whole conversation in your language by pressing only the agent's own buttons, from hello to the scheme results.
 
 Native speakers are the most valuable reviewers here. If you speak one of these languages but don't want to write code, comment on its issue: checking names, trade words and translations counts.
 
@@ -276,6 +276,7 @@ Credsbanking/
 │   │   ├── offline.py         # Offline agent: dialogue, follow-ups, tool calls
 │   │   └── claude_agent.py    # Optional Claude tool-use agent with offline fallback
 │   ├── assistants.py          # The named assistant for each language (reads data/assistants.json)
+│   ├── i18n.py                # Loads locales/<lang>.json, English fallback
 │   ├── documents.py           # PDF statements, quotation-photo OCR
 │   ├── statement.py           # CSV statements (simple + bank export formats)
 │   ├── profile.py             # Cash-flow profile
@@ -289,6 +290,7 @@ Credsbanking/
 │   ├── rules_check.py         # Validator for data/schemes.json
 │   ├── demo_seed.py           # Six fictional businesses for the bank queue
 │   └── synthetic.py           # Synthetic statement generator
+├── locales/                   # en.json, hi.json, mr.json …: every string the owner sees, per language
 ├── data/
 │   ├── schemes.json           # Scheme rules, every criterion with its official source
 │   ├── assistants.json        # 15 assistants: names, scripts, voices, issue numbers
@@ -397,7 +399,7 @@ No. It prepares the owner and the file. The bank decides. Nothing is sent withou
 <details>
 <summary><b>Which languages work today?</b></summary>
 
-English (Maya) and Hindi or Hinglish (Asha), for both chat and the full interface. Thirteen more have named assistants and open issues; see [15 assistants, one per language](#%EF%B8%8F-15-assistants-one-per-language).
+English (Maya), Hindi or Hinglish (Asha) and Marathi (Gauri), for both chat and the full interface. Twelve more have named assistants and are on the way; see [15 assistants, one per language](#%EF%B8%8F-15-assistants-one-per-language).
 </details>
 
 <details>

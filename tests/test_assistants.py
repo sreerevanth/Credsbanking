@@ -22,8 +22,11 @@ def test_one_assistant_per_language():
         assert a["voice"] in {"female", "male", "any"}
 
 
-def test_the_app_speaks_english_and_hindi_today():
-    assert app_languages() == ["en", "hi"]
+def test_every_live_language_has_a_complete_locale():
+    from credsbanking import i18n
+    live = app_languages()
+    assert live[:2] == ["en", "hi"]
+    assert set(live) <= set(i18n.languages()), "an assistant marked app_text needs locales/<lang>.json"
 
 
 def test_names_and_fallback():
@@ -40,7 +43,9 @@ def test_agents_introduce_themselves_by_their_configured_name():
 
 
 def test_no_trace_of_the_old_name():
-    text = json.dumps(S, ensure_ascii=False) + system_prompt("en") + system_prompt("hi")
+    from credsbanking import i18n
+    text = json.dumps({code: i18n.raw(code) for code in i18n.languages()}, ensure_ascii=False)
+    text += system_prompt("en") + system_prompt("hi")
     assert "Setu" not in text and "सेतु" not in text
     assert "Setu" not in ASSISTANTS_FILE.read_text(encoding="utf-8")
 

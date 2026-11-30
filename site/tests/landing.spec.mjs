@@ -1,6 +1,10 @@
 // Behaviour checks for the landing page: content, links, images, layout, keyboard and accessibility.
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
+
+const ROSTER = JSON.parse(readFileSync(new URL('../../data/assistants.json', import.meta.url), 'utf8')).assistants;
+const LIVE = ROSTER.filter((a) => a.app_text).length;
 
 const REPO = 'https://github.com/sreerevanth/Credsbanking';
 
@@ -139,12 +143,12 @@ test('no serious or critical accessibility violations (axe)', async ({ page }) =
 
 test('the languages section lists all 15 assistants, two of them live', async ({ page }) => {
   await expect(page.locator('#languages .lang')).toHaveCount(15);
-  await expect(page.locator('#languages .lang--live')).toHaveCount(2);
+  await expect(page.locator('#languages .lang--live')).toHaveCount(LIVE);
   for (const name of ['Maya', 'Asha', 'Arjo', 'Kathir', 'Zoya', 'Sameer']) {
     await expect(page.locator('#languages')).toContainText(name);
   }
   await expect(page.locator('#languages [dir="rtl"]')).toHaveCount(2);
   const issues = page.locator('#languages a.lang__state');
-  await expect(issues).toHaveCount(13);
+  await expect(issues).toHaveCount(ROSTER.length - LIVE);
   await expect(issues.first()).toHaveAttribute('href', /\/issues\/\d+$/);
 });

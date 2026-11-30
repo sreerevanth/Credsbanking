@@ -72,8 +72,10 @@ def system_prompt(lang: str) -> str:
     if a["voice"] == "female":
         voice = "You are a woman; where the language marks gender in the first person, use feminine forms"
         voice += " (in Hindi: मैं देखती हूँ, समझ गई)." if lang == "hi" else "."
-    else:
+    elif a["voice"] == "male":
         voice = "You are a man; where the language marks gender in the first person, use masculine forms."
+    else:
+        voice = "Where the language marks gender in the first person, prefer forms that avoid it."
     return f"""You are {persona}, Credsbanking's assistant for small business owners in India (tailors, dairy farmers, kirana shops, repair shops and similar).
 Your job: understand their business, read their statement through tools, find the loans and government schemes they qualify for, explain an honest readiness score, and prepare an application they approve.
 

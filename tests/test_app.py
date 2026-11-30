@@ -22,22 +22,23 @@ def test_home_renders():
     assert any("Chat with Maya" in l for l in labels)
 
 
+@pytest.mark.parametrize("lang", ["en", "mr"])
 @pytest.mark.parametrize("page", ["chat", "guided", "track", "officer"])
-def test_page_renders(page):
-    def script(page_name):
+def test_page_renders(page, lang):
+    def script(page_name, lang_code):
         import sys
 
         import streamlit as st
         sys.path.insert(0, ".")
-        st.session_state.setdefault("lang", "en")
+        st.session_state.setdefault("lang", lang_code)
         st.session_state.setdefault("_pages", {})
         mod = __import__(f"ui.{page_name}", fromlist=["render"])
         mod.render()
-    at = AppTest.from_function(script, args=(page,), default_timeout=60).run()
+    at = AppTest.from_function(script, args=(page, lang), default_timeout=60).run()
     assert not at.exception, at.exception
 
 
-def test_chat_demo_reaches_results_in_hindi_and_english():
+def test_chat_demo_reaches_results_in_every_live_language():
     def script():
         import sys
 
@@ -46,7 +47,13 @@ def test_chat_demo_reaches_results_in_hindi_and_english():
         st.session_state.setdefault("_pages", {})
         from ui import chat
         chat.render()
-    for lang, expect in (("en", "MUDRA Kishore"), ("hi", "मुद्रा किशोर")):
+    import json
+
+    from credsbanking.assistants import app_languages
+    rules = json.loads((ROOT / "data" / "schemes.json").read_text(encoding="utf-8"))
+    kishore = next(s for s in rules["schemes"] if s["id"] == "pmmy_kishore")
+    for lang in app_languages():
+        expect = kishore["name"] if lang == "en" else kishore[f"name_{lang}"]
         at = AppTest.from_function(script, default_timeout=60)
         at.session_state["lang"] = lang
         at.session_state["chat_autostart"] = "demo"

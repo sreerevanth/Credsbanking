@@ -4,7 +4,7 @@
     {"lang": "en", "language": "English", "language_native": "English", "name": "Maya", "name_native": "Maya", "voice": "female", "app_text": true, "also": "Indian English", "elevenlabs_voice_id": null, "issue": null},
     {"lang": "hi", "language": "Hindi", "language_native": "हिन्दी", "name": "Asha", "name_native": "आशा", "voice": "female", "app_text": true, "also": "Hinglish", "elevenlabs_voice_id": null, "issue": null},
     {"lang": "bn", "language": "Bengali", "language_native": "বাংলা", "name": "Arjo", "name_native": "আর্য", "voice": "male", "app_text": false, "elevenlabs_voice_id": null, "issue": 69},
-    {"lang": "mr", "language": "Marathi", "language_native": "मराठी", "name": "Gauri", "name_native": "गौरी", "voice": "female", "app_text": false, "elevenlabs_voice_id": null, "issue": 22},
+    {"lang": "mr", "language": "Marathi", "language_native": "मराठी", "name": "Gauri", "name_native": "गौरी", "voice": "female", "app_text": true, "elevenlabs_voice_id": null, "issue": 22},
     {"lang": "gu", "language": "Gujarati", "language_native": "ગુજરાતી", "name": "Hetal", "name_native": "હેતલ", "voice": "female", "app_text": false, "elevenlabs_voice_id": null, "issue": 70},
     {"lang": "pa", "language": "Punjabi", "language_native": "ਪੰਜਾਬੀ", "name": "Gurpreet", "name_native": "ਗੁਰਪ੍ਰੀਤ", "voice": "any", "app_text": false, "elevenlabs_voice_id": null, "issue": 71},
     {"lang": "ta", "language": "Tamil", "language_native": "தமிழ்", "name": "Kathir", "name_native": "கதிர்", "voice": "male", "app_text": false, "elevenlabs_voice_id": null, "issue": 54},
