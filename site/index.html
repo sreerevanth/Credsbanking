@@ -153,6 +153,9 @@
   .lang--live .lang__native, .lang--live .lang__name { color: #f7f4ec; }
   .lang--live .lang__language { color: #c9cdd6; }
   .lang--live .lang__state { background: var(--accent); color: #111; }
+  a.lang__state { text-decoration: none; transition: background-color 160ms var(--ease, ease); }
+  a.lang__state:hover { background: var(--ink); color: var(--bg); }
+  a.lang__state:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   @media (max-width: 1023px) { .langs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 639px) { .langs-frame { margin-top: var(--s-5); } .langs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .lang { min-height: 0; padding: 10px 8px 9px; gap: 0; } .lang__native { font-size: 22px; margin-bottom: 2px; } .lang__name { font-size: 14px; } .lang__language { font-size: 13px; } .lang__language-native { display: none; } .lang__state { position: static; justify-self: start; margin-bottom: 6px; padding: 3px 5px; } }
 </style>
@@ -251,24 +254,25 @@
         <h2 class="span-5" id="languages-h">15 assistants, one for each language</h2>
         <p class="span-6 start-7">Owners talk to Maya in English and to Asha in Hindi or Hinglish today. Thirteen more assistants, from Bengali to Sindhi, are open SWoC issues, and each will get an ElevenLabs voice. <a class="link" href="https://github.com/sreerevanth/Credsbanking/issues/68">See the voice plan</a></p>
       </div>
-      <div class="langs-frame" role="img" aria-label="Fifteen assistant names in their own scripts. Maya for English and Asha for Hindi are live; Arjo, Gauri, Hetal, Gurpreet, Kathir, Lasya, Kiran, Nila, Lipi, Jonali, Zoya, Bibek and Sameer are planned">
+      <!-- data-ui marks the roster as a drawn UI fragment for the kit; empty, so no fragment script runs and the list stays readable -->
+      <div class="langs-frame" data-ui="">
       <!-- assistants:grid:start -->
-      <ul class="langs">
+      <ul class="langs" aria-label="15 assistants by language, 2 live">
         <li class="lang lang--live"><span class="lang__state">Live</span><span class="lang__native" lang="en">Maya</span><span class="lang__name">Maya</span><span class="lang__language">English</span></li>
         <li class="lang lang--live"><span class="lang__state">Live</span><span class="lang__native" lang="hi">आशा</span><span class="lang__name">Asha</span><span class="lang__language"><span class="lang__language-native">हिन्दी · </span>Hindi</span></li>
-        <li class="lang"><span class="lang__state">#69</span><span class="lang__native" lang="bn">আর্য</span><span class="lang__name">Arjo</span><span class="lang__language"><span class="lang__language-native">বাংলা · </span>Bengali</span></li>
-        <li class="lang"><span class="lang__state">#22</span><span class="lang__native" lang="mr">गौरी</span><span class="lang__name">Gauri</span><span class="lang__language"><span class="lang__language-native">मराठी · </span>Marathi</span></li>
-        <li class="lang"><span class="lang__state">#70</span><span class="lang__native" lang="gu">હેતલ</span><span class="lang__name">Hetal</span><span class="lang__language"><span class="lang__language-native">ગુજરાતી · </span>Gujarati</span></li>
-        <li class="lang"><span class="lang__state">#71</span><span class="lang__native" lang="pa">ਗੁਰਪ੍ਰੀਤ</span><span class="lang__name">Gurpreet</span><span class="lang__language"><span class="lang__language-native">ਪੰਜਾਬੀ · </span>Punjabi</span></li>
-        <li class="lang"><span class="lang__state">#54</span><span class="lang__native" lang="ta">கதிர்</span><span class="lang__name">Kathir</span><span class="lang__language"><span class="lang__language-native">தமிழ் · </span>Tamil</span></li>
-        <li class="lang"><span class="lang__state">#55</span><span class="lang__native" lang="te">లాస్య</span><span class="lang__name">Lasya</span><span class="lang__language"><span class="lang__language-native">తెలుగు · </span>Telugu</span></li>
-        <li class="lang"><span class="lang__state">#72</span><span class="lang__native" lang="kn">ಕಿರಣ್</span><span class="lang__name">Kiran</span><span class="lang__language"><span class="lang__language-native">ಕನ್ನಡ · </span>Kannada</span></li>
-        <li class="lang"><span class="lang__state">#73</span><span class="lang__native" lang="ml">നില</span><span class="lang__name">Nila</span><span class="lang__language"><span class="lang__language-native">മലയാളം · </span>Malayalam</span></li>
-        <li class="lang"><span class="lang__state">#74</span><span class="lang__native" lang="or">ଲିପି</span><span class="lang__name">Lipi</span><span class="lang__language"><span class="lang__language-native">ଓଡ଼ିଆ · </span>Odia</span></li>
-        <li class="lang"><span class="lang__state">#75</span><span class="lang__native" lang="as">জোনালী</span><span class="lang__name">Jonali</span><span class="lang__language"><span class="lang__language-native">অসমীয়া · </span>Assamese</span></li>
-        <li class="lang"><span class="lang__state">#76</span><span class="lang__native" lang="ur" dir="rtl">زویا</span><span class="lang__name">Zoya</span><span class="lang__language"><span class="lang__language-native">اردو · </span>Urdu</span></li>
-        <li class="lang"><span class="lang__state">#77</span><span class="lang__native" lang="ne">बिबेक</span><span class="lang__name">Bibek</span><span class="lang__language"><span class="lang__language-native">नेपाली · </span>Nepali</span></li>
-        <li class="lang"><span class="lang__state">#78</span><span class="lang__native" lang="sd" dir="rtl">سمير</span><span class="lang__name">Sameer</span><span class="lang__language"><span class="lang__language-native">سنڌي · </span>Sindhi</span></li>
+        <li class="lang"><a class="lang__state" href="https://github.com/sreerevanth/Credsbanking/issues/69" aria-label="Bengali issue #69">#69</a><span class="lang__native" lang="bn">আর্য</span><span class="lang__name">Arjo</span><span class="lang__language"><span class="lang__language-native">বাংলা · </span>Bengali</span></li>
+        <li class="lang"><a class="lang__state" href="https://github.com/sreerevanth/Credsbanking/issues/22" aria-label="Marathi issue #22">#22</a><span class="lang__native" lang="mr">गौरी</span><span class="lang__name">Gauri</span><span class="lang__language"><span class="lang__language-native">मराठी · </span>Marathi</span></li>
+        <li class="lang"><a class="lang__state" href="https://github.com/sreerevanth/Credsbanking/issues/70" aria-label="Gujarati issue #70">#70</a><span class="lang__native" lang="gu">હેતલ</span><span class="lang__name">Hetal</span><span class="lang__language"><span class="lang__language-native">ગુજરાતી · </span>Gujarati</span></li>
+        <li class="lang"><a class="lang__state" href="https://github.com/sreerevanth/Credsbanking/issues/71" aria-label="Punjabi issue #71">#71</a><span class="lang__native" lang="pa">ਗੁਰਪ੍ਰੀਤ</span><span class="lang__name">Gurpreet</span><span class="lang__language"><span class="lang__language-native">ਪੰਜਾਬੀ · </span>Punjabi</span></li>
+        <li class="lang"><a class="lang__state" href="https://github.com/sreerevanth/Credsbanking/issues/54" aria-label="Tamil issue #54">#54</a><span class="lang__native" lang="ta">கதிர்</span><span class="lang__name">Kathir</span><span class="lang__language"><span class="lang__language-native">தமிழ் · </span>Tamil</span></li>
+        <li class="lang"><a class="lang__state" href="https://github.com/sreerevanth/Credsbanking/issues/55" aria-label="Telugu issue #55">#55</a><span class="lang__native" lang="te">లాస్య</span><span class="lang__name">Lasya</span><span class="lang__language"><span class="lang__language-native">తెలుగు · </span>Telugu</span></li>
+        <li class="lang"><a class="lang__state" href="https://github.com/sreerevanth/Credsbanking/issues/72" aria-label="Kannada issue #72">#72</a><span class="lang__native" lang="kn">ಕಿರಣ್</span><span class="lang__name">Kiran</span><span class="lang__language"><span class="lang__language-native">ಕನ್ನಡ · </span>Kannada</span></li>
+        <li class="lang"><a class="lang__state" href="https://github.com/sreerevanth/Credsbanking/issues/73" aria-label="Malayalam issue #73">#73</a><span class="lang__native" lang="ml">നില</span><span class="lang__name">Nila</span><span class="lang__language"><span class="lang__language-native">മലയാളം · </span>Malayalam</span></li>
+        <li class="lang"><a class="lang__state" href="https://github.com/sreerevanth/Credsbanking/issues/74" aria-label="Odia issue #74">#74</a><span class="lang__native" lang="or">ଲିପି</span><span class="lang__name">Lipi</span><span class="lang__language"><span class="lang__language-native">ଓଡ଼ିଆ · </span>Odia</span></li>
+        <li class="lang"><a class="lang__state" href="https://github.com/sreerevanth/Credsbanking/issues/75" aria-label="Assamese issue #75">#75</a><span class="lang__native" lang="as">জোনালী</span><span class="lang__name">Jonali</span><span class="lang__language"><span class="lang__language-native">অসমীয়া · </span>Assamese</span></li>
+        <li class="lang"><a class="lang__state" href="https://github.com/sreerevanth/Credsbanking/issues/76" aria-label="Urdu issue #76">#76</a><span class="lang__native" lang="ur" dir="rtl">زویا</span><span class="lang__name">Zoya</span><span class="lang__language"><span class="lang__language-native">اردو · </span>Urdu</span></li>
+        <li class="lang"><a class="lang__state" href="https://github.com/sreerevanth/Credsbanking/issues/77" aria-label="Nepali issue #77">#77</a><span class="lang__native" lang="ne">बिबेक</span><span class="lang__name">Bibek</span><span class="lang__language"><span class="lang__language-native">नेपाली · </span>Nepali</span></li>
+        <li class="lang"><a class="lang__state" href="https://github.com/sreerevanth/Credsbanking/issues/78" aria-label="Sindhi issue #78">#78</a><span class="lang__native" lang="sd" dir="rtl">سمير</span><span class="lang__name">Sameer</span><span class="lang__language"><span class="lang__language-native">سنڌي · </span>Sindhi</span></li>
       </ul>
       <!-- assistants:grid:end -->
       </div>

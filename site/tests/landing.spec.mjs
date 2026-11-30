@@ -144,4 +144,7 @@ test('the languages section lists all 15 assistants, two of them live', async ({
     await expect(page.locator('#languages')).toContainText(name);
   }
   await expect(page.locator('#languages [dir="rtl"]')).toHaveCount(2);
+  const issues = page.locator('#languages a.lang__state');
+  await expect(issues).toHaveCount(13);
+  await expect(issues.first()).toHaveAttribute('href', /\/issues\/\d+$/);
 });

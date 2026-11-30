@@ -46,6 +46,7 @@ def test_no_trace_of_the_old_name():
 
 
 def test_landing_page_lists_every_assistant():
+    import html
     import subprocess
     import sys
     from pathlib import Path
@@ -55,5 +56,7 @@ def test_landing_page_lists_every_assistant():
     assert check.returncode == 0, "the landing page is out of date: run python site/build_assistants.py"
     page = (root / "site" / "index.html").read_text(encoding="utf-8")
     for a in load_assistants():
-        assert a["name_native"] in page and a["name"] in page
+        assert html.escape(a["name_native"]) in page and html.escape(a["name"]) in page
+        if not a["app_text"]:
+            assert f'/issues/{a["issue"]}"' in page, f"{a['lang']} card should link to its issue"
         assert a["app_text"] or a["issue"], f"{a['lang']} needs its GitHub issue number in data/assistants.json"

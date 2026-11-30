@@ -25,15 +25,21 @@ def grid(assistants: list[dict]) -> str:
         dir_ = ' dir="rtl"' if a["lang"] in RTL else ""
         language = (html.escape(a["language"]) if a["lang"] == "en" else
                     f'<span class="lang__language-native">{html.escape(a["language_native"])} · </span>{html.escape(a["language"])}')
-        state = "Live" if a["app_text"] else f'#{a["issue"]}'
-        cls = "lang lang--live" if a["app_text"] else "lang"
+        if a["app_text"]:
+            cls, state = "lang lang--live", '<span class="lang__state">Live</span>'
+        else:
+            cls = "lang"
+            state = (f'<a class="lang__state" href="{REPO}/issues/{a["issue"]}" '
+                     f'aria-label="{html.escape(a["language"])} issue #{a["issue"]}">#{a["issue"]}</a>')
         items.append(
-            f'        <li class="{cls}"><span class="lang__state">{state}</span>'
+            f'        <li class="{cls}">{state}'
             f'<span class="lang__native" lang="{a["lang"]}"{dir_}>{html.escape(a["name_native"])}</span>'
             f'<span class="lang__name">{html.escape(a["name"])}</span>'
             f'<span class="lang__language">{language}</span></li>'
         )
-    return '      <ul class="langs">\n' + "\n".join(items) + "\n      </ul>"
+    live = sum(1 for a in assistants if a["app_text"])
+    label = f"{len(assistants)} assistants by language, {live} live"
+    return f'      <ul class="langs" aria-label="{label}">\n' + "\n".join(items) + "\n      </ul>"
 
 
 def render(page: str) -> str:
