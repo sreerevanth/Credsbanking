@@ -13,8 +13,8 @@
     {"lang": "ml", "language": "Malayalam", "language_native": "മലയാളം", "name": "Nila", "name_native": "നില", "voice": "female", "app_text": true, "elevenlabs_voice_id": null, "issue": 73},
     {"lang": "or", "language": "Odia", "language_native": "ଓଡ଼ିଆ", "name": "Lipi", "name_native": "ଲିପି", "voice": "female", "app_text": true, "elevenlabs_voice_id": null, "issue": 74},
     {"lang": "as", "language": "Assamese", "language_native": "অসমীয়া", "name": "Jonali", "name_native": "জোনালী", "voice": "female", "app_text": true, "elevenlabs_voice_id": null, "issue": 75},
-    {"lang": "ur", "language": "Urdu", "language_native": "اردو", "name": "Zoya", "name_native": "زویا", "voice": "female", "app_text": false, "elevenlabs_voice_id": null, "issue": 76},
-    {"lang": "ne", "language": "Nepali", "language_native": "नेपाली", "name": "Bibek", "name_native": "बिबेक", "voice": "male", "app_text": false, "elevenlabs_voice_id": null, "issue": 77},
-    {"lang": "sd", "language": "Sindhi", "language_native": "سنڌي", "name": "Sameer", "name_native": "سمير", "voice": "male", "app_text": false, "elevenlabs_voice_id": null, "issue": 78}
+    {"lang": "ur", "language": "Urdu", "language_native": "اردو", "name": "Zoya", "name_native": "زویا", "voice": "female", "app_text": true, "elevenlabs_voice_id": null, "issue": 76},
+    {"lang": "ne", "language": "Nepali", "language_native": "नेपाली", "name": "Bibek", "name_native": "बिबेक", "voice": "male", "app_text": true, "elevenlabs_voice_id": null, "issue": 77},
+    {"lang": "sd", "language": "Sindhi", "language_native": "سنڌي", "name": "Sameer", "name_native": "سمير", "voice": "male", "app_text": true, "elevenlabs_voice_id": null, "issue": 78}
   ]
 }

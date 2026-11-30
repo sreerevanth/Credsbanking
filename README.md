@@ -6,7 +6,7 @@
 
 ### Loan readiness for India's small businesses, in the owner's own language
 
-An open-source assistant that reads a bank statement, checks six government schemes against their official rules and drafts a loan file the owner approves. **15 named assistants, one per language:** twelve work today, from Maya (English) and Asha (आशा, Hindi) to Kathir (கதிர், Tamil) and Nila (നില, Malayalam); Zoya, Bibek and Sameer are [open issues you can pick up](#%EF%B8%8F-15-assistants-one-per-language).
+An open-source assistant that reads a bank statement, checks six government schemes against their official rules and drafts a loan file the owner approves. **15 named assistants, one per language:** all fifteen work today, from Maya (English) and Asha (आशा, Hindi) to Zoya (زویا, Urdu) and Sameer (سمير, Sindhi). [Native-speaker review](#%EF%B8%8F-15-assistants-one-per-language) is the best way to help.
 
 [![SWoC Season 7](https://img.shields.io/badge/SWoC-Season%207-1D76DB?style=flat-square&logo=snowflake&logoColor=white)](https://www.swoc.in/)
 [![CI](https://github.com/sreerevanth/Credsbanking/actions/workflows/ci.yml/badge.svg)](https://github.com/sreerevanth/Credsbanking/actions/workflows/ci.yml)
@@ -16,7 +16,7 @@ An open-source assistant that reads a bank statement, checks six government sche
 ![Version](https://img.shields.io/badge/version-0.2.0-16233F?style=flat-square)
 <br>
 [![Assistants](https://img.shields.io/badge/assistants-15%20languages-8F5410?style=flat-square)](#%EF%B8%8F-15-assistants-one-per-language)
-![Live](https://img.shields.io/badge/live-12%20languages-23694A?style=flat-square)
+![Live](https://img.shields.io/badge/live-15%20languages-23694A?style=flat-square)
 [![Open issues](https://img.shields.io/github/issues/sreerevanth/Credsbanking?style=flat-square&color=E8A33D&label=open%20issues)](https://github.com/sreerevanth/Credsbanking/issues)
 [![Good first issues](https://img.shields.io/github/issues/sreerevanth/Credsbanking/good%20first%20issue?style=flat-square&color=7057ff&label=good%20first%20issues)](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
 ![Tests](https://img.shields.io/badge/tests-69%20Python%20%2B%2063%20browser-23694A?style=flat-square)
@@ -52,7 +52,7 @@ An open-source assistant that reads a bank statement, checks six government sche
 
 ## ✨ At a glance
 
-- 🗣️ **Speaks the owner's language.** Each language has its own named assistant. Twelve are live today: Maya (English), Asha (Hindi and Hinglish, *"dedh lakh"*), Gauri (Marathi), Arjo (Bengali), Hetal (Gujarati), Gurpreet (Punjabi), Lipi (Odia), Jonali (Assamese), Kathir (Tamil), Lasya (Telugu), Kiran (Kannada) and Nila (Malayalam). Three more are on the way, each with a native-script name ready.
+- 🗣️ **Speaks the owner's language.** Each language has its own named assistant. All fifteen are live today: Maya (English), Asha (Hindi and Hinglish, *"dedh lakh"*), Gauri (Marathi), Arjo (Bengali), Hetal (Gujarati), Gurpreet (Punjabi), Lipi (Odia), Jonali (Assamese), Kathir (Tamil), Lasya (Telugu), Kiran (Kannada), Nila (Malayalam), Zoya (Urdu), Bibek (Nepali) and Sameer (Sindhi). Urdu and Sindhi read right to left.
 - 🔗 **Every eligibility claim cites its source.** MUDRA, PM Vishwakarma, PMEGP, Stand-Up India, CGFMU and CGTMSE, each criterion linked to the official rule. If a fact is unknown, the answer is "needs info", never a guess.
 - ⚖️ **A fair score you can read.** The readiness score has no input for gender, caste, religion or region, and a test proves it. Every factor says what it measured and how to improve.
 - ✍️ **The owner approves, always.** Sending a file to the bank is a button for the owner, never a tool the AI can call.
@@ -79,7 +79,7 @@ Credsbanking is a **borrower-side agent** with a **lender-side workspace**. One 
 
 | For the business owner | For the bank |
 |---|---|
-| 💬 **Chat with the assistant for your language**: Maya in English, Asha in Hindi or Hinglish (*"मैं दर्जी हूँ, तीन लाख चाहिए"*), more on the way | 🏦 **Officer workspace** with a queue of complete, owner-approved files |
+| 💬 **Chat with the assistant for your language**: Maya in English, Asha in Hindi or Hinglish (*"मैं दर्जी हूँ, तीन लाख चाहिए"*) and thirteen more | 🏦 **Officer workspace** with a queue of complete, owner-approved files |
 | 📎 **Upload a PDF bank statement** or a **photo of a quotation**: read on the device, never stored | 📊 Cash-flow summary, readiness score with reasons, scheme fit with sources |
 | 🔗 **Every scheme result cites its official rule** | ✅ Document checklist: see at a glance what's missing |
 | ⚖️ **Explainable readiness score** with concrete fixes ("register on Udyam: +10") | 🔁 One-click status updates and notes, **which the owner sees instantly** |
@@ -120,9 +120,9 @@ A loan conversation is easier in the language you think in. So every language ge
 | 🟢 | Malayalam · മലയാളം | **Nila** · നില | Live: chat and full UI ([#73](https://github.com/sreerevanth/Credsbanking/issues/73)); native review welcome |
 | 🟢 | Odia · ଓଡ଼ିଆ | **Lipi** · ଲିପି | Live: chat and full UI ([#74](https://github.com/sreerevanth/Credsbanking/issues/74)); native review welcome |
 | 🟢 | Assamese · অসমীয়া | **Jonali** · জোনালী | Live: chat and full UI ([#75](https://github.com/sreerevanth/Credsbanking/issues/75)); native review welcome |
-| 🟡 | Urdu · اردو | **Zoya** · زویا | Open: [#76](https://github.com/sreerevanth/Credsbanking/issues/76) |
-| 🟡 | Nepali · नेपाली | **Bibek** · बिबेक | Open: [#77](https://github.com/sreerevanth/Credsbanking/issues/77) |
-| 🟡 | Sindhi · سنڌي | **Sameer** · سمير | Open: [#78](https://github.com/sreerevanth/Credsbanking/issues/78) |
+| 🟢 | Urdu · اردو | **Zoya** · زویا | Live: chat and full UI ([#76](https://github.com/sreerevanth/Credsbanking/issues/76)); native review welcome |
+| 🟢 | Nepali · नेपाली | **Bibek** · बिबेक | Live: chat and full UI ([#77](https://github.com/sreerevanth/Credsbanking/issues/77)); native review welcome |
+| 🟢 | Sindhi · سنڌي | **Sameer** · سمير | Live: chat and full UI ([#78](https://github.com/sreerevanth/Credsbanking/issues/78)); native review welcome |
 
 ### 🔊 Voices
 
@@ -399,7 +399,7 @@ No. It prepares the owner and the file. The bank decides. Nothing is sent withou
 <details>
 <summary><b>Which languages work today?</b></summary>
 
-English, Hindi or Hinglish, Marathi, Bengali, Gujarati, Punjabi, Odia, Assamese, Tamil, Telugu, Kannada and Malayalam, for both chat and the full interface. Three more have named assistants and are on the way; see [15 assistants, one per language](#%EF%B8%8F-15-assistants-one-per-language).
+English, Hindi or Hinglish, Marathi, Bengali, Gujarati, Punjabi, Odia, Assamese, Tamil, Telugu, Kannada, Malayalam, Urdu, Nepali and Sindhi, for both chat and the full interface. See [15 assistants, one per language](#%EF%B8%8F-15-assistants-one-per-language).
 </details>
 
 <details>
