@@ -12,49 +12,7 @@ import streamlit as st
 from credsbanking import demo_seed, store
 from credsbanking.score import _inr
 from ui.common import lang
-
-T = {
-    "en": {
-        "title": "Bank officer workspace", "branch": "Demo Co-operative Bank · Bhilwara branch (fictional) · demo mode, no login",
-        "k_files": "Files in queue", "k_new": "New today", "k_amount": "Total requested", "k_score": "Average readiness",
-        "k_complete": "Complete files",
-        "queue": "Incoming owner-approved files", "filter": "Filter by status", "all": "All",
-        "cols": {"ref": "Reference", "business_name": "Business", "trade": "Trade", "district": "District", "amount": "Amount",
-                 "score": "Score", "status": "Status", "missing_docs": "Missing docs", "created_at": "Received"},
-        "pick": "Select a file in the table to open it.",
-        "summary": "Summary", "cashflow": "Cash flow", "schemes": "Schemes & sources", "docs": "Documents", "full": "Full application",
-        "owner_ok": "✅ Owner reviewed and approved this file before sending.",
-        "plan": "Requested plan", "score": "Readiness score", "why": "Score factors",
-        "action": "Update status", "status": "Status", "note": "Note to the owner (they see this)", "save": "Save and notify owner",
-        "saved": "Updated. The owner sees this on their tracking page.",
-        "reset": "Reset demo queue", "reset_done": "Demo queue reset.",
-        "privacy": "Gender and caste category are not shared with the bank unless the owner applies under a scheme that requires them by law.",
-        "avg_in": "Avg monthly income", "surplus": "Avg monthly surplus", "digital": "Digital share", "bounces": "Bounced payments",
-        "lock": "This workspace is for bank staff. Enter the officer PIN to continue.", "pin": "Officer PIN",
-        "unlock": "Unlock", "bad_pin": "That PIN isn't right.", "lock_out": "Lock workspace",
-        "branch_locked": "Demo Co-operative Bank · Bhilwara branch (fictional) · PIN protected",
-    },
-    "hi": {
-        "title": "बैंक अधिकारी वर्कस्पेस", "branch": "डेमो को-ऑपरेटिव बैंक · भीलवाड़ा शाखा (काल्पनिक) · डेमो मोड, लॉगिन नहीं",
-        "k_files": "कतार में फ़ाइलें", "k_new": "आज नई", "k_amount": "कुल माँगी रक़म", "k_score": "औसत तैयारी स्कोर",
-        "k_complete": "पूरी फ़ाइलें",
-        "queue": "मालिक द्वारा मंज़ूर आने वाली फ़ाइलें", "filter": "स्टेटस से छाँटें", "all": "सभी",
-        "cols": {"ref": "रेफ़रेंस", "business_name": "कारोबार", "trade": "काम", "district": "ज़िला", "amount": "रक़म",
-                 "score": "स्कोर", "status": "स्टेटस", "missing_docs": "बाक़ी दस्तावेज़", "created_at": "प्राप्त"},
-        "pick": "फ़ाइल खोलने के लिए टेबल में उसे चुनें।",
-        "summary": "सारांश", "cashflow": "नकदी प्रवाह", "schemes": "योजनाएँ और स्रोत", "docs": "दस्तावेज़", "full": "पूरा आवेदन",
-        "owner_ok": "✅ मालिक ने भेजने से पहले इस फ़ाइल को जाँचा और मंज़ूर किया।",
-        "plan": "माँगी गई योजना", "score": "तैयारी स्कोर", "why": "स्कोर के कारण",
-        "action": "स्टेटस अपडेट करें", "status": "स्टेटस", "note": "मालिक के लिए संदेश (उन्हें दिखेगा)", "save": "सेव करें और मालिक को बताएँ",
-        "saved": "अपडेट हो गया। मालिक इसे अपने ट्रैकिंग पेज पर देखेंगे।",
-        "reset": "डेमो कतार रीसेट करें", "reset_done": "डेमो कतार रीसेट हो गई।",
-        "privacy": "लिंग और जाति वर्ग बैंक को तभी दिखते हैं जब मालिक किसी ऐसी योजना में आवेदन करे जिसमें क़ानूनन इनकी ज़रूरत हो।",
-        "avg_in": "औसत मासिक आय", "surplus": "औसत मासिक बचत", "digital": "डिजिटल हिस्सा", "bounces": "बाउंस भुगतान",
-        "lock": "यह वर्कस्पेस बैंक कर्मचारियों के लिए है। आगे बढ़ने के लिए अधिकारी PIN डालें।", "pin": "अधिकारी PIN",
-        "unlock": "खोलें", "bad_pin": "PIN सही नहीं है।", "lock_out": "वर्कस्पेस बंद करें",
-        "branch_locked": "डेमो को-ऑपरेटिव बैंक · भीलवाड़ा शाखा (काल्पनिक) · PIN से सुरक्षित",
-    },
-}
+from ui.common import t as texts
 
 
 def _ago(iso: str) -> str:
@@ -64,8 +22,8 @@ def _ago(iso: str) -> str:
         return iso
     days = (datetime.now() - d).days
     if days <= 0:
-        return d.strftime("Today %H:%M") if lang() == "en" else d.strftime("आज %H:%M")
-    return f"{days}d ago" if lang() == "en" else f"{days} दिन पहले"
+        return d.strftime(texts("officer")["today"])
+    return texts("officer")["days_ago"].format(n=days)
 
 
 def officer_pin() -> str:
@@ -90,7 +48,7 @@ def _unlocked(t: dict) -> bool:
 
 
 def render() -> None:
-    t = T[lang()]
+    t = texts("officer")
     if not _unlocked(t):
         return
     labels = store.STATUS_LABELS[lang()]

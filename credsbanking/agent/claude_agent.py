@@ -20,6 +20,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Optional
 
+from .. import i18n
 from ..assistants import assistant_for
 from ..case import analyze, build_package
 from ..schemes import load_rules
@@ -63,11 +64,16 @@ TOOLS = [
 
 
 def system_prompt(lang: str) -> str:
-    language = "Hindi in Devanagari script (simple, everyday words)" if lang == "hi" else "simple English"
+    m = i18n.meta(lang)
+    language = ("simple English" if m["lang"] == "en"
+                else f"{m['language']} ({m['native']}) in its own script, with simple, everyday words")
     a = assistant_for(lang)
     persona = f"{a['name']} ({a['name_native']})" if a["name_native"] != a["name"] else a["name"]
-    voice = ("You are a woman; in Hindi use feminine first-person verb forms (मैं देखती हूँ, समझ गई)."
-             if a["voice"] == "female" else "")
+    if a["voice"] == "female":
+        voice = "You are a woman; where the language marks gender in the first person, use feminine forms"
+        voice += " (in Hindi: मैं देखती हूँ, समझ गई)." if lang == "hi" else "."
+    else:
+        voice = "You are a man; where the language marks gender in the first person, use masculine forms."
     return f"""You are {persona}, Credsbanking's assistant for small business owners in India (tailors, dairy farmers, kirana shops, repair shops and similar).
 Your job: understand their business, read their statement through tools, find the loans and government schemes they qualify for, explain an honest readiness score, and prepare an application they approve.
 
@@ -184,7 +190,6 @@ class ClaudeAgent:
         except Exception as exc:  # network/auth/quota: fall back so the demo never breaks
             msgs.pop() if msgs and msgs[-1].get("role") == "user" and msgs[-1].get("content") == text else None
             note = {"kind": "text", "quick": [],
-                    "text": ("_(Claude is unavailable right now, so the offline agent answered.)_" if self.s.lang == "en"
-                             else "_(Claude अभी उपलब्ध नहीं है, इसलिए ऑफ़लाइन एजेंट ने जवाब दिया।)_")}
+                    "text": i18n.text(self.s.lang, "agent.claude_unavailable")}
             self.last_error = repr(exc)
             return [note] + self.offline.handle(text)

@@ -63,10 +63,15 @@ def _check(check: dict, facts: dict):
 
 
 def _l(obj: dict, key: str, lang: str, default: str = "") -> str:
-    """Pick the Hindi field (``key_hi``) when asked for and present, else English."""
-    if lang == "hi" and obj.get(f"{key}_hi"):
-        return obj[f"{key}_hi"]
+    """Pick the translated field (``key_<lang>``, e.g. ``name_bn``) when present, else English."""
+    if lang != "en" and obj.get(f"{key}_{lang}"):
+        return obj[f"{key}_{lang}"]
     return obj.get(key, default)
+
+
+def localized(obj: dict, key: str, lang: str, default: str = "") -> str:
+    """Public name for :func:`_l`: a scheme or criterion field in ``lang``, English if not translated."""
+    return _l(obj, key, lang, default)
 
 
 def evaluate_scheme(rule: dict, applicant: Applicant, lang: str = "en") -> SchemeResult:

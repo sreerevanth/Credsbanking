@@ -30,14 +30,14 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Upload
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import __version__, store
+from . import __version__, i18n, store
 from .case import analyze, build_package, submission_kwargs
 from .documents import read_statement_file
 from .models import Applicant, Transaction
 from .profile import build_profile
-from .schemes import load_rules, match_schemes, suggest_plan
+from .schemes import load_rules, localized, match_schemes, suggest_plan
 
-Lang = Literal["en", "hi"]
+Lang = Literal[tuple(i18n.languages())]  # every language with a locale file
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
@@ -161,13 +161,15 @@ def create_app() -> FastAPI:
     @api.get("/v1/schemes", tags=["schemes"])
     def schemes(lang: Lang = Query("en")) -> dict:
         rules = load_rules()
-        pick = (lambda s, k: s.get(f"{k}_hi") or s.get(k, "")) if lang == "hi" else (lambda s, k: s.get(k, ""))
+        def pick(s: dict, k: str) -> str:
+            return localized(s, k, lang)
         items = [{"id": s["id"], "scheme": s["scheme"], "name": pick(s, "name"), "kind": s["kind"],
                   "summary": pick(s, "summary"), "benefit": pick(s, "benefit"),
                   "max_amount": s.get("max_amount"), "indicative_rate": s.get("indicative_rate"),
                   "tenure_months": s.get("tenure_months"), "sources": s.get("sources", [])}
                  for s in rules["schemes"]]
-        return {"checked_on": rules.get("checked_on"), "disclaimer": rules.get("disclaimer"), "schemes": items}
+        return {"checked_on": rules.get("checked_on"), "disclaimer": localized(rules, "disclaimer", lang),
+                "schemes": items}
 
     @api.post("/v1/eligibility", tags=["schemes"])
     def eligibility(req: EligibilityRequest) -> dict:

@@ -19,7 +19,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Optional
 
-from . import __version__
+from . import __version__, i18n
 from .models import Applicant
 from .rules_check import validate_rules
 from .schemes import load_rules, match_schemes, rules_path, suggest_plan
@@ -60,7 +60,7 @@ def _build_parser() -> argparse.ArgumentParser:
     _tri(c, "default", "Has an existing loan default", "No loan default")
     _tri(c, "vishwakarma-trained", "Completed PM Vishwakarma training", "Not yet trained")
     c.add_argument("--statement", type=Path, help="CSV or PDF bank statement for the readiness score")
-    c.add_argument("--lang", choices=["en", "hi"], default="en")
+    c.add_argument("--lang", choices=i18n.languages(), default="en")
     c.add_argument("--json", action="store_true", help="Machine-readable output")
 
     r = sub.add_parser("rules", help="Work with the scheme rules file")

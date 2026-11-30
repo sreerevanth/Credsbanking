@@ -17,6 +17,7 @@ from dataclasses import dataclass, field, fields
 from datetime import date
 from typing import Any
 
+from . import i18n
 from .models import Applicant
 
 OPERATORS = {"eq", "in", "gte", "lte", "between"}
@@ -24,9 +25,9 @@ KINDS = {"loan", "guarantee"}
 APPLICANT_FIELDS = {f.name for f in fields(Applicant)}
 
 REQUIRED_SCHEME_KEYS = ("id", "scheme", "name", "kind", "summary", "benefit", "apply_via", "sources", "criteria")
-TRANSLATED_SCHEME_KEYS = ("name", "summary", "benefit", "apply_via")
+TRANSLATED_SCHEME_KEYS = ("name", "summary", "benefit", "apply_via", "status_note")
 REQUIRED_CRITERION_KEYS = ("id", "text", "check")
-LANGUAGES = ("hi",)  # add a code here when a new language is added to the data
+LANGUAGES = tuple(code for code in i18n.languages() if code != "en")  # every language with a locale file
 MAX_AGE_DAYS = 180    # warn when the rules haven't been re-checked for ~6 months
 
 

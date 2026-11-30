@@ -1,4 +1,4 @@
-"""Explainable loan-readiness score (0–100), in English or Hindi.
+"""Explainable loan-readiness score (0–100), in every language with a locale file.
 
 Fairness by construction: ``readiness_score`` only accepts cash-flow metrics,
 registration status and a declared-default flag. It has no way to see gender,
@@ -12,74 +12,12 @@ from __future__ import annotations
 
 from typing import Optional
 
+from . import i18n
 from .models import CashFlowProfile, ReadinessScore, ScoreFactor
 
-MONTHS_HI = {"January": "जनवरी", "February": "फ़रवरी", "March": "मार्च", "April": "अप्रैल", "May": "मई",
-             "June": "जून", "July": "जुलाई", "August": "अगस्त", "September": "सितंबर",
-             "October": "अक्टूबर", "November": "नवंबर", "December": "दिसंबर"}
 
-TXT = {
-    "en": {
-        "stability": "Income stability",
-        "stability_m": "Monthly income varies by about {cv}% around its average (busiest: {peak}; slowest: {low}).",
-        "stability_i": "Steadier monthly income helps. Plan EMI dates after your busy months, and keep some savings for slow months.",
-        "track": "Track record",
-        "track_m": "{m} months of statement history.",
-        "track_i": "Share a longer statement (12 months or more) if you have one.",
-        "repay": "Repayment capacity",
-        "repay_none": "Money out is equal to or more than money in, so there's no surplus to pay an EMI from.",
-        "repay_m": "The estimated EMI of {emi} is {pct}% of your average monthly surplus of {surplus}.",
-        "repay_i": "A longer tenure, a smaller first loan, or a cheaper scheme (such as a 5% PM Vishwakarma loan) lowers the EMI.",
-        "customers": "Customer base",
-        "customers_m": "About {n} different customers pay you each month.",
-        "customers_i": "Income from many customers is seen as lower risk than income from a few.",
-        "digital": "Digital footprint",
-        "digital_m": "{pct}% of your income arrives by UPI or bank transfer.",
-        "digital_i": "Ask customers to pay by UPI. Digital payments are proof of income a bank can see.",
-        "reg": "Formal registration",
-        "reg_yes": "Registered on Udyam / Udyam Assist.",
-        "reg_no": "Not yet registered on Udyam.",
-        "reg_unknown": "Udyam registration not confirmed.",
-        "reg_i": "Register on Udyam (free, online). If you don't have a PAN or GST, a designated agency can register you on the Udyam Assist Platform.",
-        "clean": "Clean record",
-        "clean_ok": "No default declared.",
-        "clean_bad": "Declared an existing default.",
-        "clean_unknown": "Default status not confirmed.",
-        "clean_bounce": "{n} bounced or returned payments in the statement.",
-        "clean_i": "Avoid bounced payments by keeping a small buffer before EMI or cheque dates.",
-        "band_hi": "Strong", "band_mid": "Good, with a few fixes", "band_lo": "Needs work first",
-    },
-    "hi": {
-        "stability": "आय में स्थिरता",
-        "stability_m": "हर महीने की आय औसत से लगभग {cv}% ऊपर-नीचे होती है (सबसे अच्छे महीने: {peak}; सबसे धीमे: {low})।",
-        "stability_i": "महीने की आय जितनी स्थिर, उतना अच्छा। किस्त की तारीख़ अच्छे महीनों के बाद रखें और धीमे महीनों के लिए थोड़ी बचत रखें।",
-        "track": "कारोबार का रिकॉर्ड",
-        "track_m": "{m} महीने का बैंक स्टेटमेंट।",
-        "track_i": "अगर हो तो लंबा स्टेटमेंट (12 महीने या ज़्यादा) दें।",
-        "repay": "किस्त चुकाने की क्षमता",
-        "repay_none": "जितना पैसा आता है, उतना या उससे ज़्यादा ख़र्च होता है, इसलिए किस्त के लिए बचत नहीं बचती।",
-        "repay_m": "अनुमानित किस्त (EMI) {emi} है, जो आपकी औसत मासिक बचत {surplus} का {pct}% है।",
-        "repay_i": "लंबी अवधि, छोटा पहला लोन, या सस्ती योजना (जैसे 5% वाला पीएम विश्वकर्मा लोन) किस्त कम करती है।",
-        "customers": "ग्राहकों की संख्या",
-        "customers_m": "हर महीने लगभग {n} अलग-अलग ग्राहक आपको भुगतान करते हैं।",
-        "customers_i": "कई ग्राहकों से आने वाली आय को कम जोखिम वाला माना जाता है।",
-        "digital": "डिजिटल लेन-देन",
-        "digital_m": "आपकी {pct}% आय UPI या बैंक ट्रांसफ़र से आती है।",
-        "digital_i": "ग्राहकों से UPI से भुगतान लें। डिजिटल भुगतान आय का ऐसा सबूत है जिसे बैंक देख सकता है।",
-        "reg": "उद्यम पंजीकरण",
-        "reg_yes": "उद्यम / उद्यम असिस्ट पर पंजीकृत।",
-        "reg_no": "अभी उद्यम पर पंजीकरण नहीं है।",
-        "reg_unknown": "उद्यम पंजीकरण की पुष्टि नहीं हुई।",
-        "reg_i": "उद्यम पर पंजीकरण करें (मुफ़्त, ऑनलाइन)। अगर PAN या GST नहीं है, तो कोई अधिकृत एजेंसी उद्यम असिस्ट प्लेटफ़ॉर्म पर पंजीकरण कर सकती है।",
-        "clean": "साफ़ रिकॉर्ड",
-        "clean_ok": "कोई बकाया लोन नहीं बताया।",
-        "clean_bad": "एक बकाया (डिफ़ॉल्ट) लोन बताया।",
-        "clean_unknown": "बकाया लोन की पुष्टि नहीं हुई।",
-        "clean_bounce": "स्टेटमेंट में {n} बाउंस या वापस हुए भुगतान।",
-        "clean_i": "किस्त या चेक की तारीख़ से पहले खाते में थोड़ा पैसा रखें, ताकि भुगतान बाउंस न हो।",
-        "band_hi": "मज़बूत", "band_mid": "अच्छा, कुछ सुधार के साथ", "band_lo": "पहले कुछ सुधार ज़रूरी",
-    },
-}
+def _texts(lang: str) -> dict:
+    return i18n.section(lang, "score")
 
 
 def emi(principal: float, annual_rate_pct: float, months: int) -> float:
@@ -112,10 +50,10 @@ def _inr(x: float) -> str:
 
 def readiness_score(profile: CashFlowProfile, *, udyam_registered: Optional[bool],
                     has_default: Optional[bool], monthly_emi: float, lang: str = "en") -> ReadinessScore:
-    t = TXT["hi" if lang == "hi" else "en"]
+    t = _texts(lang)
 
     def months(names):
-        return ", ".join(MONTHS_HI.get(n, n) if lang == "hi" else n for n in names)
+        return i18n.months(lang, names)
 
     factors: list[ScoreFactor] = []
 

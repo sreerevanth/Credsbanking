@@ -9,9 +9,10 @@ import streamlit as st
 
 st.set_page_config(page_title="Credsbanking", page_icon="🌉", layout="wide")
 
-from credsbanking import demo_seed  # noqa: E402
+from credsbanking import demo_seed, i18n  # noqa: E402
+from credsbanking.assistants import app_languages, assistant_for  # noqa: E402
 from ui import chat, guided, home, officer, track  # noqa: E402
-from ui.common import CSS, UI, api_key, lang  # noqa: E402
+from ui.common import CSS, RTL_CSS, api_key, lang  # noqa: E402
 
 st.markdown(CSS, unsafe_allow_html=True)
 st.session_state.setdefault("lang", "en")
@@ -23,11 +24,22 @@ except Exception:
     pass
 
 with st.sidebar:
-    choice = st.radio(UI["en"]["lang"], ["English", "हिन्दी"], horizontal=True,
-                      index=1 if st.session_state.lang == "hi" else 0)
-    st.session_state.lang = "hi" if choice == "हिन्दी" else "en"
+    codes = app_languages()
+    if st.session_state.lang not in codes:
+        st.session_state.lang = "en"
 
-u = UI[lang()]
+    def _label(code: str) -> str:
+        a = assistant_for(code)
+        return a["language_native"] if code == "en" else f"{a['language_native']} · {a['language']}"
+    st.session_state.lang = st.selectbox("Language / भाषा", codes, index=codes.index(st.session_state.lang),
+                                         format_func=_label)
+    a = assistant_for(st.session_state.lang)
+    st.caption(f"🗣️ {a['name_native']}" + (f" ({a['name']})" if a["name_native"] != a["name"] else ""))
+
+if i18n.is_rtl(lang()):
+    st.markdown(RTL_CSS, unsafe_allow_html=True)
+
+u = i18n.section(lang(), "ui")
 pages = {}
 pages["home"] = st.Page(lambda: home.render(pages), title=u["nav_home"], icon="🏠", default=True)
 pages["chat"] = st.Page(chat.render, title=u["nav_chat"], icon="💬", url_path="chat")

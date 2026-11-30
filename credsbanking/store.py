@@ -21,13 +21,22 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Optional
 
+from . import i18n
+
 STATUSES = ["received", "under_review", "documents_requested", "sanctioned", "not_sanctioned"]
-STATUS_LABELS = {
-    "en": {"received": "Received", "under_review": "Under review", "documents_requested": "Documents requested",
-           "sanctioned": "Sanctioned", "not_sanctioned": "Not sanctioned"},
-    "hi": {"received": "मिल गया", "under_review": "जाँच चल रही है", "documents_requested": "दस्तावेज़ माँगे गए",
-           "sanctioned": "मंज़ूर", "not_sanctioned": "मंज़ूर नहीं"},
-}
+
+
+class _StatusLabels(dict):
+    """``STATUS_LABELS[lang]`` reads ``status`` from that language's locale file (English if missing)."""
+
+    def __missing__(self, lang: str) -> dict:
+        return i18n.section(lang, "status")
+
+    def get(self, lang, default=None):  # type: ignore[override]
+        return self[lang]
+
+
+STATUS_LABELS = _StatusLabels()
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS applications (
