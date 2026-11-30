@@ -130,9 +130,9 @@ Every assistant will get its own voice through [ElevenLabs](https://elevenlabs.i
 
 ### 🧭 How a language goes live
 
-All of the owner-facing text lives in **`locales/<lang>.json`**, one file per language with the same keys as [`locales/en.json`](locales/en.json). A language goes live in four steps:
+All of the owner-facing text lives in **`credsbanking/locales/<lang>.json`**, one file per language with the same keys as [`credsbanking/locales/en.json`](credsbanking/locales/en.json). A language goes live in four steps:
 
-1. **Locale file**: translate `locales/en.json` into `locales/<lang>.json`. Its `nlu` section lists the words the offline agent should understand in that language: trades, number words (one and a half, two and a half), lakh and thousand, yes/no, new vs running, and the words its own quick-reply buttons use. Missing keys fall back to English, so nothing breaks while you work.
+1. **Locale file**: translate `credsbanking/locales/en.json` into `credsbanking/locales/<lang>.json`. Its `nlu` section lists the words the offline agent should understand in that language: trades, number words (one and a half, two and a half), lakh and thousand, yes/no, new vs running, and the words its own quick-reply buttons use. Missing keys fall back to English, so nothing breaks while you work.
 2. **Scheme texts**: add `name_<lang>`, `summary_<lang>`, `benefit_<lang>`, `apply_via_<lang>` and each criterion's `text_<lang>` / `fix_<lang>` to [`data/schemes.json`](data/schemes.json). `credsbanking rules validate --strict` lists anything missing.
 3. **Switch it on**: set `"app_text": true` in [`data/assistants.json`](data/assistants.json) and run `python site/build_assistants.py`.
 4. **Tests**: [`tests/test_i18n.py`](tests/test_i18n.py) checks the keys and placeholders match English, then plays a whole conversation in your language by pressing only the agent's own buttons, from hello to the scheme results.
@@ -272,7 +272,7 @@ Credsbanking/
 ├── ui/                        # Pages: home, chat, guided, track, officer + shared cards
 ├── credsbanking/
 │   ├── agent/
-│   │   ├── nlu.py             # English / Hindi / Hinglish understanding (amounts, trades, yes/no)
+│   │   ├── nlu.py             # Understanding in every language (amounts, trades, yes/no), words from the locales
 │   │   ├── offline.py         # Offline agent: dialogue, follow-ups, tool calls
 │   │   └── claude_agent.py    # Optional Claude tool-use agent with offline fallback
 │   ├── assistants.py          # The named assistant for each language (reads data/assistants.json)
@@ -280,8 +280,8 @@ Credsbanking/
 │   ├── documents.py           # PDF statements, quotation-photo OCR
 │   ├── statement.py           # CSV statements (simple + bank export formats)
 │   ├── profile.py             # Cash-flow profile
-│   ├── schemes.py             # Cited rule engine + cheapest-first plan (English & Hindi)
-│   ├── score.py               # Explainable readiness score (English & Hindi)
+│   ├── schemes.py             # Cited rule engine + cheapest-first plan, in every language
+│   ├── score.py               # Explainable readiness score, in every language
 │   ├── application.py         # Draft application, checklist, JSON loan file
 │   ├── case.py                # One pipeline shared by chat, guided flow and seeding
 │   ├── store.py               # SQLite application store + status events
@@ -289,8 +289,8 @@ Credsbanking/
 │   ├── cli.py                 # `credsbanking` command line
 │   ├── rules_check.py         # Validator for data/schemes.json
 │   ├── demo_seed.py           # Six fictional businesses for the bank queue
-│   └── synthetic.py           # Synthetic statement generator
-├── locales/                   # en.json, hi.json, mr.json …: every string the owner sees, per language
+│   ├── synthetic.py           # Synthetic statement generator
+│   └── locales/               # en.json, hi.json, mr.json …: every string the owner sees, per language
 ├── data/
 │   ├── schemes.json           # Scheme rules, every criterion with its official source
 │   ├── assistants.json        # 15 assistants: names, scripts, voices, issue numbers

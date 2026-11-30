@@ -5,7 +5,7 @@ need (trade, amount, new or running, yes/no answers) are recognisable from keywo
 number patterns. When the Claude agent is switched on, it does this job instead.
 
 English, Hindi and Hinglish patterns are written below. Every other language adds its
-words in the ``nlu`` section of ``locales/<lang>.json`` (trades, number words, lakh and
+words in the ``nlu`` section of ``credsbanking/locales/<lang>.json`` (trades, number words, lakh and
 thousand, yes/no, new or running, and the words its quick-reply buttons use). Words from
 all locales are merged, so an owner can mix languages in one message.
 """
@@ -19,6 +19,10 @@ from typing import Optional
 from .. import i18n
 
 DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+def _nfc_word(word: str) -> str:
+    return unicodedata.normalize("NFC", word.lower())
+
+
 _PUNCT = re.compile(r"[\s.,!?।॥;:()\[\]\"'“”‘’،؟۔\-–—/]+")
 
 NUMBER_WORDS = {
@@ -37,8 +41,8 @@ UNITS = [
     (r"thousand|hazaa?r|हज़ार|हजार|k\b", 1_000),
 ]
 
-NUMBER_WORDS.update({k.lower(): v for k, v in i18n.nlu_table("numbers").items()})
-UNITS = [(f"{pattern}|{i18n.words_pattern(i18n.nlu_words('units.' + name))}", mult)
+NUMBER_WORDS.update({_nfc_word(k): v for k, v in i18n.nlu_table("numbers").items()})
+UNITS = [(f"{pattern}|{i18n.words_pattern([_nfc_word(w) for w in i18n.nlu_words('units.' + name)])}", mult)
          for (pattern, mult), name in zip(UNITS, ("crore", "lakh", "thousand"))]
 
 TRADES = {
@@ -62,8 +66,11 @@ TRADES = {
     "beauty_parlour": ["beauty", "parlour", "parlor", "ब्यूटी", "पार्लर"],
     "repair_shop": ["repair", "mobile", "electronics", "मरम्मत", "रिपेयर", "मोबाइल"],
 }
-for _trade, _words in TRADES.items():
-    _words.extend(re.escape(w.lower()) for w in i18n.nlu_words(f"trades.{_trade}"))
+# A locale word matches at the start of a word (suffixes are fine: दर्जीचे, দর্জির), never inside one:
+# हार (garland) must not match inside महाराष्ट्रात.
+_START = r"(?<![^\s\-–—/,.;:!?()\[\]\"'“”‘’।॥،])"
+LOCALE_TRADES = {trade: [re.compile(_START + re.escape(_nfc_word(w))) for w in i18n.nlu_words(f"trades.{trade}")]
+                 for trade in TRADES}
 
 TRADE_SECTOR = {
     "tailor": "manufacturing", "carpenter": "manufacturing", "cobbler": "manufacturing", "potter": "manufacturing",
@@ -88,7 +95,10 @@ def normalize(text: str) -> str:
     for ch in text or "":
         d = unicodedata.decimal(ch, None) if not ch.isascii() else None
         out.append(str(d) if d is not None else ("," if ch == "،" else ch))
-    return "".join(out).strip()
+    return unicodedata.normalize("NFC", "".join(out)).strip()
+
+
+_nfc = _nfc_word  # keywords are compared in the same Unicode form as messages (য় and য + ় match)
 
 
 def tokens(text: str) -> str:
@@ -99,13 +109,13 @@ def tokens(text: str) -> str:
 def has_word(text: str, words: list[str]) -> bool:
     """True if any of ``words`` (each one word or a short phrase) appears as whole words in ``text``."""
     t = tokens(text)
-    return any(f" {' '.join(_PUNCT.split(w.lower())).strip()} " in t for w in words if w.strip())
+    return any(f" {' '.join(_PUNCT.split(_nfc(w))).strip()} " in t for w in words if w.strip())
 
 
 def has_text(text: str, words: list[str]) -> bool:
     """True if any of ``words`` appears anywhere in ``text`` (for longer words that take suffixes)."""
     t = normalize(text).lower()
-    return any(w.lower() in t for w in words if w)
+    return any(re.search(_START + re.escape(_nfc(w)), t) for w in words if w)
 
 
 def intent(text: str, name: str) -> bool:
@@ -142,6 +152,8 @@ def find_trade(text: str) -> Optional[str]:
         for w in words:
             if re.search(w if "\\b" in w else re.escape(w), t):
                 return trade
+        if any(p.search(t) for p in LOCALE_TRADES.get(trade, ())):
+            return trade
     return None
 
 
@@ -158,10 +170,10 @@ def yes_no(text: str) -> Optional[bool]:
 
 def find_new_unit(text: str) -> Optional[bool]:
     t = normalize(text).lower()
-    if has_text(text, i18n.nlu_words("running")):
-        return False
     if has_text(text, i18n.nlu_words("new")):
         return True
+    if has_text(text, i18n.nlu_words("running")):
+        return False
     if re.search(r"\b(new|start|starting|naya|nayi|naye|shuru|open a|opening)\b|शुरू|नया|नई|नए", t):
         return True
     if re.search(r"\b(running|existing|already|chal raha|chal rahi|chalta|purana|since)\b|चल रहा|चल रही|पुराना|\d+\s*(years?|yrs|saal)|साल से", t):
@@ -170,7 +182,7 @@ def find_new_unit(text: str) -> Optional[bool]:
 
 
 def find_years(text: str) -> Optional[float]:
-    words = i18n.words_pattern(i18n.nlu_words("years"))
+    words = i18n.words_pattern([_nfc_word(w) for w in i18n.nlu_words("years")])
     m = re.search(r"(\d+(?:\.\d+)?)\s*(?:years?|yrs?|saal|साल|varsh|वर्ष|" + words + ")", normalize(text).lower())
     return float(m.group(1)) if m else None
 
@@ -183,7 +195,7 @@ def find_age(text: str) -> Optional[int]:
 
 def find_gender(text: str) -> Optional[str]:
     t = normalize(text).lower()
-    if re.search(r"\b(woman|female|lady|mahila|aurat|she)\b|महिला|औरत", t) or has_text(text, i18n.nlu_words("female")):
+    if re.search(r"\b(woman|female|lady|mahila|aurat|she)\b|महिला|औरत", t) or has_word(text, i18n.nlu_words("female")):
         return "female"
     if re.search(r"\b(man|male|aadmi|purush|he)\b|पुरुष|आदमी", t) or has_word(text, i18n.nlu_words("male")):
         return "male"

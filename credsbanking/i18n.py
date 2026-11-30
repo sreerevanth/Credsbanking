@@ -1,7 +1,7 @@
 """Locale files: every piece of text the owner sees, in every language.
 
-Text lives in ``locales/<lang>.json``, one file per language, with the same keys as
-``locales/en.json``. A key missing from a locale falls back to English, so a half-done
+Text lives in ``credsbanking/locales/<lang>.json``, one file per language, with the same keys as
+``credsbanking/locales/en.json``. A key missing from a locale falls back to English, so a half-done
 translation never breaks the app (``tests/test_i18n.py`` still fails until it is complete).
 
     from credsbanking.i18n import text, section
@@ -23,7 +23,7 @@ from typing import Any
 
 from .assistants import assistant_name, load_assistants
 
-LOCALES = Path(__file__).resolve().parent.parent / "locales"
+LOCALES = Path(__file__).resolve().parent / "locales"
 DEFAULT = "en"
 
 

@@ -134,6 +134,21 @@ def test_amounts_and_yes_no_in_the_language(lang):
     assert yes_no(nlu["yes"][0]) is True and yes_no(nlu["no"][0]) is False
 
 
+def test_locale_words_match_at_word_starts_only():
+    from credsbanking.agent.nlu import find_gender, find_new_unit, find_trade
+    assert find_trade("मी महाराष्ट्रात किराणा दुकान चालवतो") == "kirana"      # हार is not inside महाराष्ट्रात
+    assert find_trade("मी हार बनवतो") == "garland_maker"
+    assert find_trade("मातीची भांडी बनवतो") == "potter"                        # a phrase with a space
+    assert find_gender("मैं राजमिस्त्री हूँ") is None                          # स्त्री inside मिस्त्री
+    assert find_new_unit("नवीन धंदा, जुना माल") is True                         # a new business selling old goods
+
+
+def test_locales_ship_inside_the_package():
+    from pathlib import Path
+    assert i18n.LOCALES == Path(i18n.__file__).resolve().parent / "locales"
+    assert "locales/*.json" in (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text()
+
+
 def test_locales_are_valid_json_with_a_newline():
     for path in i18n.LOCALES.glob("*.json"):
         text = path.read_text(encoding="utf-8")

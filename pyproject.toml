@@ -43,6 +43,9 @@ version = { attr = "credsbanking.__version__" }
 [tool.setuptools.packages.find]
 include = ["credsbanking*"]
 
+[tool.setuptools.package-data]
+credsbanking = ["locales/*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
