@@ -22,7 +22,7 @@ def test_home_renders():
     assert any("Chat with Maya" in l for l in labels)
 
 
-@pytest.mark.parametrize("lang", ["en", "mr"])
+@pytest.mark.parametrize("lang", ["en", "mr", "ur", "sd"])  # ur and sd run right to left
 @pytest.mark.parametrize("page", ["chat", "guided", "track", "officer"])
 def test_page_renders(page, lang):
     def script(page_name, lang_code):
@@ -36,6 +36,16 @@ def test_page_renders(page, lang):
         mod.render()
     at = AppTest.from_function(script, args=(page, lang), default_timeout=60).run()
     assert not at.exception, at.exception
+
+
+@pytest.mark.parametrize("lang, rtl", [("ur", True), ("sd", True), ("en", False), ("hi", False)])
+def test_right_to_left_languages_get_rtl_styles(lang, rtl):
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60)
+    at.session_state["lang"] = lang
+    at.run()
+    assert not at.exception, at.exception
+    styled = any("direction: rtl" in m.value for m in at.markdown)
+    assert styled is rtl
 
 
 def test_chat_demo_reaches_results_in_every_live_language():

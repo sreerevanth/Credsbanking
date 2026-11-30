@@ -141,7 +141,7 @@ test('no serious or critical accessibility violations (axe)', async ({ page }) =
   expect(bad.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
 });
 
-test('the languages section lists all 15 assistants, two of them live', async ({ page }) => {
+test('the languages section lists all 15 assistants and marks the live ones', async ({ page }) => {
   await expect(page.locator('#languages .lang')).toHaveCount(15);
   await expect(page.locator('#languages .lang--live')).toHaveCount(LIVE);
   for (const name of ['Maya', 'Asha', 'Arjo', 'Kathir', 'Zoya', 'Sameer']) {
@@ -150,5 +150,6 @@ test('the languages section lists all 15 assistants, two of them live', async ({
   await expect(page.locator('#languages [dir="rtl"]')).toHaveCount(2);
   const issues = page.locator('#languages a.lang__state');
   await expect(issues).toHaveCount(ROSTER.length - LIVE);
-  await expect(issues.first()).toHaveAttribute('href', /\/issues\/\d+$/);
+  // once every language is live there are no issue links left to check
+  if (ROSTER.length > LIVE) await expect(issues.first()).toHaveAttribute('href', /\/issues\/\d+$/);
 });
