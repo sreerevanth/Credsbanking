@@ -1,32 +1,68 @@
 <div align="center">
 
+[![Credsbanking](site/share.jpg)](https://sreerevanth.github.io/Credsbanking/)
+
 # 🌉 Credsbanking
 
-### The bridge between India's small businesses and the formal credit meant for them
+### Loan readiness for India's small businesses, in the owner's own language
 
-Meet **Maya** (English) and **Asha** (आशा, Hindi and Hinglish), the Credsbanking assistants. Thirteen more, one per Indian language, [are on the way](#-assistants-in-15-languages).
+An open-source assistant that reads a bank statement, checks six government schemes against their official rules and drafts a loan file the owner approves. **15 named assistants, one per language:** Maya (English) and Asha (आशा, Hindi and Hinglish) work today; Arjo, Gauri, Hetal, Gurpreet, Kathir, Lasya, Kiran, Nila, Lipi, Jonali, Zoya, Bibek and Sameer are [open issues you can pick up](#%EF%B8%8F-15-assistants-one-per-language).
 
 [![SWoC Season 7](https://img.shields.io/badge/SWoC-Season%207-1D76DB?style=flat-square&logo=snowflake&logoColor=white)](https://www.swoc.in/)
 [![CI](https://github.com/sreerevanth/Credsbanking/actions/workflows/ci.yml/badge.svg)](https://github.com/sreerevanth/Credsbanking/actions/workflows/ci.yml)
 [![Landing page](https://github.com/sreerevanth/Credsbanking/actions/workflows/pages.yml/badge.svg)](https://sreerevanth.github.io/Credsbanking/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-16233F?style=flat-square)](LICENSE)
-![Python](https://img.shields.io/badge/Python-3.10%2B-16233F?style=flat-square&logo=python&logoColor=white)
-![Streamlit](https://img.shields.io/badge/app-Streamlit-E8A33D?style=flat-square&logo=streamlit&logoColor=white)
-![Languages](https://img.shields.io/badge/English%20%7C%20हिन्दी-full%20UI-8F5410?style=flat-square)
-![Tests](https://img.shields.io/badge/tests-68%20passing-23694A?style=flat-square)
-![Agent](https://img.shields.io/badge/agent-offline%20%2B%20Claude-22335C?style=flat-square)
+![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12-16233F?style=flat-square&logo=python&logoColor=white)
+![Version](https://img.shields.io/badge/version-0.2.0-16233F?style=flat-square)
+<br>
+[![Assistants](https://img.shields.io/badge/assistants-15%20languages-8F5410?style=flat-square)](#%EF%B8%8F-15-assistants-one-per-language)
+![Live](https://img.shields.io/badge/live-English%20%C2%B7%20हिन्दी%20%C2%B7%20Hinglish-23694A?style=flat-square)
+[![Open issues](https://img.shields.io/github/issues/sreerevanth/Credsbanking?style=flat-square&color=E8A33D&label=open%20issues)](https://github.com/sreerevanth/Credsbanking/issues)
+[![Good first issues](https://img.shields.io/github/issues/sreerevanth/Credsbanking/good%20first%20issue?style=flat-square&color=7057ff&label=good%20first%20issues)](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
+![Tests](https://img.shields.io/badge/tests-69%20Python%20%2B%2063%20browser-23694A?style=flat-square)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-23694A?style=flat-square)](CONTRIBUTING.md)
 
-Open-source and part of **[Social Winter of Code Season 7](https://www.swoc.in/)** ❄️ · [Landing page](https://sreerevanth.github.io/Credsbanking/) · [Start contributing →](CONTRIBUTING.md)
-
-[What it does](#-what-credsbanking-does) · [Product tour](#-product-tour) · [How it works](#%EF%B8%8F-how-it-works) · [Run it](#-run-it) · [API & CLI](#-rest-api-and-cli) · [Deploy](DEPLOY.md) · [Responsible AI](#%EF%B8%8F-responsible-ai-by-design) · [Contribute](#%EF%B8%8F-contributing-swoc-season-7) · [Research](research/)
+**[🌐 Landing page](https://sreerevanth.github.io/Credsbanking/)** · **[🚀 Quick start](#-quick-start)** · **[❄️ Contribute](#%EF%B8%8F-contributing-swoc-season-7)** · **[🐞 Report a bug](https://github.com/sreerevanth/Credsbanking/issues/new/choose)** · **[🔬 Research](research/)**
 
 </div>
 
 ---
 
+<details>
+<summary><b>📑 Table of contents</b></summary>
+
+- [At a glance](#-at-a-glance)
+- [The problem](#-the-problem)
+- [What Credsbanking does](#-what-credsbanking-does)
+- [Product tour](#-product-tour)
+- [15 assistants, one per language](#%EF%B8%8F-15-assistants-one-per-language)
+- [How it works](#%EF%B8%8F-how-it-works)
+- [Quick start](#-quick-start)
+- [REST API and CLI](#-rest-api-and-cli)
+- [Responsible AI by design](#%EF%B8%8F-responsible-ai-by-design)
+- [Schemes covered](#-schemes-covered)
+- [Project structure](#%EF%B8%8F-project-structure)
+- [Landing page](#-landing-page)
+- [Roadmap](#%EF%B8%8F-roadmap)
+- [Contributing (SWoC Season 7)](#%EF%B8%8F-contributing-swoc-season-7)
+- [FAQ](#-faq)
+- [Research](#-research) · [Citing](#-citing-credsbanking) · [Acknowledgements](#-acknowledgements) · [Disclaimer](#%EF%B8%8F-disclaimer)
+
+</details>
+
+## ✨ At a glance
+
+- 🗣️ **Speaks the owner's language.** Each language has its own named assistant. Today Maya speaks English and Asha speaks Hindi and Hinglish (*"dedh lakh"*, *"तीन लाख चाहिए"*). Thirteen more Indian languages are open issues, each with a native-script name ready.
+- 🔗 **Every eligibility claim cites its source.** MUDRA, PM Vishwakarma, PMEGP, Stand-Up India, CGFMU and CGTMSE, each criterion linked to the official rule. If a fact is unknown, the answer is "needs info", never a guess.
+- ⚖️ **A fair score you can read.** The readiness score has no input for gender, caste, religion or region, and a test proves it. Every factor says what it measured and how to improve.
+- ✍️ **The owner approves, always.** Sending a file to the bank is a button for the owner, never a tool the AI can call.
+- 🏦 **Both sides of the loan.** A chat for the owner, a workspace for the bank officer, live tracking in between.
+- 🔌 **Not tied to one screen.** The same engine runs as a Streamlit app, a FastAPI REST API and a CLI, so a WhatsApp bot or a bank's own system can use it.
+- 📴 **Works with no API key.** The offline agent handles the whole flow; Claude is optional and falls back to offline if it fails.
+
 ## 🧩 The problem
 
-India's small businesses (tailors, fabricators, dairy units, SHG enterprises) often have **steady income visible in their UPI flows**, but not the ITRs or audited accounts banks ask for.
+India's small businesses (tailors, fabricators, dairy units, SHG enterprises) often have **steady income visible in their UPI flows**, but not the ITRs or audited accounts banks ask for. And most owners would rather explain their business in Tamil, Bengali or Marathi than fill an English form.
 
 | | |
 |---|---|
@@ -43,21 +79,21 @@ Credsbanking is a **borrower-side agent** with a **lender-side workspace**. One 
 
 | For the business owner | For the bank |
 |---|---|
-| 💬 **Chat with Maya or Asha** in English, Hindi or Hinglish: *"मैं दर्जी हूँ, तीन लाख चाहिए"* | 🏦 **Officer workspace** with a queue of complete, owner-approved files |
+| 💬 **Chat with the assistant for your language**: Maya in English, Asha in Hindi or Hinglish (*"मैं दर्जी हूँ, तीन लाख चाहिए"*), more on the way | 🏦 **Officer workspace** with a queue of complete, owner-approved files |
 | 📎 **Upload a PDF bank statement** or a **photo of a quotation**: read on the device, never stored | 📊 Cash-flow summary, readiness score with reasons, scheme fit with sources |
-| 🔗 **Every scheme result cites its official rule**: MUDRA, PM Vishwakarma, PMEGP, Stand-Up India, CGFMU, CGTMSE | ✅ Document checklist: see at a glance what's missing |
+| 🔗 **Every scheme result cites its official rule** | ✅ Document checklist: see at a glance what's missing |
 | ⚖️ **Explainable readiness score** with concrete fixes ("register on Udyam: +10") | 🔁 One-click status updates and notes, **which the owner sees instantly** |
 | ✍️ **Ready-made application** sent only when the owner presses **Approve** | 📥 Machine-readable JSON loan file for core banking systems |
 | 📦 **Track the application** with a live timeline | |
 
-**The "aha" in the demo:** Sunita, a tailor, asks for ₹3 lakh. Maya finds she fits **MUDRA Kishore**, and that as a tailor she's also likely eligible for **PM Vishwakarma**, a collateral-free loan at **5%** most artisans have never heard of. It explains why **Stand-Up India** and **PMEGP** are *not* a fit, plans the cheapest mix, drafts the file, and sends it to the bank once she approves.
+**The "aha" in the demo:** Sunita, a tailor, asks for ₹3 lakh. Asha finds she fits **MUDRA Kishore**, and that as a tailor she's also likely eligible for **PM Vishwakarma**, a collateral-free loan at **5%** most artisans have never heard of. It explains why **Stand-Up India** and **PMEGP** are *not* a fit, plans the cheapest mix, drafts the file, and sends it to the bank once she approves.
 
 ## 🎬 Product tour
 
 | Home | Chat with Maya |
 |---|---|
 | ![Home](docs/screenshots/home.png) | ![Chat](docs/screenshots/chat.png) |
-| **Every scheme with its source** | **Full Hindi experience** |
+| **Every scheme with its source** | **Chat with Asha in Hindi** |
 | ![Schemes in chat](docs/screenshots/chat-schemes.png) | ![Hindi chat](docs/screenshots/chat-hindi.png) |
 | **Bank officer queue** | **Bank officer file view** |
 | ![Bank queue](docs/screenshots/bank-queue.png) | ![Bank file](docs/screenshots/bank-file.png) |
@@ -66,16 +102,54 @@ Credsbanking is a **borrower-side agent** with a **lender-side workspace**. One 
 
 **Try it in 60 seconds:** open the app → **⚡ See the 60-second demo** → **Prepare my application** → tick the approval box → **Approve and send to bank** → open **🏦 Bank officer** to see it arrive → update its status → check **📦 Track application**.
 
+## 🗣️ 15 assistants, one per language
+
+A loan conversation is easier in the language you think in. So every language gets its own assistant with a name that is common in that language, written in its own script. All 15 live in one file, [`data/assistants.json`](data/assistants.json): change a name there and the app, the agent prompts, the tests and the [landing page](https://sreerevanth.github.io/Credsbanking/#languages) follow.
+
+| | Language | Assistant | Status |
+|---|---|---|---|
+| 🟢 | English | **Maya** | Live: chat and full UI |
+| 🟢 | Hindi · हिन्दी (and Hinglish) | **Asha** · आशा | Live: chat and full UI |
+| 🟡 | Bengali · বাংলা | **Arjo** · আর্য | Open: [#69](https://github.com/sreerevanth/Credsbanking/issues/69) |
+| 🟡 | Marathi · मराठी | **Gauri** · गौरी | Open: [#22](https://github.com/sreerevanth/Credsbanking/issues/22) (also moves UI text into locale files) |
+| 🟡 | Gujarati · ગુજરાતી | **Hetal** · હેતલ | Open: [#70](https://github.com/sreerevanth/Credsbanking/issues/70) |
+| 🟡 | Punjabi · ਪੰਜਾਬੀ | **Gurpreet** · ਗੁਰਪ੍ਰੀਤ | Open: [#71](https://github.com/sreerevanth/Credsbanking/issues/71) |
+| 🟡 | Tamil · தமிழ் | **Kathir** · கதிர் | Open: [#54](https://github.com/sreerevanth/Credsbanking/issues/54) |
+| 🟡 | Telugu · తెలుగు | **Lasya** · లాస్య | Open: [#55](https://github.com/sreerevanth/Credsbanking/issues/55) |
+| 🟡 | Kannada · ಕನ್ನಡ | **Kiran** · ಕಿರಣ್ | Open: [#72](https://github.com/sreerevanth/Credsbanking/issues/72) |
+| 🟡 | Malayalam · മലയാളം | **Nila** · നില | Open: [#73](https://github.com/sreerevanth/Credsbanking/issues/73) |
+| 🟡 | Odia · ଓଡ଼ିଆ | **Lipi** · ଲିପି | Open: [#74](https://github.com/sreerevanth/Credsbanking/issues/74) |
+| 🟡 | Assamese · অসমীয়া | **Jonali** · জোনালী | Open: [#75](https://github.com/sreerevanth/Credsbanking/issues/75) |
+| 🟡 | Urdu · اردو | **Zoya** · زویا | Open: [#76](https://github.com/sreerevanth/Credsbanking/issues/76) |
+| 🟡 | Nepali · नेपाली | **Bibek** · बिबेक | Open: [#77](https://github.com/sreerevanth/Credsbanking/issues/77) |
+| 🟡 | Sindhi · سنڌي | **Sameer** · سمير | Open: [#78](https://github.com/sreerevanth/Credsbanking/issues/78) |
+
+### 🔊 Voices
+
+Every assistant will get its own voice through [ElevenLabs](https://elevenlabs.io/), so an owner can speak a question and hear the answer. The plan, including how voice IDs plug into `elevenlabs_voice_id` in `assistants.json`, is in [#68](https://github.com/sreerevanth/Credsbanking/issues/68). On-device speech to text for Hindi voice notes is [#50](https://github.com/sreerevanth/Credsbanking/issues/50).
+
+### 🧭 What "end to end" means for a new language
+
+Each language issue (#22, #54, #55, #69–#78) asks for the same four things, so the work is predictable and reviewable:
+
+1. **Understanding**: the offline agent in [`credsbanking/agent/nlu.py`](credsbanking/agent/nlu.py) recognises trades, amounts (including local words for lakh and fractions), yes/no and new vs running business in that language.
+2. **Replies**: the assistant's lines and the scheme and score explanations are translated, keeping every source link.
+3. **Interface**: the app's buttons and labels, once UI text lives in locale files ([#22](https://github.com/sreerevanth/Credsbanking/issues/22)).
+4. **Tests**: conversations in the new language run in CI, like the English and Hindi ones in [`tests/`](tests/). Then set `"app_text": true` for that language in `assistants.json`.
+
+Native speakers are the most valuable reviewers here. If you speak one of these languages but don't want to write code, comment on its issue: checking names, trade words and translations counts.
+
 ## ⚙️ How it works
 
 ```mermaid
 flowchart LR
-    O[Owner<br/>chat · Hindi/English] --> A{Assistant: Maya · Asha<br/>offline or Claude}
+    O[Owner<br/>chat in their language] --> A{Assistant for that language<br/>Maya · Asha · …<br/>offline or Claude}
     D[PDF / CSV statement<br/>quotation photo] --> R[Document readers<br/>pdfplumber · on-device OCR]
     R --> A
     A -->|tools| P[Cash-flow profile]
     A -->|tools| E[Scheme rule engine<br/>+ official sources]
     S[(schemes.json)] --> E
+    L[(assistants.json)] --> A
     P --> SC[Readiness score<br/>no protected attributes]
     E --> PL[Cheapest-first plan]
     PL --> SC
@@ -97,7 +171,9 @@ flowchart LR
 | Tools | Same engine | Same engine, via tool use |
 | If it fails | — | Falls back to the offline agent for that message, so the demo never breaks |
 
-## 🚀 Run it
+## 🚀 Quick start
+
+**Prerequisites:** Python 3.10 or newer and git. Quotation-photo OCR runs on the device with RapidOCR; on a slim Linux image it needs the two system libraries in [`packages.txt`](packages.txt).
 
 ```bash
 git clone https://github.com/sreerevanth/Credsbanking.git
@@ -110,50 +186,25 @@ streamlit run app.py
 
 Open http://localhost:8501. Optional Claude mode: paste a key under **AI mode** in the sidebar, or `export ANTHROPIC_API_KEY=...`.
 
-**Run the tests** (engine, fairness, agent conversations in both languages, Claude tool loop with a fake client, REST API, CLI, scheme-data validation, UI smoke tests):
+**Or with Docker:**
+
+```bash
+docker build -t credsbanking .
+docker run --rm -p 8501:8501 credsbanking
+```
+
+**Run the checks** (engine, fairness, agent conversations in both languages, Claude tool loop with a fake client, REST API, CLI, scheme-data validation, assistant roster, UI smoke tests):
 
 ```bash
 pip install -r requirements-dev.txt
 pytest -q
 ruff check .
+credsbanking rules validate
 ```
 
 **Optional settings** (see [`.env.example`](.env.example)): `CREDSBANKING_OFFICER_PIN` locks the bank workspace behind a PIN, `CREDSBANKING_OFFICER_TOKEN` turns on the officer API, `CREDSBANKING_RULES` points at a different rules file, and `CREDSBANKING_DB` sets where applications are stored.
 
-## 🗣️ Assistants in 15 languages
-
-Each language has its own named assistant, all defined in [`data/assistants.json`](data/assistants.json). Change a name there and the app, the agent prompts and the tests follow.
-
-| Language | Assistant | Status |
-|---|---|---|
-| English · English | **Maya** (Maya) | ✅ Text now |
-| Hindi · हिन्दी | **Asha** (आशा) | ✅ Text now |
-| Bengali · বাংলা | **Arjo** (আর্য) | Planned |
-| Marathi · मराठी | **Gauri** (गौरी) | Planned |
-| Gujarati · ગુજરાતી | **Hetal** (હેતલ) | Planned |
-| Punjabi · ਪੰਜਾਬੀ | **Gurpreet** (ਗੁਰਪ੍ਰੀਤ) | Planned |
-| Tamil · தமிழ் | **Kathir** (கதிர்) | Planned |
-| Telugu · తెలుగు | **Lasya** (లాస్య) | Planned |
-| Kannada · ಕನ್ನಡ | **Kiran** (ಕಿರಣ್) | Planned |
-| Malayalam · മലയാളം | **Nila** (നില) | Planned |
-| Odia · ଓଡ଼ିଆ | **Lipi** (ଲିପି) | Planned |
-| Assamese · অসমীয়া | **Jonali** (জোনালী) | Planned |
-| Urdu · اردو | **Zoya** (زویا) | Planned |
-| Nepali · नेपाली | **Bibek** (बिबेक) | Planned |
-| Sindhi · سنڌي | **Sameer** (سمير) | Planned |
-
-Voices for every assistant are planned with [ElevenLabs](https://elevenlabs.io/) in [#68](https://github.com/sreerevanth/Credsbanking/issues/68). Each planned language has its own SWoC issue: Marathi [#22](https://github.com/sreerevanth/Credsbanking/issues/22), Tamil [#54](https://github.com/sreerevanth/Credsbanking/issues/54), Telugu [#55](https://github.com/sreerevanth/Credsbanking/issues/55), and [#69–#78](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aissue+label%3Atranslation) for the rest.
-
-## 🌐 Landing page
-
-[`site/`](site/) is a static landing page, deployed to GitHub Pages by [`.github/workflows/pages.yml`](.github/workflows/pages.yml) after its Playwright tests pass. The tests cover links, images, keyboard use, an axe accessibility scan, and screenshot comparisons at desktop, tablet and phone widths.
-
-```bash
-cd site
-npm ci && npx playwright install chromium
-npm test                 # serves the folder on :4173 and runs every check
-npm run test:update      # refresh screenshots after an intended visual change
-```
+**Deploy a free public link:** see [DEPLOY.md](DEPLOY.md) (Streamlit Community Cloud in about 5 minutes; Docker and Hugging Face Spaces also covered).
 
 ## 🔌 REST API and CLI
 
@@ -188,8 +239,6 @@ credsbanking check --trade tailor --amount 300000 --existing --age 34 --no-defau
 credsbanking rules validate                            # check data/schemes.json (CI runs this too)
 ```
 
-**Deploy a free public link:** see [DEPLOY.md](DEPLOY.md) (Streamlit Community Cloud in about 5 minutes; Docker and Hugging Face Spaces also covered).
-
 ## 🛡️ Responsible AI by design
 
 | The brief's constraint | How Credsbanking meets it | Proof |
@@ -198,43 +247,9 @@ credsbanking rules validate                            # check data/schemes.json
 | **Fair, explainable risk assessment** | The score function **has no parameter** for gender, caste, religion or region. A test runs every combination and fails if the score moves. Each factor states what it measured and how to improve it. | [`score.py`](credsbanking/score.py), [`test_fairness.py`](tests/test_fairness.py) |
 | **Financial data only with consent** | Statements and photos are processed in the session (OCR runs on the device). Nothing is stored until the owner approves. Gender/category are not shared with the bank. | [`documents.py`](credsbanking/documents.py), [`application.py`](credsbanking/application.py) |
 | **The owner approves every application** | Submit exists only behind an approval checkbox and button, never as an agent tool. | [`ui/common.py`](ui/common.py), [`claude_agent.py`](credsbanking/agent/claude_agent.py) |
+| **Same rules in every language** | Assistants differ only in name, voice and words. Eligibility, score and sources come from the same engine whatever the language. | [`assistants.py`](credsbanking/assistants.py), [`test_assistants.py`](tests/test_assistants.py) |
 
-**Honest limits:** score weights are judgement-based and **not yet calibrated** on repayment data (the app says so). Scheme rules were checked in November 2026 and need upkeep; PMEGP's continuation after March 2026 is flagged *verify*. The bank workspace is a demo with no login.
-
-## 🗂️ Project structure
-
-```
-Credsbanking/
-├── app.py                     # Entry point: navigation, language, AI mode
-├── ui/                        # Pages: home, chat, guided, track, officer + shared cards
-├── credsbanking/
-│   ├── agent/
-│   │   ├── nlu.py             # English / Hindi / Hinglish understanding (amounts, trades, yes/no)
-│   │   ├── offline.py         # Offline agent (Maya, Asha): dialogue, follow-ups, tool calls
-│   │   └── claude_agent.py    # Optional Claude tool-use agent with offline fallback
-│   ├── documents.py           # PDF statements, quotation-photo OCR
-│   ├── statement.py           # CSV statements (simple + bank export formats)
-│   ├── profile.py             # Cash-flow profile
-│   ├── schemes.py             # Cited rule engine + cheapest-first plan (English & Hindi)
-│   ├── score.py               # Explainable readiness score (English & Hindi)
-│   ├── application.py         # Draft application, checklist, JSON loan file
-│   ├── case.py                # One pipeline shared by chat, guided flow and seeding
-│   ├── store.py               # SQLite application store + status events
-│   ├── api.py                 # REST API (FastAPI) for other channels
-│   ├── cli.py                 # `credsbanking` command line
-│   ├── rules_check.py         # Validator for data/schemes.json
-│   ├── assistants.py          # The named assistant for each language
-│   ├── demo_seed.py           # Six fictional businesses for the bank queue
-│   └── synthetic.py           # Synthetic statement generator
-├── data/                      # schemes.json + synthetic statement (CSV/PDF) + quotation photo
-├── tests/                     # 68 tests
-├── research/                  # Problem, scheme rules, users, landscape, design decisions
-├── site/                      # Landing page (static) + Playwright tests, deployed to GitHub Pages
-├── .github/                   # CI, Pages deploy, label config, issue and PR templates
-├── CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md · LICENSE
-├── DEPLOY.md · Dockerfile · packages.txt · pyproject.toml
-└── docs/screenshots/
-```
+**Honest limits:** score weights are judgement-based and **not yet calibrated** on repayment data (the app says so; calibration is [#51](https://github.com/sreerevanth/Credsbanking/issues/51)). Scheme rules were checked in November 2026 and need upkeep; PMEGP's continuation after March 2026 is flagged *verify*. The bank workspace is a demo without real sign-in ([#52](https://github.com/sreerevanth/Credsbanking/issues/52)). Found a security issue? Please follow [SECURITY.md](SECURITY.md) rather than opening a public issue.
 
 ## 📚 Schemes covered
 
@@ -247,42 +262,182 @@ Credsbanking/
 | **PMEGP** | 15–35% subsidy for **new** units | Not a fit: existing unit |
 | **Stand-Up India** | ₹10 lakh–₹1 crore for SC/ST and women, **greenfield** | Not a fit: amount and existing unit |
 
-Full rules with sources: [research/02-scheme-rules.md](research/02-scheme-rules.md).
+Full rules with sources: [research/02-scheme-rules.md](research/02-scheme-rules.md). Want another scheme? PM SVANidhi is [#17](https://github.com/sreerevanth/Credsbanking/issues/17), state-government packs are [#59](https://github.com/sreerevanth/Credsbanking/issues/59), and the [scheme update template](https://github.com/sreerevanth/Credsbanking/issues/new/choose) reports a rule that changed.
+
+## 🗂️ Project structure
+
+```
+Credsbanking/
+├── app.py                     # Entry point: navigation, language, AI mode
+├── ui/                        # Pages: home, chat, guided, track, officer + shared cards
+├── credsbanking/
+│   ├── agent/
+│   │   ├── nlu.py             # English / Hindi / Hinglish understanding (amounts, trades, yes/no)
+│   │   ├── offline.py         # Offline agent: dialogue, follow-ups, tool calls
+│   │   └── claude_agent.py    # Optional Claude tool-use agent with offline fallback
+│   ├── assistants.py          # The named assistant for each language (reads data/assistants.json)
+│   ├── documents.py           # PDF statements, quotation-photo OCR
+│   ├── statement.py           # CSV statements (simple + bank export formats)
+│   ├── profile.py             # Cash-flow profile
+│   ├── schemes.py             # Cited rule engine + cheapest-first plan (English & Hindi)
+│   ├── score.py               # Explainable readiness score (English & Hindi)
+│   ├── application.py         # Draft application, checklist, JSON loan file
+│   ├── case.py                # One pipeline shared by chat, guided flow and seeding
+│   ├── store.py               # SQLite application store + status events
+│   ├── api.py                 # REST API (FastAPI) for other channels
+│   ├── cli.py                 # `credsbanking` command line
+│   ├── rules_check.py         # Validator for data/schemes.json
+│   ├── demo_seed.py           # Six fictional businesses for the bank queue
+│   └── synthetic.py           # Synthetic statement generator
+├── data/
+│   ├── schemes.json           # Scheme rules, every criterion with its official source
+│   ├── assistants.json        # 15 assistants: names, scripts, voices, issue numbers
+│   └── …                      # Synthetic statement (CSV/PDF) + quotation photo
+├── tests/                     # 69 tests
+├── research/                  # Problem, scheme rules, users, landscape, design decisions
+├── site/                      # Landing page (static) + Playwright tests, deployed to GitHub Pages
+│   └── build_assistants.py    # Regenerates the language grid from data/assistants.json
+├── .github/                   # CI, Pages deploy, label config, issue and PR templates
+├── CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md · CITATION.cff · LICENSE
+├── DEPLOY.md · Dockerfile · packages.txt · pyproject.toml
+└── docs/screenshots/
+```
+
+## 🌐 Landing page
+
+[`site/`](site/) is a static landing page, deployed to GitHub Pages by [`.github/workflows/pages.yml`](.github/workflows/pages.yml) after its Playwright tests pass. The tests cover links, images, keyboard use, an axe accessibility scan, the 15-assistant grid, and screenshot comparisons at desktop, tablet and phone widths. Fonts are self-hosted, including Noto for every Indian script on the page.
+
+```bash
+cd site
+npm ci && npx playwright install chromium
+npm test                       # serves the folder on :4173 and runs every check
+npm run test:update            # refresh screenshots after an intended visual change
+python build_assistants.py     # after editing data/assistants.json (pytest fails if you forget)
+```
 
 ## 🛣️ Roadmap
 
+**Done**
+
 - [x] Cited scheme engine, explainable score, fairness test
-- [x] Chat agent (offline + Claude) in English and Hindi
+- [x] Chat agent (offline + Claude) in English and Hindi, with named assistants
 - [x] PDF statements and quotation-photo OCR
 - [x] Owner approval, bank officer workspace, live tracking
-- [x] Deployable (Streamlit Cloud / Docker)
-- [x] REST API and CLI, scheme-data validator, CI
+- [x] REST API, CLI, scheme-data validator, CI, Docker
 - [x] PIN lock for the bank workspace, token auth for the officer API
-- [ ] WhatsApp channel with voice notes
-- [ ] More languages (Marathi, Tamil, Telugu, Bengali)
-- [ ] Account Aggregator consent flow instead of uploads; hand-off to JanSamarth / Udyamimitra
-- [ ] **Field pilot** with one SHG federation and one bank branch; calibrate the score on repayment outcomes
-- [ ] Bank SSO and Postgres for production
+- [x] Landing page with browser tests, deployed by GitHub Actions
+
+**Next: reach more owners**
+
+- [ ] 13 more languages, end to end: [#22](https://github.com/sreerevanth/Credsbanking/issues/22), [#54](https://github.com/sreerevanth/Credsbanking/issues/54), [#55](https://github.com/sreerevanth/Credsbanking/issues/55), [#69–#78](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3Atranslation+label%3Alevel3)
+- [ ] A voice for every assistant with ElevenLabs: [#68](https://github.com/sreerevanth/Credsbanking/issues/68); Hindi voice notes: [#50](https://github.com/sreerevanth/Credsbanking/issues/50)
+- [ ] WhatsApp channel on the REST API: [#20](https://github.com/sreerevanth/Credsbanking/issues/20)
+- [ ] Low-bandwidth owner client: [#56](https://github.com/sreerevanth/Credsbanking/issues/56); Hindi landing page: [#39](https://github.com/sreerevanth/Credsbanking/issues/39)
+
+**Then: ready for a bank**
+
+- [ ] Bank statement exports from SBI, HDFC and ICICI: [#13](https://github.com/sreerevanth/Credsbanking/issues/13)
+- [ ] Account Aggregator consent instead of uploads: [#23](https://github.com/sreerevanth/Credsbanking/issues/23)
+- [ ] Postgres, encryption at rest, audit log: [#21](https://github.com/sreerevanth/Credsbanking/issues/21), [#57](https://github.com/sreerevanth/Credsbanking/issues/57), [#58](https://github.com/sreerevanth/Credsbanking/issues/58)
+- [ ] Bank sign-in with roles, several lenders: [#52](https://github.com/sreerevanth/Credsbanking/issues/52), [#53](https://github.com/sreerevanth/Credsbanking/issues/53)
+- [ ] SHG federation mode: [#64](https://github.com/sreerevanth/Credsbanking/issues/64)
+
+**Later: prove it in the field**
+
+- [ ] Score calibration on repayment outcomes, still with no protected attributes: [#51](https://github.com/sreerevanth/Credsbanking/issues/51)
+- [ ] Evaluation suite for the Claude agent: [#63](https://github.com/sreerevanth/Credsbanking/issues/63)
+- [ ] Field pilot with one SHG federation and one bank branch ([field research guide](research/06-field-research-guide.md))
 
 ## ❄️ Contributing (SWoC Season 7)
 
 Credsbanking is a **Social Winter of Code Season 7** project. Issues are graded like the SWoC trail:
 
-| Label | Tier | Points |
-|---|---|---|
-| [`level1`](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3Alevel1) | 🏕️ Base Camp: docs, tests, translations, small fixes | +20 |
-| [`level2`](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3Alevel2) | 🧗 The Ascent: features across a few files | +30 |
-| [`level3`](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3Alevel3) | 🏔️ Summit Push: integrations and architecture | +40 |
+| Label | Tier | Points | Good for |
+|---|---|---|---|
+| [`level1`](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3Alevel1) | 🏕️ Base Camp | +20 | Docs, tests, small fixes, one-file features |
+| [`level2`](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3Alevel2) | 🧗 The Ascent | +30 | Features across a few files |
+| [`level3`](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3Alevel3) | 🏔️ Summit Push | +40 | New languages, integrations, architecture |
+
+**How to start**
 
 1. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
-2. Pick an open [`swoc-7`](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3Aswoc-7) issue and comment with your plan to get assigned.
-3. Open a PR that links the issue. Merged PRs earn points on the [SWoC leaderboard](https://www.swoc.in/).
+2. Pick an open [`swoc-7`](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3Aswoc-7) issue without the `assigned` label and comment with your plan. One issue at a time until your first PR is merged.
+3. Open a PR that links the issue (`Fixes #NN`) and passes CI. Merged PRs earn points on the [SWoC leaderboard](https://www.swoc.in/).
 
-Good places to help: **new Indian languages**, **more bank statement formats**, **more schemes with sources**, the **WhatsApp channel**, and **production storage**.
+**Find work by area**
+
+| Area | Label | Examples |
+|---|---|---|
+| 🗣️ Languages | [`translation`](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3Atranslation) | A new assistant end to end, Hinglish amounts like "sawa" and "paune" ([#29](https://github.com/sreerevanth/Credsbanking/issues/29)) |
+| 🤖 Agent | [`area: agent`](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3A%22area%3A+agent%22) | Missing PM Vishwakarma trades ([#4](https://github.com/sreerevanth/Credsbanking/issues/4)), voices ([#68](https://github.com/sreerevanth/Credsbanking/issues/68)) |
+| ⚙️ Engine | [`area: engine`](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3A%22area%3A+engine%22) | Reference clashes ([#28](https://github.com/sreerevanth/Credsbanking/issues/28)), ranked score fixes ([#66](https://github.com/sreerevanth/Credsbanking/issues/66)) |
+| 📜 Scheme data | [`area: scheme-data`](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3A%22area%3A+scheme-data%22) | PM SVANidhi ([#17](https://github.com/sreerevanth/Credsbanking/issues/17)), boundary tests ([#45](https://github.com/sreerevanth/Credsbanking/issues/45)) |
+| 📄 Documents | [`area: documents`](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3A%22area%3A+documents%22) | Bank CSV formats ([#13](https://github.com/sreerevanth/Credsbanking/issues/13)), GSTIN check ([#49](https://github.com/sreerevanth/Credsbanking/issues/49)) |
+| 🔌 API & CLI | [`area: api`](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3A%22area%3A+api%22) | `GET /v1/trades` ([#33](https://github.com/sreerevanth/Credsbanking/issues/33)), `--kind` filter ([#8](https://github.com/sreerevanth/Credsbanking/issues/8)) |
+| 🖥️ UI | [`area: ui`](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3A%22area%3A+ui%22) | PDF download ([#14](https://github.com/sreerevanth/Credsbanking/issues/14)), EMI slider ([#15](https://github.com/sreerevanth/Credsbanking/issues/15)) |
+| 🛠️ DevOps | [`area: devops`](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3A%22area%3A+devops%22) | Dependabot ([#35](https://github.com/sreerevanth/Credsbanking/issues/35)), pre-commit ([#36](https://github.com/sreerevanth/Credsbanking/issues/36)), 404 page ([#38](https://github.com/sreerevanth/Credsbanking/issues/38)) |
+| 🔒 Security | [`security`](https://github.com/sreerevanth/Credsbanking/issues?q=is%3Aopen+label%3Asecurity) | Rate limits ([#19](https://github.com/sreerevanth/Credsbanking/issues/19)), audit log ([#58](https://github.com/sreerevanth/Credsbanking/issues/58)) |
+
+Not a coder? Native-language review, checking scheme rules against official pages, and testing the app with real owners are all welcome: open an issue with the matching [template](https://github.com/sreerevanth/Credsbanking/issues/new/choose).
+
+### 💛 Contributors
+
+<a href="https://github.com/sreerevanth/Credsbanking/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=sreerevanth/Credsbanking" alt="Contributors to Credsbanking" />
+</a>
+
+## ❓ FAQ
+
+<details>
+<summary><b>Is Credsbanking a lender?</b></summary>
+
+No. It prepares the owner and the file. The bank decides. Nothing is sent without the owner pressing Approve.
+</details>
+
+<details>
+<summary><b>Which languages work today?</b></summary>
+
+English (Maya) and Hindi or Hinglish (Asha), for both chat and the full interface. Thirteen more have named assistants and open issues; see [15 assistants, one per language](#%EF%B8%8F-15-assistants-one-per-language).
+</details>
+
+<details>
+<summary><b>Do I need an API key?</b></summary>
+
+No. The offline agent runs the whole flow. A Claude key is optional and only changes how freely the assistant understands phrasing; eligibility and the score come from the same engine either way.
+</details>
+
+<details>
+<summary><b>Where is my bank statement stored?</b></summary>
+
+It isn't. Statements and photos are read in the session. Only the application the owner approves is stored, and gender or social category is never shared with the bank.
+</details>
+
+<details>
+<summary><b>How do I add or rename an assistant?</b></summary>
+
+Edit [`data/assistants.json`](data/assistants.json), run `python site/build_assistants.py` to refresh the landing page, then `pytest -q`. The tests check that every name is unique and that the page lists all of them.
+</details>
+
+<details>
+<summary><b>The scheme rules look out of date. What do I do?</b></summary>
+
+Open a [scheme update issue](https://github.com/sreerevanth/Credsbanking/issues/new/choose) with a link to the official page. Every rule carries its source, so changes are easy to review.
+</details>
 
 ## 🔬 Research
 
 [`research/`](research/) has the groundwork: [problem analysis](research/01-problem-analysis.md), [scheme rules with sources](research/02-scheme-rules.md), [users and journey](research/03-users-and-journey.md), [landscape (JanSamarth, AA, ULI, OCEN)](research/04-landscape.md), [design decisions](research/05-design-decisions.md), a [field research guide](research/06-field-research-guide.md), and [all sources](research/sources.md).
+
+## 📎 Citing Credsbanking
+
+If you use Credsbanking in research or a report, GitHub's **Cite this repository** button (from [`CITATION.cff`](CITATION.cff)) gives APA and BibTeX.
+
+## 🙏 Acknowledgements
+
+- [Social Winter of Code](https://www.swoc.in/) for bringing contributors to the project.
+- The ministries and agencies whose public scheme guidelines the rules are built from: Ministry of MSME, MUDRA, SIDBI, CGTMSE, KVIC and the PM Vishwakarma portal (full list in [research/sources.md](research/sources.md)).
+- [Noto](https://fonts.google.com/noto) fonts (SIL Open Font License), so every Indian script renders on the landing page.
+- [Streamlit](https://streamlit.io/), [FastAPI](https://fastapi.tiangolo.com/), [pdfplumber](https://github.com/jsvine/pdfplumber), [RapidOCR](https://github.com/RapidAI/RapidOCR), [Playwright](https://playwright.dev/) and [axe-core](https://github.com/dequelabs/axe-core).
 
 ## ⚠️ Disclaimer
 
@@ -292,6 +447,8 @@ Credsbanking is an open-source project, not financial advice and not a lender. S
 
 <div align="center">
 
-Built by **[Sreerevanth](https://github.com/sreerevanth)** and contributors · [MIT License](LICENSE)
+Built by **[Sreerevanth](https://github.com/sreerevanth)** and [contributors](https://github.com/sreerevanth/Credsbanking/graphs/contributors) · [MIT License](LICENSE)
+
+If Credsbanking is useful to you, a ⭐ helps more owners and contributors find it.
 
 </div>

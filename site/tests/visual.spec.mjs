@@ -12,7 +12,7 @@ const MASKS = { '#how': '.mo-pc__visual img', '#fair': '.panel .stage' };
 // On the phone these two sections are two screens tall and hold rescaled screenshots and mocks; CI's
 // Chromium differs from a local run by about 4% of pixels there, so they get a wider tolerance.
 const PHONE_TOLERANCE = { '#how': 0.06, '#fair': 0.06 };
-const SECTIONS = ['#bank', '#how', '#fair', '#contribute', '#faq', '#developers', 'footer.closing'];
+const SECTIONS = ['#languages', '#bank', '#how', '#fair', '#contribute', '#faq', '#developers', 'footer.closing'];
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });

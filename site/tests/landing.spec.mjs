@@ -136,3 +136,12 @@ test('no serious or critical accessibility violations (axe)', async ({ page }) =
   const bad = results.violations.filter((v) => ['serious', 'critical'].includes(v.impact));
   expect(bad.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
 });
+
+test('the languages section lists all 15 assistants, two of them live', async ({ page }) => {
+  await expect(page.locator('#languages .lang')).toHaveCount(15);
+  await expect(page.locator('#languages .lang--live')).toHaveCount(2);
+  for (const name of ['Maya', 'Asha', 'Arjo', 'Kathir', 'Zoya', 'Sameer']) {
+    await expect(page.locator('#languages')).toContainText(name);
+  }
+  await expect(page.locator('#languages [dir="rtl"]')).toHaveCount(2);
+});

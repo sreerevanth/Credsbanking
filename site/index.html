@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Credsbanking: loan readiness software for Indian MSMEs</title>
-<meta name="description" content="Open-source tool that checks six government credit schemes against their official rules and prepares a loan file the owner approves.">
+<meta name="description" content="Open-source loan readiness for India's small businesses, with an assistant for each of 15 languages. It checks six government credit schemes against their official rules and prepares a loan file the owner approves.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Credsbanking: loan readiness software for Indian MSMEs">
-<meta property="og:description" content="Checks six government credit schemes against their official rules and prepares a loan file the owner approves.">
+<meta property="og:description" content="An assistant in the owner's language checks six government credit schemes against their official rules and prepares a loan file the owner approves.">
 <meta property="og:image" content="share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -141,6 +141,20 @@
   @media (max-width: 639px) { .ui-term__sum .ui-term__dim { display: none; } }
   /* contribute: the three SWoC levels as ruled rows */
   #contribute .rows { margin: 0; }
+  /* languages: the 15 named assistants in their own scripts */
+  .langs-frame { margin-top: var(--s-7); }
+  .langs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
+  .lang { position: relative; display: grid; gap: 2px; align-content: start; min-height: 128px; padding: 18px 16px 16px; border-radius: 10px; background: var(--surface); border: 1px solid rgb(22 35 63 / .08); }
+  .lang__native { font: 500 30px/1.25 var(--font-display); letter-spacing: -0.01em; color: var(--ink); margin-bottom: 6px; justify-self: start; max-width: calc(100% - 44px); }
+  .lang__name { font-weight: 600; color: var(--ink); }
+  .lang__language { font-size: 14px; color: var(--muted); }
+  .lang__state { position: absolute; top: 12px; right: 12px; font: 500 13px/1 var(--font-mono); padding: 5px 7px; border-radius: 6px; background: var(--bg); color: var(--ink); }
+  .lang--live { background: var(--ink); border-color: var(--ink); }
+  .lang--live .lang__native, .lang--live .lang__name { color: #f7f4ec; }
+  .lang--live .lang__language { color: #c9cdd6; }
+  .lang--live .lang__state { background: var(--accent); color: #111; }
+  @media (max-width: 1023px) { .langs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 639px) { .langs-frame { margin-top: var(--s-5); } .langs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .lang { min-height: 0; padding: 10px 8px 9px; gap: 0; } .lang__native { font-size: 22px; margin-bottom: 2px; } .lang__name { font-size: 14px; } .lang__language { font-size: 13px; } .lang__language-native { display: none; } .lang__state { position: static; justify-self: start; margin-bottom: 6px; padding: 3px 5px; } }
 </style>
 </head>
 <body>
@@ -166,6 +180,7 @@
     <a class="skip-link" href="#top">Skip to content</a>
     <a class="nav__logo" href="#top"><img src="favicon.svg" alt="" width="28" height="24">Credsbanking</a>
     <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#languages">Languages</a></div>
       <div class="nav__item"><a class="nav__link" href="#how">Workflow</a></div>
       <div class="nav__item"><a class="nav__link" href="#bank">Lenders</a></div>
       <div class="nav__item"><a class="nav__link" href="#fair">Fairness</a></div>
@@ -203,7 +218,7 @@
       <div class="hero__c">
         <a class="pill" href="#contribute"><span>Open for SWoC Season 7</span><span class="muted">See the 71 issues</span></a>
         <h1 id="hero-h">Loan readiness for Indian MSMEs</h1>
-        <p class="hero__lead">Asha reads a bank statement, checks six government schemes against their official rules and drafts a loan file. It reaches the bank only after the owner approves.</p>
+        <p class="hero__lead">An assistant in the owner's language reads the bank statement, checks six government schemes against their official rules and drafts a loan file the owner approves.</p>
         <div class="btn-row"><a class="btn btn--primary" href="https://github.com/sreerevanth/Credsbanking">Get the code<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#how">See the workflow</a></div>
       </div>
       <div class="hero__window" data-fx="painterly-landscape" data-fx-seed="11" role="img" aria-label="Asha answering a tailor in Hindi: MUDRA Kishore fits, and PM Vishwakarma offers up to one lakh rupees at 5 percent">
@@ -228,6 +243,36 @@
         </div>
       </div>
     </div></div>
+  </section>
+
+  <section class="section" id="languages" aria-labelledby="languages-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 class="span-5" id="languages-h">15 assistants, one for each language</h2>
+        <p class="span-6 start-7">Owners talk to Maya in English and to Asha in Hindi or Hinglish today. Thirteen more assistants, from Bengali to Sindhi, are open SWoC issues, and each will get an ElevenLabs voice. <a class="link" href="https://github.com/sreerevanth/Credsbanking/issues/68">See the voice plan</a></p>
+      </div>
+      <div class="langs-frame" role="img" aria-label="Fifteen assistant names in their own scripts. Maya for English and Asha for Hindi are live; Arjo, Gauri, Hetal, Gurpreet, Kathir, Lasya, Kiran, Nila, Lipi, Jonali, Zoya, Bibek and Sameer are planned">
+      <!-- assistants:grid:start -->
+      <ul class="langs">
+        <li class="lang lang--live"><span class="lang__state">Live</span><span class="lang__native" lang="en">Maya</span><span class="lang__name">Maya</span><span class="lang__language">English</span></li>
+        <li class="lang lang--live"><span class="lang__state">Live</span><span class="lang__native" lang="hi">आशा</span><span class="lang__name">Asha</span><span class="lang__language"><span class="lang__language-native">हिन्दी · </span>Hindi</span></li>
+        <li class="lang"><span class="lang__state">#69</span><span class="lang__native" lang="bn">আর্য</span><span class="lang__name">Arjo</span><span class="lang__language"><span class="lang__language-native">বাংলা · </span>Bengali</span></li>
+        <li class="lang"><span class="lang__state">#22</span><span class="lang__native" lang="mr">गौरी</span><span class="lang__name">Gauri</span><span class="lang__language"><span class="lang__language-native">मराठी · </span>Marathi</span></li>
+        <li class="lang"><span class="lang__state">#70</span><span class="lang__native" lang="gu">હેતલ</span><span class="lang__name">Hetal</span><span class="lang__language"><span class="lang__language-native">ગુજરાતી · </span>Gujarati</span></li>
+        <li class="lang"><span class="lang__state">#71</span><span class="lang__native" lang="pa">ਗੁਰਪ੍ਰੀਤ</span><span class="lang__name">Gurpreet</span><span class="lang__language"><span class="lang__language-native">ਪੰਜਾਬੀ · </span>Punjabi</span></li>
+        <li class="lang"><span class="lang__state">#54</span><span class="lang__native" lang="ta">கதிர்</span><span class="lang__name">Kathir</span><span class="lang__language"><span class="lang__language-native">தமிழ் · </span>Tamil</span></li>
+        <li class="lang"><span class="lang__state">#55</span><span class="lang__native" lang="te">లాస్య</span><span class="lang__name">Lasya</span><span class="lang__language"><span class="lang__language-native">తెలుగు · </span>Telugu</span></li>
+        <li class="lang"><span class="lang__state">#72</span><span class="lang__native" lang="kn">ಕಿರಣ್</span><span class="lang__name">Kiran</span><span class="lang__language"><span class="lang__language-native">ಕನ್ನಡ · </span>Kannada</span></li>
+        <li class="lang"><span class="lang__state">#73</span><span class="lang__native" lang="ml">നില</span><span class="lang__name">Nila</span><span class="lang__language"><span class="lang__language-native">മലയാളം · </span>Malayalam</span></li>
+        <li class="lang"><span class="lang__state">#74</span><span class="lang__native" lang="or">ଲିପି</span><span class="lang__name">Lipi</span><span class="lang__language"><span class="lang__language-native">ଓଡ଼ିଆ · </span>Odia</span></li>
+        <li class="lang"><span class="lang__state">#75</span><span class="lang__native" lang="as">জোনালী</span><span class="lang__name">Jonali</span><span class="lang__language"><span class="lang__language-native">অসমীয়া · </span>Assamese</span></li>
+        <li class="lang"><span class="lang__state">#76</span><span class="lang__native" lang="ur" dir="rtl">زویا</span><span class="lang__name">Zoya</span><span class="lang__language"><span class="lang__language-native">اردو · </span>Urdu</span></li>
+        <li class="lang"><span class="lang__state">#77</span><span class="lang__native" lang="ne">बिबेक</span><span class="lang__name">Bibek</span><span class="lang__language"><span class="lang__language-native">नेपाली · </span>Nepali</span></li>
+        <li class="lang"><span class="lang__state">#78</span><span class="lang__native" lang="sd" dir="rtl">سمير</span><span class="lang__name">Sameer</span><span class="lang__language"><span class="lang__language-native">سنڌي · </span>Sindhi</span></li>
+      </ul>
+      <!-- assistants:grid:end -->
+      </div>
+    </div>
   </section>
 
   <section class="section" id="bank" aria-labelledby="bank-h">
@@ -366,8 +411,8 @@
       </div>
       <div class="grid">
         <article class="card card--row card--open span-6">
-          <h3>Asha answers in Hindi and Hinglish</h3>
-          <p>The offline agent reads amounts like “dedh lakh” and 19 trades without an API key.</p>
+          <h3>Maya and Asha work without an API key</h3>
+          <p>The offline agent reads English, Hindi and Hinglish, amounts like “dedh lakh” and 19 trades.</p>
           <div class="panel" data-fx="grain-gradient" data-fx-seed="47">
             <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:48px;--ay-sm:16px">
               <div class="ui ui-panel ui-chat" data-ui="chat">
@@ -452,7 +497,7 @@
         <div class="faq__item"><h3>Where do the loan scheme rules come from?</h3><p>From government and bank pages, last checked in November 2026. Each rule links to its source; confirm there before applying.</p></div>
         <div class="faq__item"><h3>Does the software keep my bank statement?</h3><p>No. Statements and photos are read in the session. Only a file the owner approves is stored.</p></div>
         <div class="faq__item"><h3>How far can I trust the readiness score?</h3><p>Its weights are judgement-based and not yet calibrated on repayment data. Each factor says what it measured.</p></div>
-        <div class="faq__item"><h3>Which languages does the assistant speak?</h3><p>Maya speaks English and Asha speaks Hindi and Hinglish. Thirteen more named assistants are planned, with ElevenLabs voices.</p></div>
+        <div class="faq__item"><h3>Which languages does the assistant speak?</h3><p>Maya speaks English and Asha speaks Hindi and Hinglish today. Thirteen more Indian languages each have a named assistant and an open issue. <a class="link" href="#languages">Meet all 15</a></p></div>
         <div class="faq__item"><h3>Do I need an API key?</h3><p>No. The offline agent runs everything. A Claude API key is optional.</p></div>
       </div>
     </div>
