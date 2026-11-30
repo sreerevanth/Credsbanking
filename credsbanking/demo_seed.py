@@ -4,6 +4,7 @@ looks like a real Monday morning. Every file runs through the real engine."""
 from __future__ import annotations
 
 import random
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Optional
 
@@ -80,8 +81,8 @@ def seed(path: Optional[Path] = None, force: bool = False) -> int:
         else:
             txns = read_statement(generate_statement(rhythm, months=rhythm.months, seed=100 + i))
         pkg = build_package(applicant, txns, have)
-        ref = store.submit(**submission_kwargs(pkg), source="demo", path=path, ref=store.new_ref(rng))
-        store.backdate(ref, days, path)
+        arrived = (datetime.now() - timedelta(days=days)).isoformat(timespec="seconds")
+        ref = store.submit(**submission_kwargs(pkg), source="demo", path=path, ref=store.new_ref(rng), created_at=arrived)
         if status != "received":
             if status != "under_review":
                 store.update_status(ref, "under_review", "Picked up for review.", path=path)

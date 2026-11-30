@@ -237,7 +237,10 @@ credsbanking schemes                                   # every scheme and its so
 credsbanking check --trade tailor --amount 300000 --existing --age 34 --no-default \
                  --statement data/sample_statement_sunita.csv          # add --lang hi or --json
 credsbanking rules validate                            # check data/schemes.json (CI runs this too)
+credsbanking audit verify                              # check that no status change was edited afterwards
 ```
+
+**Audit log.** Every status change is hash-chained to the one before it, both across the whole store and per file, so an edited, removed or reordered event shows up in `credsbanking audit verify` and as a "history verified" mark on the officer file. Anyone who can write the database could rebuild the whole chain, so save the head somewhere else (`credsbanking audit head`) and check later with `--anchor <hash>`. `credsbanking audit export --out history.jsonl` writes the events plus the hashing recipe, so an auditor can check them without Credsbanking (`audit verify --file history.jsonl`). The algorithm is in [`audit.py`](credsbanking/audit.py).
 
 ## 🛡️ Responsible AI by design
 
@@ -246,6 +249,7 @@ credsbanking rules validate                            # check data/schemes.json
 | **Every eligibility claim cites its source** | Each criterion in `data/schemes.json` carries an official URL; unknown facts give **"needs info"**, never a guess. The agent can only relay tool results. | [`schemes.py`](credsbanking/schemes.py), [`test_engine.py`](tests/test_engine.py) |
 | **Fair, explainable risk assessment** | The score function **has no parameter** for gender, caste, religion or region. A test runs every combination and fails if the score moves. Each factor states what it measured and how to improve it. | [`score.py`](credsbanking/score.py), [`test_fairness.py`](tests/test_fairness.py) |
 | **Financial data only with consent** | Statements and photos are processed in the session (OCR runs on the device). Nothing is stored until the owner approves. Gender/category are not shared with the bank. | [`documents.py`](credsbanking/documents.py), [`application.py`](credsbanking/application.py) |
+| **Status history can be trusted** | Each event is SHA-256 chained to the previous one. Edits, deletions and reordering are detected, and exports can be checked independently. | [`audit.py`](credsbanking/audit.py), [`test_audit.py`](tests/test_audit.py) |
 | **The owner approves every application** | Submit exists only behind an approval checkbox and button, never as an agent tool. | [`ui/common.py`](ui/common.py), [`claude_agent.py`](credsbanking/agent/claude_agent.py) |
 | **Same rules in every language** | Assistants differ only in name, voice and words. Eligibility, score and sources come from the same engine whatever the language. | [`assistants.py`](credsbanking/assistants.py), [`test_assistants.py`](tests/test_assistants.py) |
 

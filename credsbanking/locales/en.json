@@ -266,6 +266,9 @@
  },
  "officer": {
   "title": "Bank officer workspace",
+  "history": "Status history",
+  "history_ok": "History verified: {n} events, none edited, removed or reordered.",
+  "history_bad": "History check failed. An event for this file was changed after it was written:",
   "branch": "Demo Co-operative Bank · Bhilwara branch (fictional) · demo mode, no login",
   "k_files": "Files in queue",
   "k_new": "New today",

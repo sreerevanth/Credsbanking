@@ -9,7 +9,7 @@ from datetime import datetime
 import pandas as pd
 import streamlit as st
 
-from credsbanking import demo_seed, store
+from credsbanking import audit, demo_seed, store
 from credsbanking.score import _inr
 from ui.common import lang
 from ui.common import t as texts
@@ -105,6 +105,16 @@ def render() -> None:
                 f"<p>{(app['trade'] or '').replace('_', ' ').title()} · {app['district']}, {app['state']} · {_inr(app['amount'])} · "
                 f"<span class='pill {app['status']}'>{labels[app['status']]}</span></p></div>", unsafe_allow_html=True)
     st.caption(t["owner_ok"] + " " + t["privacy"])
+    with store.connect() as con:
+        history = audit.verify_ref(con, ref)
+    if history.ok:
+        st.caption("🔒 " + t["history_ok"].format(n=history.events))
+    else:
+        st.error(t["history_bad"] + "\n\n" + "\n".join(f"- {p}" for p in history.problems))
+    with st.expander(t["history"]):
+        for e in app["events"]:
+            note = f" · {e['note']}" if e.get("note") else ""
+            st.markdown(f"`{e['at'].replace('T', ' ')}` **{labels.get(e['status'], e['status'])}** · {e.get('actor') or ''}{note}")
 
     tabs = st.tabs([t["summary"], t["cashflow"], t["schemes"], t["docs"], t["full"]])
     with tabs[0]:

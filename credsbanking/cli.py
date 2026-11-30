@@ -69,6 +69,19 @@ def _build_parser() -> argparse.ArgumentParser:
     v.add_argument("path", nargs="?", type=Path)
     v.add_argument("--strict", action="store_true", help="Treat warnings as errors")
 
+    au = sub.add_parser("audit", help="Check that the status history has not been edited")
+    ausub = au.add_subparsers(dest="audit_cmd", required=True)
+    av = ausub.add_parser("verify", help="Verify the hash chain over every status change")
+    av.add_argument("--anchor", help="A head hash saved earlier; fails if history up to it changed")
+    av.add_argument("--file", type=Path, help="Verify an exported .jsonl file instead of the database")
+    av.add_argument("--db", type=Path, help="Database path (default: CREDSBANKING_DB)")
+    av.add_argument("--json", action="store_true")
+    ah = ausub.add_parser("head", help="Print the latest hash, to keep somewhere outside this database")
+    ah.add_argument("--db", type=Path)
+    ae = ausub.add_parser("export", help="Write the full history as JSON Lines for an auditor")
+    ae.add_argument("--out", type=Path, help="File to write (default: print)")
+    ae.add_argument("--db", type=Path)
+
     a = sub.add_parser("api", help="Run the REST API (needs fastapi and uvicorn)")
     a.add_argument("--host", default="127.0.0.1")
     a.add_argument("--port", type=int, default=8000)
@@ -171,6 +184,40 @@ def cmd_api(args: argparse.Namespace, out) -> int:
     return 0
 
 
+def cmd_audit(args: argparse.Namespace, out) -> int:
+    from . import audit, store
+    if args.audit_cmd == "verify":
+        if args.file:
+            header, rows = audit.read_export(args.file.read_text(encoding="utf-8"))
+            report = audit.verify_rows(rows, anchor=args.anchor)
+            if header.get("head") != report.head:
+                report.problems.append("the export's header head does not match its last event")
+                report.ok = False
+        else:
+            with store.connect(args.db) as con:
+                report = audit.verify(con, anchor=args.anchor)
+        if args.json:
+            print(json.dumps(report.as_dict(), indent=2), file=out)
+        elif report.ok:
+            print(f"History verified: {report.events} events, chain intact. Head {report.head}", file=out)
+        else:
+            print(f"History check FAILED ({len(report.problems)} problems in {report.events} events):", file=out)
+            for line in report.problems:
+                print(f"  - {line}", file=out)
+        return 0 if report.ok else 1
+    with store.connect(args.db) as con:
+        if args.audit_cmd == "head":
+            print(audit.head(con), file=out)
+            return 0
+        text = audit.export(con)
+    if args.out:
+        args.out.write_text(text, encoding="utf-8")
+        print(f"Wrote {args.out} ({text.count(chr(10)) - 1} events)", file=out)
+    else:
+        out.write(text)
+    return 0
+
+
 def main(argv: Optional[list[str]] = None, out=None) -> int:
     out = out or sys.stdout
     args = _build_parser().parse_args(argv)
@@ -180,6 +227,8 @@ def main(argv: Optional[list[str]] = None, out=None) -> int:
         return cmd_check(args, out)
     if args.cmd == "rules":
         return cmd_rules_validate(args, out)
+    if args.cmd == "audit":
+        return cmd_audit(args, out)
     return cmd_api(args, out)
 
 

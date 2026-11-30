@@ -17,11 +17,11 @@ import random
 import sqlite3
 import string
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from . import i18n
+from . import audit, i18n
 
 STATUSES = ["received", "under_review", "documents_requested", "sanctioned", "not_sanctioned"]
 
@@ -56,7 +56,10 @@ CREATE TABLE IF NOT EXISTS events (
     at TEXT NOT NULL,
     status TEXT NOT NULL,
     note TEXT DEFAULT '',
-    actor TEXT DEFAULT ''
+    actor TEXT DEFAULT '',
+    prev_hash TEXT,
+    ref_prev_hash TEXT,
+    hash TEXT
 );
 """
 
@@ -72,6 +75,7 @@ def connect(path: Optional[Path] = None):
     con = sqlite3.connect(p)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    audit.migrate(con)
     try:
         yield con
         con.commit()
@@ -102,8 +106,7 @@ def submit(*, business_name: str, owner_name: str, trade: str, district: str, st
             (ref, at, at, business_name, owner_name, trade, district, state, amount, score, band,
              json.dumps(plan, ensure_ascii=False), file_json, draft_md, json.dumps(documents, ensure_ascii=False),
              "received", source))
-        con.execute("INSERT INTO events (ref, at, status, note, actor) VALUES (?,?,?,?,?)",
-                    (ref, at, "received", "Owner-approved file received via Credsbanking.", "system"))
+        audit.append(con, ref, at, "received", "Owner-approved file received via Credsbanking.", "system")
     return ref
 
 
@@ -115,8 +118,7 @@ def update_status(ref: str, status: str, note: str = "", actor: str = "officer",
     with connect(path) as con:
         con.execute("UPDATE applications SET status=?, officer_note=?, updated_at=? WHERE ref=?",
                     (status, note, at, ref))
-        con.execute("INSERT INTO events (ref, at, status, note, actor) VALUES (?,?,?,?,?)",
-                    (ref, at, status, note, actor))
+        audit.append(con, ref, at, status, note, actor)
 
 
 def get(ref: str, path: Optional[Path] = None) -> Optional[dict]:
@@ -151,11 +153,3 @@ def reset(path: Optional[Path] = None) -> None:
     with connect(path) as con:
         con.execute("DELETE FROM applications")
         con.execute("DELETE FROM events")
-
-
-def backdate(ref: str, days: int, path: Optional[Path] = None) -> None:
-    """Demo helper: make a seeded file look like it arrived ``days`` ago."""
-    at = (datetime.now() - timedelta(days=days)).isoformat(timespec="seconds")
-    with connect(path) as con:
-        con.execute("UPDATE applications SET created_at=?, updated_at=? WHERE ref=?", (at, at, ref))
-        con.execute("UPDATE events SET at=? WHERE ref=? AND status='received'", (at, ref))

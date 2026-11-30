@@ -101,6 +101,7 @@ def test_submit_track_and_officer_flow(client, txns, monkeypatch):
     assert [a["ref"] for a in queue] == [ref]
     file_ = client.get(f"/v1/officer/applications/{ref}", headers=auth).json()
     assert '"gender"' not in file_["draft_md"] and file_["file"]["owner_approved"] is True
+    assert file_["history_verified"] is True and all(e["hash"] for e in file_["events"])
 
     upd = client.patch(f"/v1/officer/applications/{ref}", headers=auth,
                        json={"status": "documents_requested", "note": "Please share your Udyam certificate."})

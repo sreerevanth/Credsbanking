@@ -30,7 +30,7 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Upload
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import __version__, i18n, store
+from . import __version__, audit, i18n, store
 from .case import analyze, build_package, submission_kwargs
 from .documents import read_statement_file
 from .models import Applicant, Transaction
@@ -232,6 +232,9 @@ def create_app() -> FastAPI:
             raise HTTPException(404, "No application with that reference.")
         for k in ("plan_json", "file_json", "documents_json"):
             app_.pop(k, None)
+        with store.connect() as con:
+            report = audit.verify_ref(con, app_["ref"])
+        app_["history_verified"] = report.ok
         return app_
 
     @api.patch("/v1/officer/applications/{ref}", tags=["officer"])
