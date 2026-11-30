@@ -267,7 +267,7 @@
  "officer": {
   "title": "Bank officer workspace",
   "history": "Status history",
-  "history_ok": "History verified: {n} events, none edited, removed or reordered.",
+  "history_ok": "History consistent: {n} chained events with no edits, gaps or reordering. Removal of the latest events shows only against a saved anchor (credsbanking audit verify --anchor).",
   "history_bad": "History check failed. An event for this file was changed after it was written:",
   "branch": "Demo Co-operative Bank · Bhilwara branch (fictional) · demo mode, no login",
   "k_files": "Files in queue",

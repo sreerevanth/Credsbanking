@@ -166,3 +166,21 @@ def test_cli_verify_head_and_export(db, tmp_path):
 
     _raw(path, "UPDATE events SET note='x' WHERE ref=?", (a,))
     assert _cli("audit", "verify", "--db", str(path))[0] == 1
+
+
+def test_a_file_with_all_its_events_removed_is_not_verified(db):
+    path, a, b = db
+    _raw(path, "DELETE FROM events WHERE ref=?", (a,))
+    with store.connect(path) as con:
+        report = audit.verify_ref(con, a)
+        assert not report.ok and any("no events recorded" in p for p in report.problems)
+        assert audit.verify_ref(con, b).ok
+
+
+def test_the_empty_history_head_works_as_an_anchor(tmp_path):
+    path = tmp_path / "empty.db"
+    with store.connect(path) as con:
+        anchor = audit.head(con)
+        assert anchor == audit.GENESIS and audit.verify(con, anchor=anchor).ok
+    _file(path)
+    assert _verify(path, anchor=anchor).ok

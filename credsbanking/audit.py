@@ -100,7 +100,7 @@ def verify_rows(rows: Iterable[dict], anchor: Optional[str] = None, ref: Optiona
     problems: list[str] = []
     last, last_by_ref = GENESIS, {}
     last_id = 0
-    seen_anchor = anchor is None
+    seen_anchor = anchor is None or anchor == GENESIS   # the head of an empty history anchors nothing
     for r in rows:
         rid = int(r["id"])
         if rid <= last_id:
@@ -136,7 +136,14 @@ def verify(con: sqlite3.Connection, anchor: Optional[str] = None) -> Report:
 
 
 def verify_ref(con: sqlite3.Connection, ref: str) -> Report:
-    return verify_rows(_rows(con, ref), ref=ref)
+    """Check one file's chain. Every stored application has at least its ``received`` event,
+    so an empty history means its events were removed."""
+    report = verify_rows(_rows(con, ref), ref=ref)
+    exists = con.execute("SELECT 1 FROM applications WHERE ref=?", (ref,)).fetchone()
+    if exists and report.events == 0:
+        report.ok = False
+        report.problems.append(f"{ref}: no events recorded, but every file starts with a 'received' event")
+    return report
 
 
 def head(con: sqlite3.Connection) -> str:
