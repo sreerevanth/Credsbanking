@@ -21,7 +21,18 @@ def _texts(lang: str) -> dict:
 
 
 def emi(principal: float, annual_rate_pct: float, months: int) -> float:
-    """Equated monthly instalment for a reducing-balance loan."""
+    """Equated monthly instalment for a reducing-balance loan.
+
+    Args:
+        principal: Loan amount in Indian Rupees (INR).
+        annual_rate_pct: Annual interest rate in percentage (e.g., 12.0 for 12% p.a.).
+            If 0, computes interest-free instalment (principal / months).
+        months: Loan tenure in months.
+
+    Returns:
+        Monthly instalment amount in Indian Rupees (INR). Returns 0.0 if principal <= 0
+        or months <= 0.
+    """
     if principal <= 0 or months <= 0:
         return 0.0
     r = annual_rate_pct / 12 / 100
