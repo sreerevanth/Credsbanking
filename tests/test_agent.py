@@ -4,14 +4,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from creditsetu.agent.claude_agent import ClaudeAgent
-from creditsetu.agent.nlu import extract_facts, parse_amount
-from creditsetu.agent.offline import CaseState, OfflineAgent
+from credsbanking.agent.claude_agent import ClaudeAgent
+from credsbanking.agent.nlu import extract_facts, parse_amount
+from credsbanking.agent.offline import CaseState, OfflineAgent
 
 
 @pytest.fixture(autouse=True)
 def temp_db(tmp_path, monkeypatch):
-    monkeypatch.setenv("CREDITSETU_DB", str(tmp_path / "test.db"))
+    monkeypatch.setenv("CREDSBANKING_DB", str(tmp_path / "test.db"))
 
 
 @pytest.mark.parametrize("text,amount", [
@@ -49,7 +49,7 @@ def test_english_conversation_end_to_end():
     replies = run(agent, ["Prepare my application", "Sunita", "Sunita Tailoring Works"])
     assert replies[-1]["kind"] == "application"
     submitted = agent.approve_and_submit()
-    assert submitted[0]["kind"] == "submitted" and agent.s.submitted_ref.startswith("CS-")
+    assert submitted[0]["kind"] == "submitted" and agent.s.submitted_ref.startswith("CB-")
 
 
 def test_hindi_conversation_reaches_results():
@@ -58,7 +58,7 @@ def test_hindi_conversation_reaches_results():
                           "नहीं", "नहीं", "18 या ज़्यादा", "हाँ", "नहीं"])
     assert any(r["kind"] == "schemes" for r in replies)
     assert agent.s.analysis.results[0].name.startswith(("पीएम", "मुद्रा"))
-    assert "समझ गया" in replies[0]["text"]
+    assert "समझ गई" in replies[0]["text"]  # Asha speaks in the feminine first person
 
 
 def test_demo_and_follow_up_questions():

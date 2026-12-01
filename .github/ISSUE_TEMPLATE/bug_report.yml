@@ -1,5 +1,5 @@
 name: 🐛 Bug report
-description: Something in CreditSetu isn't working
+description: Something in Credsbanking isn't working
 title: "[Bug]: "
 labels: ["bug", "needs triage"]
 body:
@@ -19,7 +19,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Open Chat with Setu
+        1. Open Chat with Maya (or आशा से बात करें in Hindi)
         2. Type "मैं दर्जी हूँ, तीन लाख चाहिए"
         3. ...
     validations:

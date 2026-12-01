@@ -1,4 +1,4 @@
-# Deploy CreditSetu (free public link)
+# Deploy Credsbanking (free public link)
 
 The app is a single Streamlit project with no external services, so it deploys in a few minutes.
 
@@ -11,7 +11,7 @@ The app is a single Streamlit project with no external services, so it deploys i
    - **Repository:** `sreerevanth/Credsbanking`
    - **Branch:** `main`
    - **Main file path:** `app.py`
-   - **App URL:** pick something short, e.g. `creditsetu`
+   - **App URL:** pick something short, e.g. `credsbanking`
 5. *(Optional, for Claude mode)* Open **Advanced settings → Secrets** and add:
    ```toml
    ANTHROPIC_API_KEY = "sk-ant-..."
@@ -32,8 +32,8 @@ The app is a single Streamlit project with no external services, so it deploys i
 ## Option 3 · Any Docker host (Render, Railway, Cloud Run)
 
 ```bash
-docker build -t creditsetu .
-docker run -p 8501:8501 creditsetu
+docker build -t credsbanking .
+docker run -p 8501:8501 credsbanking
 ```
 
 Set `ANTHROPIC_API_KEY` as an environment variable to enable Claude mode.
@@ -48,22 +48,22 @@ Set `ANTHROPIC_API_KEY` as an environment variable to enable Claude mode.
 
 ## Running the REST API
 
-The API is a separate process from the Streamlit app and uses the same `CREDITSETU_DB`:
+The API is a separate process from the Streamlit app and uses the same `CREDSBANKING_DB`:
 
 ```bash
 pip install -r requirements.txt && pip install -e .
-CREDITSETU_OFFICER_TOKEN=change-me uvicorn creditsetu.api:app --host 0.0.0.0 --port 8000
+CREDSBANKING_OFFICER_TOKEN=change-me uvicorn credsbanking.api:app --host 0.0.0.0 --port 8000
 ```
 
 With Docker, override the command:
 
 ```bash
-docker run -p 8000:8000 -e CREDITSETU_OFFICER_TOKEN=change-me creditsetu \
-  uvicorn creditsetu.api:app --host 0.0.0.0 --port 8000
+docker run -p 8000:8000 -e CREDSBANKING_OFFICER_TOKEN=change-me credsbanking \
+  uvicorn credsbanking.api:app --host 0.0.0.0 --port 8000
 ```
 
 ## Locking the bank workspace
 
-Set `CREDITSETU_OFFICER_PIN` (an environment variable, or a Streamlit Cloud secret exposed as one)
+Set `CREDSBANKING_OFFICER_PIN` (an environment variable, or a Streamlit Cloud secret exposed as one)
 to require a PIN before the bank-officer page opens. This is demo-grade protection; use real
 authentication before handling real applications. See [SECURITY.md](SECURITY.md).

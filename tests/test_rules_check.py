@@ -5,8 +5,8 @@ from datetime import date
 
 import pytest
 
-from creditsetu.rules_check import validate_rules
-from creditsetu.schemes import load_rules
+from credsbanking.rules_check import validate_rules
+from credsbanking.schemes import load_rules
 
 
 @pytest.fixture
@@ -17,7 +17,9 @@ def rules():
 def test_bundled_rules_have_no_errors(rules):
     report = validate_rules(rules, today=date.fromisoformat(rules["checked_on"]))
     assert report.ok, report.errors
-    assert report.warnings == []
+    # The only expected notice: PMEGP's approval ended on 31 March 2026 and its continuation is pending.
+    assert report.warnings == ["schemes[pmegp]: valid_until 2026-03-31 has passed; it is no longer shown as "
+                               "eligible; check whether it was extended"]
 
 
 @pytest.mark.parametrize("mutate, expected", [

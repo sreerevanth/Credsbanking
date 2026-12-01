@@ -20,7 +20,7 @@ The brief tags the problem **Agentic AI**. Its key points:
 
 ## Root causes
 
-| Root cause | What it looks like on the ground | What CreditSetu does about it |
+| Root cause | What it looks like on the ground | What Credsbanking does about it |
 |---|---|---|
 | **Information gap** | Owners don't know which schemes exist or which one fits. Scheme rules are spread across ministry sites, bank pages and PDFs. | Matches the owner to schemes and explains why, citing the rule |
 | **Paperwork gap** | No ITR or audited accounts. Income is real but informal. | Builds a profile from bank and UPI statements the owner already has |

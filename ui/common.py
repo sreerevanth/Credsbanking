@@ -9,18 +9,21 @@ import re
 import pandas as pd
 import streamlit as st
 
-from creditsetu.agent.offline import CaseState
-from creditsetu.case import analyze
-from creditsetu.schemes import load_rules
-from creditsetu.score import MONTHS_HI, _inr
+from credsbanking import i18n
+from credsbanking.agent.offline import CaseState
+from credsbanking.case import analyze
+from credsbanking.schemes import load_rules, localized
+from credsbanking.score import _inr
 
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Gurmukhi:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Malayalam:wght@400;600&family=Noto+Sans+Oriya:wght@400;600&family=Noto+Naskh+Arabic:wght@400;600&display=swap');
 :root { --ink:#16233F; --ink2:#22335C; --paper:#F7F4EC; --paper2:#EDE6D6; --accent:#E8A33D; --deep:#8F5410;
-        --good:#23694A; --bad:#A13A24; --muted:#4A5568; }
-html, body, [class*="css"], .stMarkdown, p, li, label, input, textarea { font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; }
-h1, h2, h3, h4 { font-family: 'Space Grotesk', 'Noto Sans Devanagari', sans-serif !important; color: var(--ink); letter-spacing: -0.4px; }
+        --good:#23694A; --bad:#A13A24; --muted:#4A5568;
+        --scripts: 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Tamil',
+                   'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Sans Oriya', 'Noto Naskh Arabic'; }
+html, body, [class*="css"], .stMarkdown, p, li, label, input, textarea { font-family: 'Inter', var(--scripts), sans-serif; }
+h1, h2, h3, h4 { font-family: 'Space Grotesk', var(--scripts), sans-serif !important; color: var(--ink); letter-spacing: -0.4px; }
 .stApp { background: var(--paper); }
 section[data-testid="stSidebar"] { background: var(--ink); }
 section[data-testid="stSidebar"] * { color: #F7F4EC; }
@@ -72,75 +75,26 @@ div[data-testid="stChatMessage"] { background: transparent; }
 </style>
 """
 
-UI = {
-    "en": {
-        "nav_home": "Home", "nav_chat": "Ask Setu", "nav_guided": "Guided check", "nav_track": "Track application",
-        "nav_officer": "Bank officer",
-        "lang": "Language / भाषा",
-        "privacy_note": "Your data stays in this session. Nothing is stored or sent until you approve an application.",
-        "reset": "Start over and clear my data",
-        "ai_mode": "AI mode",
-        "ai_help": "Paste an Anthropic API key to let Claude run the conversation. Without a key, Setu's built-in offline agent handles everything.",
-        "ai_key": "Anthropic API key (optional)",
-        "mode_claude": "Claude agent", "mode_offline": "Offline agent",
-        # cards
-        "avg_in": "average money in each month", "avg_surplus": "average left over each month",
-        "payers": "different customers pay monthly", "digital": "of income arrives by UPI / bank",
-        "money_in": "Money in", "money_out": "Money out",
-        "busiest": "Busiest months", "slowest": "Slowest", "bounced": "Bounced payments", "history": "months of history",
-        "plan_title": "Suggested plan for your {amount}", "plan_note": "Cheapest options first. You choose; you can change this.",
-        "covers": "covers", "a_year": "a year", "apply_via": "Apply via", "guarantee": "guarantee to your lender",
-        "not_fit_group": "Not a fit ({n})", "status": {"eligible": "Eligible", "needs_info": "Likely eligible – needs info", "not_fit": "Not a fit"},
-        "out_of": "out of 100", "emi_line": "Estimated EMI for the suggested plan: <b>{emi}</b> a month",
-        "fair": "⚖️ <b>Fair by design.</b> This score only looks at cash flow, registration and repayment record. It cannot see gender, caste, religion or region.",
-        "calib": "Weights are judgement-based and not yet calibrated on repayment outcomes.",
-        "docs_title": "Documents", "draft_title": "Read the full draft application (English, for the bank)",
-        "approve_box": "I have read this draft. It is correct, and I want to send it to the bank.",
-        "approve_btn": "Approve and send to bank", "dl_md": "Download application", "dl_json": "Download loan file (JSON)",
-        "sent": "Sent to the bank. Reference **{ref}**. Track it on the *Track application* page.",
-        "doc_icons": {"have": "✅", "missing": "⬜", "ready": "✨"},
-    },
-    "hi": {
-        "nav_home": "होम", "nav_chat": "सेतु से पूछें", "nav_guided": "चरण-दर-चरण जाँच", "nav_track": "आवेदन ट्रैक करें",
-        "nav_officer": "बैंक अधिकारी",
-        "lang": "Language / भाषा",
-        "privacy_note": "आपका डेटा इसी सेशन में रहता है। आवेदन मंज़ूर करने तक कुछ भी सेव या भेजा नहीं जाता।",
-        "reset": "फिर से शुरू करें और मेरा डेटा मिटाएँ",
-        "ai_mode": "AI मोड",
-        "ai_help": "Claude से बातचीत चलवाने के लिए Anthropic API key डालें। key के बिना सेतु का ऑफ़लाइन एजेंट सब संभालता है।",
-        "ai_key": "Anthropic API key (वैकल्पिक)",
-        "mode_claude": "Claude एजेंट", "mode_offline": "ऑफ़लाइन एजेंट",
-        "avg_in": "हर महीने औसतन आने वाला पैसा", "avg_surplus": "हर महीने औसतन बचत",
-        "payers": "अलग-अलग ग्राहक हर महीने", "digital": "आय UPI / बैंक से आती है",
-        "money_in": "आया पैसा", "money_out": "गया पैसा",
-        "busiest": "सबसे अच्छे महीने", "slowest": "सबसे धीमे", "bounced": "बाउंस हुए भुगतान", "history": "महीने का रिकॉर्ड",
-        "plan_title": "आपके {amount} के लिए सुझाई गई योजना", "plan_note": "सबसे सस्ते विकल्प पहले। फ़ैसला आपका है, आप इसे बदल सकते हैं।",
-        "covers": "कवर", "a_year": "सालाना", "apply_via": "आवेदन कहाँ करें", "guarantee": "आपके बैंक को गारंटी",
-        "not_fit_group": "उपयुक्त नहीं ({n})", "status": {"eligible": "पात्र", "needs_info": "शायद पात्र – जानकारी चाहिए", "not_fit": "उपयुक्त नहीं"},
-        "out_of": "100 में से", "emi_line": "सुझाई गई योजना की अनुमानित किस्त: <b>{emi}</b> महीना",
-        "fair": "⚖️ <b>निष्पक्ष।</b> यह स्कोर सिर्फ़ नकदी प्रवाह, पंजीकरण और भुगतान रिकॉर्ड देखता है। यह लिंग, जाति, धर्म या इलाक़ा नहीं देख सकता।",
-        "calib": "वज़न अभी अनुमान पर आधारित हैं, असली भुगतान आँकड़ों पर जाँचे नहीं गए हैं।",
-        "docs_title": "दस्तावेज़", "draft_title": "पूरा आवेदन पढ़ें (बैंक के लिए अंग्रेज़ी में)",
-        "approve_box": "मैंने यह आवेदन पढ़ लिया है। यह सही है और मैं इसे बैंक को भेजना चाहता/चाहती हूँ।",
-        "approve_btn": "मंज़ूर करें और बैंक को भेजें", "dl_md": "आवेदन डाउनलोड करें", "dl_json": "लोन फ़ाइल डाउनलोड करें (JSON)",
-        "sent": "बैंक को भेज दिया। रेफ़रेंस **{ref}**। इसे *आवेदन ट्रैक करें* पेज पर देखें।",
-        "doc_icons": {"have": "✅", "missing": "⬜", "ready": "✨"},
-    },
-}
-
-DOC_LABELS_HI = {"aadhaar": "आधार कार्ड", "pan": "PAN कार्ड", "bank_statement": "पिछले 6–12 महीने का बैंक स्टेटमेंट",
-                 "business_proof": "कारोबार के पते का सबूत (किरायानामा या बिजली बिल)", "photo": "हाल की पासपोर्ट फ़ोटो",
-                 "udyam": "उद्यम पंजीकरण प्रमाणपत्र (या उद्यम असिस्ट)", "quotation": "मशीन या माल का कोटेशन",
-                 "vishwakarma_cert": "पीएम विश्वकर्मा प्रमाणपत्र और ट्रेनिंग", "cashflow_summary": "नकदी प्रवाह का सारांश (CreditSetu बनाएगा)",
-                 "project_report": "छोटी प्रोजेक्ट रिपोर्ट (CreditSetu बनाएगा)"}
+RTL_CSS = """
+<style>
+.stMarkdown, .stChatMessage, .stCaption, .cs-card, .cs-hero, .cs-band, .cs-feature, .cs-stat, label, .stAlert,
+div[data-testid="stChatInput"] textarea { direction: rtl; text-align: right; }
+.cs-card a, code { direction: ltr; unicode-bidi: embed; }
+</style>
+"""
 
 
 def lang() -> str:
-    return st.session_state.get("lang", "en")
+    return i18n.supported(st.session_state.get("lang", "en"))
 
 
 def u(key: str):
-    return UI[lang()][key]
+    return i18n.text(lang(), f"ui.{key}")
+
+
+def t(name: str) -> dict:
+    """One page's strings (``home``, ``chat``…) in the current language."""
+    return i18n.section(lang(), name)
 
 
 def case() -> CaseState:
@@ -174,7 +128,7 @@ def md_bold(text: str) -> str:
 
 
 def months(names: list) -> str:
-    return ", ".join(MONTHS_HI.get(n, n) if lang() == "hi" else n for n in names)
+    return i18n.months(lang(), names)
 
 
 # ------------------------------------------------------------------ cards
@@ -222,7 +176,7 @@ def render_schemes(analysis, amount: int) -> None:
             for r in nots:
                 st.markdown(_scheme_card(r), unsafe_allow_html=True)
     rules = load_rules()
-    disc = rules.get("disclaimer_hi") if lang() == "hi" else rules["disclaimer"]
+    disc = localized(rules, "disclaimer", lang())
     st.caption(f"{disc} ({rules['checked_on']})")
 
 
@@ -247,7 +201,7 @@ def render_checklist(checklist: list) -> None:
     icons = u("doc_icons")
     cols = st.columns(2)
     for i, item in enumerate(checklist):
-        label = DOC_LABELS_HI.get(item["key"], item["label"]) if lang() == "hi" else item["label"]
+        label = i18n.section(lang(), "docs").get(item["key"], item["label"])
         cols[i % 2].markdown(f"{icons[item['status']]} {label}")
 
 
@@ -261,8 +215,8 @@ def render_application(pkg, key: str, on_submit) -> None:
     if st.session_state.get(sent_key):
         st.success(u("sent").format(ref=st.session_state[sent_key]))
         c1, c2 = st.columns(2)
-        c1.download_button(u("dl_md"), pkg.draft_md, file_name="creditsetu_application.md", key=f"dlm_{key}", width="stretch")
-        c2.download_button(u("dl_json"), pkg.file_json, file_name="creditsetu_loan_file.json", key=f"dlj_{key}", width="stretch")
+        c1.download_button(u("dl_md"), pkg.draft_md, file_name="credsbanking_application.md", key=f"dlm_{key}", width="stretch")
+        c2.download_button(u("dl_json"), pkg.file_json, file_name="credsbanking_loan_file.json", key=f"dlj_{key}", width="stretch")
         return
     ok = st.checkbox(u("approve_box"), key=f"ok_{key}")
     if st.button(u("approve_btn"), type="primary", disabled=not ok, key=f"send_{key}"):

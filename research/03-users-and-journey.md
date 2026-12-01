@@ -25,16 +25,16 @@
 
 ## Secondary users
 
-| Stakeholder | Their pain | What CreditSetu gives them |
+| Stakeholder | Their pain | What Credsbanking gives them |
 |---|---|---|
 | **Bank branch / NBFC credit officer** | Incomplete files, repeated visits, no way to assess thin-file borrowers | A standard, complete loan file with a cash-flow summary and cited scheme fit |
 | **District Industries Centre / scheme agency** | Low scheme uptake, staff overloaded with walk-ins | Pre-screened applicants who already know which scheme fits |
 | **Business correspondent / field agent** | Paid per application but spends hours on paperwork | A tool to prepare files faster and correctly; a transparent alternative to informal agents |
 | **SHG federation** | Members need credit; federation staff can't advise on every scheme | One assistant for all members, in their language |
 
-## Today's journey vs. with CreditSetu
+## Today's journey vs. with Credsbanking
 
-| Stage | Today | With CreditSetu |
+| Stage | Today | With Credsbanking |
 |---|---|---|
 | **Find out** | Hears about "a government loan" from a neighbour or an agent | Asks on WhatsApp; gets a list of schemes she fits, each with its reason and source |
 | **Check fit** | Visits the branch; told she needs ITRs | Profile built from her bank or UPI statement; gaps named (for example "register on Udyam") |

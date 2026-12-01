@@ -1,7 +1,7 @@
-# Contributing to CreditSetu
+# Contributing to Credsbanking
 
 Thank you for helping India's small businesses reach the credit meant for them. 🌉
-CreditSetu is taking part in **Social Winter of Code (SWoC) Season 7**, and first-time
+Credsbanking is taking part in **Social Winter of Code (SWoC) Season 7**, and first-time
 contributors are very welcome.
 
 Please read this page and our [Code of Conduct](CODE_OF_CONDUCT.md) before you start.
@@ -116,20 +116,20 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 
 # 3. Dependencies (app, API and dev tools)
 pip install -r requirements-dev.txt
-pip install -e .                   # gives you the `creditsetu` command
+pip install -e .                   # gives you the `credsbanking` command
 
 # 4. Check everything works
 pytest -q                          # all tests should pass
 ruff check .                       # lint
-creditsetu rules validate          # scheme data check
+credsbanking rules validate          # scheme data check
 ```
 
 Run it:
 
 ```bash
 streamlit run app.py               # the app, at http://localhost:8501
-creditsetu api --reload            # the REST API, docs at http://localhost:8000/docs
-creditsetu check --trade tailor --amount 300000 --existing --age 34 --no-default
+credsbanking api --reload            # the REST API, docs at http://localhost:8000/docs
+credsbanking check --trade tailor --amount 300000 --existing --age 34 --no-default
 ```
 
 On Linux, the OCR engine needs `libgl1` and `libglib2.0-0` (`sudo apt install libgl1 libglib2.0-0`).
@@ -156,7 +156,7 @@ Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`, `i18n`.
 **Code style**
 
 - Run `ruff check . --fix` before committing. Line length is 120.
-- Keep the engine (`creditsetu/`) free of Streamlit imports; UI code lives in `ui/`.
+- Keep the engine (`credsbanking/`) free of Streamlit imports; UI code lives in `ui/`.
 - Add or update tests for every behaviour change. Bug fixes need a test that failed before.
 - Put every user-facing string in both English and Hindi (see the `T` / `TXT` dictionaries).
   If you can't write Hindi, add the English and say so in the PR; someone will help.
@@ -191,20 +191,24 @@ These protect real users. PRs that break them won't be merged, however good the 
 1. Edit `data/schemes.json`. Each criterion needs `id`, `text`, `check` and a `source` index
    pointing at the scheme's `sources` list. Add `_hi` translations for `name`, `summary`,
    `benefit`, `apply_via`, and each criterion's `text` and `fix`.
-2. Fields in `check` must be fields of `Applicant` in `creditsetu/models.py`. Operators:
+2. Fields in `check` must be fields of `Applicant` in `credsbanking/models.py`. Operators:
    `eq`, `in`, `gte`, `lte`, `between`, and `any` for groups.
 3. Update `checked_on` to the date you verified the rules, and add the source to
    `research/sources.md` and `research/02-scheme-rules.md`.
-4. Run `creditsetu rules validate --strict` and add a test in `tests/test_engine.py`.
+4. Run `credsbanking rules validate --strict` and add a test in `tests/test_engine.py`.
 
 ### Adding a language
 
-1. Add the language code to `LANGUAGES` in `creditsetu/rules_check.py`, then add
+1. Add the language code to `LANGUAGES` in `credsbanking/rules_check.py`, then add
    `<field>_<code>` translations to `data/schemes.json` (the validator lists what's missing).
-2. Add the language to the `TXT` dictionary in `creditsetu/score.py`, the `T` / `UI`
+2. Add the language to the `TXT` dictionary in `credsbanking/score.py`, the `T` / `UI`
    dictionaries in `ui/`, and the language switch in `app.py`.
-3. Add words for trades, amounts and yes/no to `creditsetu/agent/nlu.py`, with tests in
+3. Add words for trades, amounts and yes/no to `credsbanking/agent/nlu.py`, with tests in
    `tests/test_agent.py`.
+
+### Working on the landing page
+
+The page lives in `site/` (plain HTML and CSS, no build step). Run `cd site && npm ci && npx playwright install chromium && npm test`. If you change how the page looks on purpose, run `npm run test:update` and commit the new screenshots in `site/tests/__screenshots__/` with your PR. Reviewers compare them.
 
 ### Project layout
 
@@ -213,7 +217,7 @@ See the [Project structure](README.md#%EF%B8%8F-project-structure) section of th
 ## 💬 Getting help
 
 - Ask in the issue you're working on; that's the best place for questions about it.
-- General questions: the CreditSetu channel on the [SWoC Discord](https://discord.gg/eHkSQYnamb).
+- General questions: the Credsbanking channel on the [SWoC Discord](https://discord.gg/eHkSQYnamb).
 - Found a security or privacy problem? **Don't open a public issue**; see [SECURITY.md](SECURITY.md).
 
 Happy climbing! 🏔️

@@ -6,20 +6,11 @@ from datetime import datetime
 
 import streamlit as st
 
-from creditsetu import store
-from creditsetu.score import _inr
+from credsbanking import store
+from credsbanking.score import _inr
 from ui.common import case, lang
+from ui.common import t as texts
 
-T = {
-    "en": {"title": "Track your application", "ref": "Reference number", "find": "Show status", "none": "No application found with that reference.",
-           "hint": "Your reference looks like CS-2611-12345. You get it after you approve and send an application.",
-           "amount": "Amount", "score": "Readiness score", "bank_note": "Note from the bank", "timeline": "Timeline",
-           "demo_hint": "Try one from the demo queue:"},
-    "hi": {"title": "अपना आवेदन ट्रैक करें", "ref": "रेफ़रेंस नंबर", "find": "स्टेटस देखें", "none": "इस रेफ़रेंस से कोई आवेदन नहीं मिला।",
-           "hint": "आपका रेफ़रेंस CS-2611-12345 जैसा दिखता है। यह आवेदन मंज़ूर करके भेजने के बाद मिलता है।",
-           "amount": "रक़म", "score": "तैयारी स्कोर", "bank_note": "बैंक का संदेश", "timeline": "समयरेखा",
-           "demo_hint": "डेमो कतार से कोई आज़माएँ:"},
-}
 STEPS = ["received", "under_review", "documents_requested", "sanctioned"]
 
 
@@ -31,12 +22,12 @@ def _when(iso: str) -> str:
 
 
 def render() -> None:
-    t = T[lang()]
+    t = texts("track")
     labels = store.STATUS_LABELS[lang()]
     st.markdown(f"## {t['title']}")
     default = case().submitted_ref or st.session_state.get("track_ref", "")
     c1, c2 = st.columns([3, 1])
-    ref = c1.text_input(t["ref"], default, placeholder="CS-2611-12345", label_visibility="collapsed")
+    ref = c1.text_input(t["ref"], default, placeholder="CB-2611-12345", label_visibility="collapsed")
     c2.button(t["find"], type="primary", width="stretch")
     if not ref:
         st.caption(t["hint"])

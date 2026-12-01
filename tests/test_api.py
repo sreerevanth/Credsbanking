@@ -7,8 +7,8 @@ import pytest
 pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient  # noqa: E402
 
-from creditsetu.api import create_app  # noqa: E402
-from creditsetu.statement import read_statement  # noqa: E402
+from credsbanking.api import create_app  # noqa: E402
+from credsbanking.statement import read_statement  # noqa: E402
 
 SAMPLE = Path(__file__).resolve().parent.parent / "data" / "sample_statement_sunita.csv"
 SUNITA = dict(business_name="Sunita Tailoring Works", owner_name="Sunita", trade="tailor", sector="manufacturing",
@@ -18,8 +18,8 @@ SUNITA = dict(business_name="Sunita Tailoring Works", owner_name="Sunita", trade
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("CREDITSETU_DB", str(tmp_path / "api.db"))
-    monkeypatch.delenv("CREDITSETU_OFFICER_TOKEN", raising=False)
+    monkeypatch.setenv("CREDSBANKING_DB", str(tmp_path / "api.db"))
+    monkeypatch.delenv("CREDSBANKING_OFFICER_TOKEN", raising=False)
     return TestClient(create_app())
 
 
@@ -88,11 +88,11 @@ def test_submit_track_and_officer_flow(client, txns, monkeypatch):
     tracked = client.get(f"/v1/applications/{ref}").json()
     assert tracked["status"] == "received" and tracked["events"]
     assert "gender" not in str(tracked) and "owner_name" not in tracked
-    assert client.get("/v1/applications/CS-0000-00000").status_code == 404
+    assert client.get("/v1/applications/CB-0000-00000").status_code == 404
 
     # Officer endpoints are off until a token is configured.
     assert client.get("/v1/officer/applications").status_code == 503
-    monkeypatch.setenv("CREDITSETU_OFFICER_TOKEN", "s3cret")
+    monkeypatch.setenv("CREDSBANKING_OFFICER_TOKEN", "s3cret")
     assert client.get("/v1/officer/applications").status_code == 401
     assert client.get("/v1/officer/applications", headers={"Authorization": "Bearer nope"}).status_code == 401
 
@@ -101,6 +101,7 @@ def test_submit_track_and_officer_flow(client, txns, monkeypatch):
     assert [a["ref"] for a in queue] == [ref]
     file_ = client.get(f"/v1/officer/applications/{ref}", headers=auth).json()
     assert '"gender"' not in file_["draft_md"] and file_["file"]["owner_approved"] is True
+    assert file_["history_verified"] is True and all(e["hash"] for e in file_["events"])
 
     upd = client.patch(f"/v1/officer/applications/{ref}", headers=auth,
                        json={"status": "documents_requested", "note": "Please share your Udyam certificate."})

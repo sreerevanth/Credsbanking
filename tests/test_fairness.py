@@ -11,10 +11,10 @@ import itertools
 from dataclasses import replace
 from pathlib import Path
 
-from creditsetu.models import Applicant
-from creditsetu.profile import build_profile
-from creditsetu.score import readiness_score
-from creditsetu.statement import read_statement
+from credsbanking.models import Applicant
+from credsbanking.profile import build_profile
+from credsbanking.score import readiness_score
+from credsbanking.statement import read_statement
 
 SAMPLE = Path(__file__).resolve().parent.parent / "data" / "sample_statement_sunita.csv"
 PROTECTED = {"gender", "social_category", "area", "district", "state", "religion", "caste", "region"}

@@ -33,7 +33,7 @@ jobs:
           python-version: "3.12"
       - run: pip install pandas pdfplumber pillow
       - name: Validate scheme rules
-        run: python -m creditsetu.cli rules validate
+        run: python -m credsbanking.cli rules validate
 
   test:
     runs-on: ubuntu-latest

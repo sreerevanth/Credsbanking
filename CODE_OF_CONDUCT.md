@@ -1,13 +1,13 @@
 # Code of Conduct
 
-CreditSetu exists to help small-business owners who are often talked down to by the
+Credsbanking exists to help small-business owners who are often talked down to by the
 financial system. We expect the same respect inside this project. This code applies to
 everyone: maintainers, mentors, Social Winter of Code (SWoC) contributors, and anyone
 who opens an issue, a pull request, a discussion or a message in a project channel.
 
 ## Our pledge
 
-We will make taking part in CreditSetu a harassment-free experience for everyone,
+We will make taking part in Credsbanking a harassment-free experience for everyone,
 whatever their age, body, caste, class, disability, ethnicity, gender identity or
 expression, level of experience, education, nationality, appearance, race, religion,
 language, region, or sexual identity and orientation.

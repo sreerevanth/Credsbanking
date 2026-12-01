@@ -31,7 +31,7 @@ def make_pdf() -> Path:
                             topMargin=14 * mm, bottomMargin=14 * mm,
                             title="Account statement (synthetic demo)")
     story = [
-        Paragraph("<b>Demo Co-operative Bank</b> &nbsp; (fictional, for CreditSetu demo only)", styles["Title"]),
+        Paragraph("<b>Demo Co-operative Bank</b> &nbsp; (fictional, for Credsbanking demo only)", styles["Title"]),
         Paragraph("Statement of account · Savings · A/c XXXXXX4821 · Sunita Tailoring Works", styles["Normal"]),
         Paragraph("Period: 01-09-2025 to 31-10-2026 · Branch: Bhilwara", styles["Normal"]),
         Spacer(1, 6 * mm),

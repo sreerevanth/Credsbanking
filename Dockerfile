@@ -9,7 +9,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
-ENV CREDITSETU_DB=/app/.data/creditsetu.db
+ENV CREDSBANKING_DB=/app/.data/credsbanking.db
 EXPOSE 8501
 # PORT is set by Render / Railway / Cloud Run; Hugging Face Spaces uses 7860 (set PORT=7860 there)
 CMD streamlit run app.py --server.port=${PORT:-8501} --server.address=0.0.0.0 --server.headless=true

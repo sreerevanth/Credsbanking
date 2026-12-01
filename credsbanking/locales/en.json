@@ -1,0 +1,608 @@
+{
+ "meta": {
+  "lang": "en",
+  "language": "English",
+  "native": "English",
+  "dir": "ltr"
+ },
+ "ui": {
+  "nav_home": "Home",
+  "nav_chat": "Ask {assistant}",
+  "nav_guided": "Guided check",
+  "nav_track": "Track application",
+  "nav_officer": "Bank officer",
+  "privacy_note": "Your data stays in this session. Nothing is stored or sent until you approve an application.",
+  "reset": "Start over and clear my data",
+  "ai_mode": "AI mode",
+  "ai_help": "Paste an Anthropic API key to let Claude run the conversation. Without a key, the built-in offline agent handles everything.",
+  "ai_key": "Anthropic API key (optional)",
+  "mode_claude": "Claude agent",
+  "mode_offline": "Offline agent",
+  "avg_in": "average money in each month",
+  "avg_surplus": "average left over each month",
+  "payers": "different customers pay monthly",
+  "digital": "of income arrives by UPI / bank",
+  "money_in": "Money in",
+  "money_out": "Money out",
+  "busiest": "Busiest months",
+  "slowest": "Slowest",
+  "bounced": "Bounced payments",
+  "history": "months of history",
+  "plan_title": "Suggested plan for your {amount}",
+  "plan_note": "Cheapest options first. You choose; you can change this.",
+  "covers": "covers",
+  "a_year": "a year",
+  "apply_via": "Apply via",
+  "guarantee": "guarantee to your lender",
+  "not_fit_group": "Not a fit ({n})",
+  "status": {
+   "eligible": "Eligible",
+   "needs_info": "Likely eligible – needs info",
+   "not_fit": "Not a fit"
+  },
+  "out_of": "out of 100",
+  "emi_line": "Estimated EMI for the suggested plan: <b>{emi}</b> a month",
+  "fair": "⚖️ <b>Fair by design.</b> This score only looks at cash flow, registration and repayment record. It cannot see gender, caste, religion or region.",
+  "calib": "Weights are judgement-based and not yet calibrated on repayment outcomes.",
+  "docs_title": "Documents",
+  "draft_title": "Read the full draft application (English, for the bank)",
+  "approve_box": "I have read this draft. It is correct, and I want to send it to the bank.",
+  "approve_btn": "Approve and send to bank",
+  "dl_md": "Download application",
+  "dl_json": "Download loan file (JSON)",
+  "sent": "Sent to the bank. Reference **{ref}**. Track it on the *Track application* page.",
+  "doc_icons": {
+   "have": "✅",
+   "missing": "⬜",
+   "ready": "✨"
+  }
+ },
+ "home": {
+  "eyebrow": "FOR INDIA'S 7 CRORE+ SMALL BUSINESSES",
+  "title": "Creds<span class='acc'>banking</span>: the bridge to formal credit",
+  "sub": "Tell {assistant} about your business and share your bank statement. In minutes you get the loans and government schemes you qualify for, each with its official rule, an honest readiness score, and an application you approve.",
+  "cta_chat": "💬 Chat with {assistant}",
+  "cta_demo": "⚡ See the 60-second demo",
+  "cta_guided": "🧭 Guided check",
+  "stats": [
+   [
+    "70–80%",
+    "of schemes small businesses qualify for are missed"
+   ],
+   [
+    "24–36%",
+    "interest charged by moneylenders"
+   ],
+   [
+    "₹30 lakh cr",
+    "MSME credit gap (SIDBI)"
+   ],
+   [
+    "5%",
+    "PM Vishwakarma rate many artisans never hear about"
+   ]
+  ],
+  "how": "How it works",
+  "steps": [
+   [
+    "1 · Talk",
+    "Chat in English, Hinglish or your own language. Say what you do and how much you need."
+   ],
+   [
+    "2 · Share",
+    "Upload a bank statement (PDF/CSV) and a quotation photo. Read on-device, never stored."
+   ],
+   [
+    "3 · Understand",
+    "See every scheme you fit, with the official rule linked, plus an explained score."
+   ],
+   [
+    "4 · Approve",
+    "Review the ready-made application. Nothing goes to the bank until you press Approve."
+   ]
+  ],
+  "trust": "Built to be trusted",
+  "trust_items": [
+   [
+    "🔗 Every claim cited",
+    "Eligibility comes from encoded scheme rules with official sources, never from an AI guess."
+   ],
+   [
+    "⚖️ Fair by design",
+    "The score can't see gender, caste, religion or region. A test checks it on every change."
+   ],
+   [
+    "🔒 Consent first",
+    "Data stays in your session. You approve every application."
+   ],
+   [
+    "🏦 Ready for banks",
+    "Officers get complete, standard files with a cash-flow summary and scheme fit."
+   ]
+  ],
+  "banks": "For banks and NBFCs",
+  "banks_sub": "See the officer workspace: incoming owner-approved files, scores with reasons, documents, and one-click status updates the owner sees.",
+  "cta_officer": "🏦 Open the bank officer view",
+  "live": "{n} applications in the demo bank queue right now",
+  "foot": "Hackathon build · MSME Finance and Compliance · Problem 3.2 · All demo data is synthetic."
+ },
+ "chat": {
+  "title": "Ask {assistant}",
+  "sub": "Chat in English, Hinglish or your own language. Attach a bank statement (PDF/CSV) or a photo of a quotation with the 📎 button.",
+  "placeholder": "Type here… e.g. “I'm a tailor and need ₹3 lakh”",
+  "reading": "Reading your document…",
+  "bad_file": "I couldn't read that file: {e}",
+  "you_sent": "📎 Sent {name}",
+  "thinking": "{assistant} is thinking…",
+  "demo_prompt": "Show me the demo (Sunita)"
+ },
+ "track": {
+  "title": "Track your application",
+  "ref": "Reference number",
+  "find": "Show status",
+  "none": "No application found with that reference.",
+  "hint": "Your reference looks like CB-2611-12345. You get it after you approve and send an application.",
+  "amount": "Amount",
+  "score": "Readiness score",
+  "bank_note": "Note from the bank",
+  "timeline": "Timeline",
+  "demo_hint": "Try one from the demo queue:"
+ },
+ "guided": {
+  "title": "Guided check",
+  "steps": [
+   "Consent",
+   "Business",
+   "Cash flow",
+   "Schemes",
+   "Score",
+   "Approve"
+  ],
+  "consent_h": "Before we start: your data, your choice",
+  "consent_body": "Credsbanking reads your <b>bank or UPI statement</b> and a few answers to find the schemes you qualify for (with the official rule for each), work out an explainable score, and prepare an application for <b>you</b> to approve.<br><br><b>We never</b> store your statement, share it, or send anything without your approval. Gender, caste category and area are asked only because some schemes are reserved by law. They are <b>never</b> used in your score.",
+  "c1": "I agree to Credsbanking reading my bank / UPI statement for this check",
+  "c2": "I agree to Credsbanking using my answers about my business",
+  "continue": "Continue",
+  "demo": "⚡ Fill in the demo: Sunita's tailoring unit",
+  "name": "Your name",
+  "business": "Business name",
+  "trade": "What work do you do?",
+  "sector": "Type of business",
+  "new": "Is this a new business?",
+  "new_opts": [
+   "No, it's already running",
+   "Yes, it's new"
+  ],
+  "years": "Years in business",
+  "amount": "How much do you need? (₹)",
+  "purpose": "What is it for?",
+  "age": "Your age",
+  "district": "District",
+  "state": "State",
+  "yn_title": "A few yes/no questions",
+  "yn": [
+   "Yes",
+   "No",
+   "Not sure"
+  ],
+  "q_udyam": "Registered on Udyam?",
+  "q_default": "Any loan in default?",
+  "q_prior": "PMEGP / SVANidhi / MUDRA loan in last 5 years?",
+  "q_trained": "Done PM Vishwakarma basic training?",
+  "q_tarun": "Repaid a MUDRA Tarun loan before?",
+  "opt_h": "Optional: details some schemes require by law (never used in your score)",
+  "gender": "Gender",
+  "genders": [
+   "Prefer not to say",
+   "Woman",
+   "Man",
+   "Other"
+  ],
+  "category": "Category",
+  "cats": [
+   "Prefer not to say",
+   "General",
+   "OBC",
+   "SC",
+   "ST"
+  ],
+  "area": "Area",
+  "areas": [
+   "Prefer not to say",
+   "Urban",
+   "Rural"
+  ],
+  "docs_h": "Your documents",
+  "stmt": "Bank or UPI statement (PDF or CSV)",
+  "quote": "Photo of a quotation or invoice (optional)",
+  "use_sample": "No statement handy? Use the synthetic sample",
+  "submit": "Check my options",
+  "quote_read": "Read quotation from **{v}**: total **{t}**",
+  "err": "Couldn't read that statement: {e}",
+  "profile_h": "What your statement shows",
+  "schemes_h": "Schemes you can use",
+  "score_h": "Your loan-readiness score",
+  "review_h": "Review and approve",
+  "next": "Next →",
+  "first": "Fill in your business details first.",
+  "have_h": "Tick what you already have",
+  "have_opts": {
+   "aadhaar": "Aadhaar",
+   "pan": "PAN",
+   "bank_statement": "Bank statement",
+   "business_proof": "Business address proof",
+   "photo": "Photograph",
+   "udyam": "Udyam certificate",
+   "quotation": "Quotation"
+  },
+  "trade_labels": {
+   "tailor": "Tailor (Darzi)",
+   "barber": "Barber",
+   "carpenter": "Carpenter",
+   "mason": "Mason",
+   "cobbler": "Cobbler / footwear",
+   "potter": "Potter",
+   "blacksmith": "Blacksmith",
+   "goldsmith": "Goldsmith",
+   "washerman": "Washerman (Dhobi)",
+   "garland_maker": "Garland maker",
+   "basket_mat_broom_maker": "Basket / mat / broom maker",
+   "doll_toy_maker": "Traditional doll & toy maker",
+   "fishing_net_maker": "Fishing net maker",
+   "kirana": "Kirana / grocery shop",
+   "fabrication": "Fabrication / welding",
+   "dairy": "Dairy unit",
+   "food_stall": "Food stall / catering",
+   "beauty_parlour": "Beauty parlour",
+   "repair_shop": "Repair shop",
+   "other": "Other"
+  },
+  "sector_labels": {
+   "manufacturing": "Making things",
+   "services": "Services",
+   "trading": "Trading / shop",
+   "allied_agriculture": "Dairy, poultry, fisheries"
+  }
+ },
+ "officer": {
+  "title": "Bank officer workspace",
+  "flags": "Questions to ask ({n})",
+  "flags_none": "Nothing in the statement stands out for follow-up.",
+  "flags_note": "These are prompts for a conversation, not findings. They are worked out from the statement, shown only to officers, and never change the score or eligibility.",
+  "flags_ask": "Ask",
+  "history": "Status history",
+  "history_ok": "History consistent: {n} chained events with no edits, gaps or reordering. Removal of the latest events shows only against a saved anchor (credsbanking audit verify --anchor).",
+  "history_bad": "History check failed. An event for this file was changed after it was written:",
+  "branch": "Demo Co-operative Bank · Bhilwara branch (fictional) · demo mode, no login",
+  "k_files": "Files in queue",
+  "k_new": "New today",
+  "k_amount": "Total requested",
+  "k_score": "Average readiness",
+  "k_complete": "Complete files",
+  "queue": "Incoming owner-approved files",
+  "filter": "Filter by status",
+  "all": "All",
+  "cols": {
+   "ref": "Reference",
+   "business_name": "Business",
+   "trade": "Trade",
+   "district": "District",
+   "amount": "Amount",
+   "score": "Score",
+   "status": "Status",
+   "missing_docs": "Missing docs",
+   "created_at": "Received"
+  },
+  "pick": "Select a file in the table to open it.",
+  "summary": "Summary",
+  "cashflow": "Cash flow",
+  "schemes": "Schemes & sources",
+  "docs": "Documents",
+  "full": "Full application",
+  "owner_ok": "✅ Owner reviewed and approved this file before sending.",
+  "plan": "Requested plan",
+  "score": "Readiness score",
+  "why": "Score factors",
+  "action": "Update status",
+  "status": "Status",
+  "note": "Note to the owner (they see this)",
+  "save": "Save and notify owner",
+  "saved": "Updated. The owner sees this on their tracking page.",
+  "reset": "Reset demo queue",
+  "reset_done": "Demo queue reset.",
+  "privacy": "Gender and caste category are not shared with the bank unless the owner applies under a scheme that requires them by law.",
+  "avg_in": "Avg monthly income",
+  "surplus": "Avg monthly surplus",
+  "digital": "Digital share",
+  "bounces": "Bounced payments",
+  "lock": "This workspace is for bank staff. Enter the officer PIN to continue.",
+  "pin": "Officer PIN",
+  "unlock": "Unlock",
+  "bad_pin": "That PIN isn't right.",
+  "lock_out": "Lock workspace",
+  "branch_locked": "Demo Co-operative Bank · Bhilwara branch (fictional) · PIN protected",
+  "today": "Today %H:%M",
+  "days_ago": "{n}d ago"
+ },
+ "agent": {
+  "hello": "Namaste! I'm **{assistant}**. I help small businesses find the loans and government schemes meant for them, and prepare the application.\n\nTell me what work you do and how much money you need. For example: *“I'm a tailor and need ₹3 lakh for machines.”*",
+  "hello_quick": [
+   "I'm a tailor and need ₹3 lakh",
+   "Show me the demo (Sunita)",
+   "Which schemes exist?",
+   "Is my data safe?"
+  ],
+  "q_trade": "What work do you do? For example tailoring, dairy, a kirana shop, or mobile repair.",
+  "q_trade_quick": [
+   "Tailor",
+   "Dairy",
+   "Kirana shop",
+   "Mobile repair"
+  ],
+  "q_amount": "How much money do you need, roughly?",
+  "q_amount_quick": [
+   "₹50,000",
+   "₹1 lakh",
+   "₹3 lakh",
+   "₹10 lakh"
+  ],
+  "q_new": "Is your business already running, or are you starting a new one?",
+  "q_new_quick": [
+   "Already running",
+   "Starting a new one"
+  ],
+  "q_statement": "Please share your **bank or UPI statement** (PDF or CSV) with the 📎 upload box below the chat. I only read it in this session; nothing is stored.\n\nNo statement handy? Use the sample one.",
+  "q_statement_quick": [
+   "Use the sample statement"
+  ],
+  "q_udyam": "Is your business registered on **Udyam** (the free MSME registration)?",
+  "q_udyam_quick": [
+   "Yes",
+   "No",
+   "Not sure"
+  ],
+  "q_default": "Do you have any loan you haven't been able to repay (a default)?",
+  "q_default_quick": [
+   "No",
+   "Yes"
+  ],
+  "q_age": "How old are you? Every scheme needs the owner to be at least 18.",
+  "q_age_quick": [
+   "18 or older",
+   "Under 18"
+  ],
+  "q_trained": "Good news: as a {trade}, you may qualify for **PM Vishwakarma**, a collateral-free loan at **5%**. Have you done its basic skill training?",
+  "q_trained_quick": [
+   "Yes",
+   "No",
+   "What is PM Vishwakarma?"
+  ],
+  "q_prior": "In the last few years, have you taken a loan under PMEGP, PM SVANidhi or MUDRA?",
+  "q_prior_quick": [
+   "No",
+   "Yes"
+  ],
+  "q_category": "One more, only because a scheme needs it: **Stand-Up India** is reserved by law for **women and SC/ST** entrepreneurs starting a new business. Does either apply? This never affects your score.",
+  "q_category_quick": [
+   "I'm a woman",
+   "SC/ST",
+   "Neither",
+   "Skip"
+  ],
+  "q_owner": "What name should go on the application?",
+  "q_business": "And what is your business called?",
+  "got": "Got it: {facts}.",
+  "statement_ok": "Thanks! I read **{n} transactions** from {name}.",
+  "analyzing": "Here's what I found. Every scheme result links to the official rule it's based on.",
+  "after": "What would you like to do next?",
+  "after_quick": [
+   "Prepare my application",
+   "How can I improve my score?",
+   "Why not Stand-Up India?",
+   "What documents do I need?"
+  ],
+  "app_ready": "Your application is ready for you to review. I've marked the documents you still need. When you're happy, press **Approve and send to bank**. Nothing is sent before that.",
+  "app_quick": [
+   "What documents do I need?",
+   "How can I improve my score?"
+  ],
+  "submitted": "Sent! Your reference number is **{ref}**. You can track it any time on the *Track application* page. I'll show the bank's updates there.",
+  "quote_ok": "I read your quotation from **{vendor}**: total **{total}**. I've added it to your documents{amount_note}.",
+  "quote_amount_note": " and set your loan need to {total}",
+  "quote_fail": "I couldn't read a total from that photo. Try a clearer, straight-on photo in good light.",
+  "unknown": "Sorry, I didn't catch that. You can tell me about your business, ask about a scheme (MUDRA, PM Vishwakarma, PMEGP, Stand-Up India, CGTMSE), or ask what documents you need.",
+  "privacy": "Your statement is read **only in this session**, to check schemes and prepare your file. Nothing is stored or shared until you press *Approve and send to bank*. Your gender, caste category and location are used **only** for schemes that the law reserves for certain groups, and **never** in your score.",
+  "schemes_list": "I check these schemes:\n\n{rows}\n\nTell me about your business and I'll check which ones fit.",
+  "why_not_none": "That scheme isn't ruled out for you.",
+  "why_not": "**{name}** isn't a fit because:\n\n{rows}",
+  "need_more": "I need a few details first.",
+  "improve": "The quickest ways to raise your score:\n\n{rows}",
+  "improve_none": "Your score is already at the top for every factor.",
+  "docs": "For your application:\n\n{rows}\n\nYou can upload a **photo of a quotation** for your machines or stock and I'll read it.",
+  "emi": "Your suggested plan:\n\n{rows}\n\nEstimated total EMI: **{emi} a month**. The bank sets the final rate.",
+  "restart": "Okay, let's start again.",
+  "trade_names": {
+   "tailor": "tailor",
+   "barber": "barber",
+   "carpenter": "carpenter",
+   "dairy": "dairy farmer",
+   "mason": "mason",
+   "cobbler": "cobbler",
+   "potter": "potter",
+   "blacksmith": "blacksmith",
+   "goldsmith": "goldsmith",
+   "washerman": "washerman",
+   "garland_maker": "garland maker",
+   "basket_mat_broom_maker": "basket mat broom maker",
+   "doll_toy_maker": "doll toy maker",
+   "fishing_net_maker": "fishing net maker",
+   "kirana": "kirana",
+   "fabrication": "fabrication",
+   "food_stall": "food stall",
+   "beauty_parlour": "beauty parlour",
+   "repair_shop": "repair shop"
+  },
+  "yes": "yes",
+  "no": "no",
+  "fact_names": {
+   "trade": "work",
+   "loan_amount": "amount",
+   "is_new_unit": "business",
+   "owner_name": "name",
+   "udyam_registered": "Udyam",
+   "years_in_business": "years running",
+   "gender": "gender",
+   "area": "area",
+   "age": "age"
+  },
+  "new_words": {
+   "true": "new business",
+   "false": "already running"
+  },
+  "demo_intro": "Loaded the demo: **Sunita**, a tailor in Bhilwara with a 4-year-old unit, needs **₹3 lakh** for two machines and fabric stock. Her 14-month statement is synthetic.",
+  "sample_name": "sample statement",
+  "sources": "Sources",
+  "months_unit": "months",
+  "claude_unavailable": "_(Claude is unavailable right now, so the offline agent answered.)_"
+ },
+ "score": {
+  "stability": "Income stability",
+  "stability_m": "Monthly income varies by about {cv}% around its average (busiest: {peak}; slowest: {low}).",
+  "stability_i": "Steadier monthly income helps. Plan EMI dates after your busy months, and keep some savings for slow months.",
+  "track": "Track record",
+  "track_m": "{m} months of statement history.",
+  "track_i": "Share a longer statement (12 months or more) if you have one.",
+  "repay": "Repayment capacity",
+  "repay_none": "Money out is equal to or more than money in, so there's no surplus to pay an EMI from.",
+  "repay_m": "The estimated EMI of {emi} is {pct}% of your average monthly surplus of {surplus}.",
+  "repay_i": "A longer tenure, a smaller first loan, or a cheaper scheme (such as a 5% PM Vishwakarma loan) lowers the EMI.",
+  "customers": "Customer base",
+  "customers_m": "About {n} different customers pay you each month.",
+  "customers_i": "Income from many customers is seen as lower risk than income from a few.",
+  "digital": "Digital footprint",
+  "digital_m": "{pct}% of your income arrives by UPI or bank transfer.",
+  "digital_i": "Ask customers to pay by UPI. Digital payments are proof of income a bank can see.",
+  "reg": "Formal registration",
+  "reg_yes": "Registered on Udyam / Udyam Assist.",
+  "reg_no": "Not yet registered on Udyam.",
+  "reg_unknown": "Udyam registration not confirmed.",
+  "reg_i": "Register on Udyam (free, online). If you don't have a PAN or GST, a designated agency can register you on the Udyam Assist Platform.",
+  "clean": "Clean record",
+  "clean_ok": "No default declared.",
+  "clean_bad": "Declared an existing default.",
+  "clean_unknown": "Default status not confirmed.",
+  "clean_bounce": "{n} bounced or returned payments in the statement.",
+  "clean_i": "Avoid bounced payments by keeping a small buffer before EMI or cheque dates.",
+  "band_hi": "Strong",
+  "band_mid": "Good, with a few fixes",
+  "band_lo": "Needs work first"
+ },
+ "summary": {
+  "score": "Your loan-readiness score is **{total}/100** ({band}).",
+  "schemes": "Schemes: {items}.",
+  "item": "**{name}**: {status}",
+  "item_sep": "; ",
+  "plan": "Suggested plan: {items}, with an estimated EMI of about {emi} a month.",
+  "plan_item": "{name} for {amount}",
+  "fix": "Biggest quick win: {improve}",
+  "end": "You decide. Nothing is submitted without your approval.",
+  "status": {
+   "eligible": "you qualify",
+   "needs_info": "you probably qualify (we need one or two answers)",
+   "not_fit": "not a fit"
+  }
+ },
+ "status": {
+  "received": "Received",
+  "under_review": "Under review",
+  "documents_requested": "Documents requested",
+  "sanctioned": "Sanctioned",
+  "not_sanctioned": "Not sanctioned"
+ },
+ "months": {
+  "January": "January",
+  "February": "February",
+  "March": "March",
+  "April": "April",
+  "May": "May",
+  "June": "June",
+  "July": "July",
+  "August": "August",
+  "September": "September",
+  "October": "October",
+  "November": "November",
+  "December": "December"
+ },
+ "docs": {
+  "aadhaar": "Aadhaar card (identity and address)",
+  "pan": "PAN card",
+  "bank_statement": "Bank statement for the last 6–12 months",
+  "business_proof": "Proof of business address (rent agreement or utility bill)",
+  "photo": "Recent passport-size photograph",
+  "udyam": "Udyam registration certificate (or Udyam Assist certificate)",
+  "quotation": "Quotation for machines or stock to be bought",
+  "vishwakarma_cert": "PM Vishwakarma certificate and basic-training completion",
+  "cashflow_summary": "Cash-flow summary from your statement (made by Credsbanking)",
+  "project_report": "Short project report (draft made by Credsbanking)"
+ },
+ "nlu": {
+  "yes": [],
+  "no": [],
+  "unsure": [],
+  "new": [],
+  "running": [],
+  "years": [],
+  "age_under": [],
+  "age_over": [],
+  "female": [],
+  "male": [],
+  "numbers": {},
+  "units": {
+   "crore": [],
+   "lakh": [],
+   "thousand": []
+  },
+  "trades": {
+   "tailor": [],
+   "barber": [],
+   "carpenter": [],
+   "mason": [],
+   "cobbler": [],
+   "potter": [],
+   "blacksmith": [],
+   "goldsmith": [],
+   "washerman": [],
+   "garland_maker": [],
+   "basket_mat_broom_maker": [],
+   "doll_toy_maker": [],
+   "fishing_net_maker": [],
+   "kirana": [],
+   "fabrication": [],
+   "dairy": [],
+   "food_stall": [],
+   "beauty_parlour": [],
+   "repair_shop": []
+  },
+  "schemes": {
+   "pm_vishwakarma_t1": [],
+   "pmmy_kishore": [],
+   "pmegp": [],
+   "stand_up_india": [],
+   "cgtmse": [],
+   "cgfmu": []
+  },
+  "intents": {
+   "restart": [],
+   "demo": [],
+   "sample": [],
+   "privacy": [],
+   "schemes": [],
+   "why_not": [],
+   "what_is": [],
+   "improve": [],
+   "documents": [],
+   "emi": [],
+   "prepare": []
+  }
+ }
+}

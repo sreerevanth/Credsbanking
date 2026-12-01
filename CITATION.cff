@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use Credsbanking, please cite it as below."
+title: "Credsbanking: loan readiness for India's small businesses, in the owner's own language"
+type: software
+authors:
+  - given-names: Sreerevanth
+    alias: sreerevanth
+version: 0.2.0
+date-released: 2026-11-20
+license: MIT
+repository-code: "https://github.com/sreerevanth/Credsbanking"
+url: "https://sreerevanth.github.io/Credsbanking/"
+abstract: >-
+  An open-source assistant for India's micro and small businesses. It reads a
+  bank statement, checks government credit schemes (MUDRA, PM Vishwakarma,
+  PMEGP, Stand-Up India, CGFMU, CGTMSE) against their cited official rules,
+  gives an explainable readiness score that never uses protected attributes,
+  and drafts a loan file that is sent only when the owner approves. Each
+  language has its own named assistant.
+keywords:
+  - msme
+  - financial inclusion
+  - credit
+  - government schemes
+  - india
+  - multilingual
+  - responsible ai

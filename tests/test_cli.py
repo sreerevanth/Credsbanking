@@ -4,7 +4,7 @@ import io
 import json
 from pathlib import Path
 
-from creditsetu.cli import main
+from credsbanking.cli import main
 
 SAMPLE = Path(__file__).resolve().parent.parent / "data" / "sample_statement_sunita.csv"
 

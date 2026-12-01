@@ -1,9 +1,10 @@
 streamlit>=1.46
 pandas>=2.0
+cryptography>=42         # encryption at rest (CREDSBANKING_KEY)
 pdfplumber>=0.11          # PDF bank statements
 rapidocr_onnxruntime>=1.2 # on-device OCR for quotation / invoice photos
 pillow>=10
 anthropic>=0.40           # optional Claude agent (only used when an API key is provided)
-fastapi>=0.110            # REST API (creditsetu api)
+fastapi>=0.110            # REST API (credsbanking api)
 uvicorn>=0.29
 python-multipart>=0.0.9   # statement uploads to the API

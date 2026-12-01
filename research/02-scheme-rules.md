@@ -1,6 +1,6 @@
 # 02 · Scheme rules
 
-The rules the CreditSetu eligibility engine encodes, written out in plain language with their sources. The machine-readable version is [`data/schemes.json`](../data/schemes.json). If the two ever disagree, the official source wins.
+The rules the Credsbanking eligibility engine encodes, written out in plain language with their sources. The machine-readable version is [`data/schemes.json`](../data/schemes.json). If the two ever disagree, the official source wins.
 
 Checked November 2026. Rules change, so each scheme lists a **Verify** note where the status is moving.
 
@@ -52,7 +52,7 @@ Checked November 2026. Rules change, so each scheme lists a **Verify** note wher
 - Basic training done (for tranche 1); asks if unknown
 - Prior loans under similar self-employment credit schemes (such as PMEGP, PM SVANidhi or MUDRA) in recent years. **Verify** the exact exclusion and any exceptions on the official portal; the engine asks the owner and marks the result "needs info" rather than guessing.
 
-**Why it matters for CreditSetu:** for a tailor like Sunita, PM Vishwakarma at 5% can be much cheaper than a regular MUDRA loan for the first ₹1 lakh. An assistant that only knows MUDRA would miss it. This is exactly the "missed schemes" problem in the brief.
+**Why it matters for Credsbanking:** for a tailor like Sunita, PM Vishwakarma at 5% can be much cheaper than a regular MUDRA loan for the first ₹1 lakh. An assistant that only knows MUDRA would miss it. This is exactly the "missed schemes" problem in the brief.
 
 **Sources:** [myScheme – PM Vishwakarma](https://myscheme.gov.in/schemes/pmv) · [PIB factsheet, Sep 2025](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/sep/doc2025916638501.pdf) · [Bank of Baroda – PM Vishwakarma](https://bankofbaroda.in/business-banking/msme-banking/loans-and-advances/pm-vishwakarma-scheme)
 
@@ -111,7 +111,7 @@ Checked November 2026. Rules change, so each scheme lists a **Verify** note wher
 
 ## Formalisation: Udyam and Udyam Assist
 
-Not a loan scheme, but often the first fix CreditSetu suggests.
+Not a loan scheme, but often the first fix Credsbanking suggests.
 
 - **Udyam Registration** is the MSME registration. Bank loans to registered MSMEs count as priority sector lending.
 - The **Udyam Assist Platform (UAP)**, launched January 2023 and built by SIDBI, registers **informal micro enterprises that lack a PAN or GST registration** through designated agencies. Its certificate is treated on a par with Udyam registration for priority sector lending.

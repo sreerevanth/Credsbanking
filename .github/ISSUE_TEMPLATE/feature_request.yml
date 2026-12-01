@@ -23,7 +23,7 @@ body:
   - type: checkboxes
     id: principles
     attributes:
-      label: CreditSetu's non-negotiables
+      label: Credsbanking's non-negotiables
       description: See CONTRIBUTING.md.
       options:
         - label: This keeps every eligibility claim cited, and never lets the score see protected attributes
