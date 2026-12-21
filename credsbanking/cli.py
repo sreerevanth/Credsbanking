@@ -132,7 +132,9 @@ def cmd_check(args: argparse.Namespace, out) -> int:
         txns = read_statement_file(args.statement.name, args.statement.read_bytes())
         a = analyze(applicant, txns, args.lang)
         results, plan = a.results, a.plan
-        payload.update(profile=asdict(a.profile), score=asdict(a.score))
+        score_data = asdict(a.score)
+        score_data["emi"] = score_data["emi"] / 100
+        payload.update(profile=asdict(a.profile), score=score_data)
     else:
         results = match_schemes(applicant, lang=args.lang)
         plan = suggest_plan(applicant, results, lang=args.lang)

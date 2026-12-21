@@ -29,7 +29,7 @@ def analyze(applicant: Applicant, txns: list, lang: str = "en") -> Analysis:
     plan = suggest_plan(applicant, results, lang=lang)
     score = readiness_score(profile, udyam_registered=applicant.udyam_registered,
                             has_default=applicant.has_default,
-                            monthly_emi=plan_emi(plan) if plan else 0.0, lang=lang)
+                            monthly_emi=plan_emi(plan) if plan else 0, lang=lang)
     return Analysis(profile, results, plan, score, lang)
 
 

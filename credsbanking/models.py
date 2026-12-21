@@ -113,6 +113,6 @@ class ReadinessScore:
     total: int
     band: str
     factors: list
-    emi: float
+    emi: int
     emi_to_surplus: Optional[float]
     calibrated: bool = False
