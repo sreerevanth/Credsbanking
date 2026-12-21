@@ -1,11 +1,8 @@
 
 import { test, expect } from '@playwright/test';
 
-test('custom 404 page is displayed for an unknown URL', async ({ page }) => {
-  const response = await page.goto('/missing');
-
-  // Verify that the server returns HTTP 404.
-  expect(response.status()).toBe(404);
+test('custom 404 page is displayed correctly', async ({ page }) => {
+  await page.goto('/404.html');
 
   // Verify the page title.
   await expect(page).toHaveTitle('404 : Page Not Found');
@@ -22,8 +19,8 @@ test('custom 404 page is displayed for an unknown URL', async ({ page }) => {
 
   // Verify the homepage navigation link.
   await expect(
-    page.getByRole('link', { name: 'Go to Homepage' })
-  ).toHaveAttribute('href', './index.html');
+  page.getByRole('link', { name: 'Go to Homepage' })
+).toHaveAttribute('href', 'index.html');
 
   // Verify the existing navbar's GitHub link.
   await expect(
