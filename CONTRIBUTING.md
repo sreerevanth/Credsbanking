@@ -165,6 +165,7 @@ Types: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`, `i18n`.
 
 - Fill in the PR template, including the **SWoC section**.
 - Link the issue: `Closes #123`.
+- Record user-facing changes under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
 - Add screenshots or a short GIF for any UI change.
 - CI must be green (lint, rules check, tests on Python 3.10–3.12).
 - Keep your branch up to date with `main` and resolve conflicts yourself.

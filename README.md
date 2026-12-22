@@ -22,7 +22,7 @@ An open-source assistant that reads a bank statement, checks six government sche
 ![Tests](https://img.shields.io/badge/tests-69%20Python%20%2B%2063%20browser-23694A?style=flat-square)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-23694A?style=flat-square)](CONTRIBUTING.md)
 
-**[🌐 Landing page](https://sreerevanth.github.io/Credsbanking/)** · **[🚀 Quick start](#-quick-start)** · **[❄️ Contribute](#%EF%B8%8F-contributing-swoc-season-7)** · **[🐞 Report a bug](https://github.com/sreerevanth/Credsbanking/issues/new/choose)** · **[🔬 Research](research/)**
+**[🌐 Landing page](https://sreerevanth.github.io/Credsbanking/)** · **[🚀 Quick start](#-quick-start)** · **[❄️ Contribute](#%EF%B8%8F-contributing-swoc-season-7)** · **[📋 Changelog](CHANGELOG.md)** · **[🐞 Report a bug](https://github.com/sreerevanth/Credsbanking/issues/new/choose)** · **[🔬 Research](research/)**
 
 </div>
 
@@ -306,7 +306,7 @@ Credsbanking/
 ├── site/                      # Landing page (static) + Playwright tests, deployed to GitHub Pages
 │   └── build_assistants.py    # Regenerates the language grid from data/assistants.json
 ├── .github/                   # CI, Pages deploy, label config, issue and PR templates
-├── CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md · CITATION.cff · LICENSE
+├── CHANGELOG.md · CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md · CITATION.cff · LICENSE
 ├── DEPLOY.md · Dockerfile · packages.txt · pyproject.toml
 └── docs/screenshots/
 ```
