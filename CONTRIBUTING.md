@@ -122,7 +122,16 @@ pip install -e .                   # gives you the `credsbanking` command
 pytest -q                          # all tests should pass
 ruff check .                       # lint
 credsbanking rules validate          # scheme data check
+
+# 5. Optional: install pre-commit hooks (runs ruff and validates data/schemes.json)
+pip install pre-commit
+pre-commit install
+pre-commit run --all-files         # run hooks manually without committing
 ```
+
+The `rules-validate` hook uses your active Python environment, so activate `.venv` before committing changes to `data/schemes.json`.
+
+The repo also includes an [`.editorconfig`](.editorconfig) (UTF-8, LF line endings, 4-space Python, 2-space YAML, JSON, and HTML). Editors with EditorConfig support apply these settings automatically.
 
 Run it:
 

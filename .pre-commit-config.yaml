@@ -1,0 +1,16 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+
+  - repo: local
+    hooks:
+      - id: rules-validate
+        name: Validate scheme rules
+        # -X utf8 prevents cp1252 UnicodeEncodeError on Windows when pre-commit pipes stdout.
+        entry: python -X utf8 -m credsbanking.cli rules validate
+        language: system
+        files: ^data/schemes\.json$
+        pass_filenames: false
