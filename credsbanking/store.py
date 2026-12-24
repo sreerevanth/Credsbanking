@@ -99,26 +99,45 @@ def new_ref(rng: Optional[random.Random] = None) -> str:
     return "CB-" + datetime.now().strftime("%y%m") + "-" + "".join(rng.choices(string.digits, k=5))
 
 
+MAX_REF_RETRIES = 5
+
+
 def submit(*, business_name: str, owner_name: str, trade: str, district: str, state: str, amount: int,
            score: int, band: str, plan: list, file_json: str, draft_md: str, documents: list,
            source: str = "owner", created_at: Optional[str] = None, path: Optional[Path] = None,
-           ref: Optional[str] = None, review: Optional[list] = None) -> str:
-    ref = ref or new_ref()
+           ref: Optional[str] = None, review: Optional[list] = None,
+           rng: Optional[random.Random] = None) -> str:
     at = created_at or _now()
-    secret = {"file_json": file_json, "draft_md": draft_md, "documents_json": json.dumps(documents, ensure_ascii=False),
-              "review_json": json.dumps(review or [], ensure_ascii=False), "dek": None}
-    if crypto.enabled():
-        crypto.seal_row(secret, ref)
+    docs_json = json.dumps(documents, ensure_ascii=False)
+    review_json = json.dumps(review or [], ensure_ascii=False)
+    plan_json = json.dumps(plan, ensure_ascii=False)
+    auto_ref = ref is None
     with connect(path) as con:
-        con.execute(
-            "INSERT INTO applications (ref, created_at, updated_at, business_name, owner_name, trade, district, state,"
-            " amount, score, band, plan_json, file_json, draft_md, documents_json, status, source, dek, review_json)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (ref, at, at, business_name, owner_name, trade, district, state, amount, score, band,
-             json.dumps(plan, ensure_ascii=False), secret["file_json"], secret["draft_md"], secret["documents_json"],
-             "received", source, secret["dek"], secret["review_json"]))
-        audit.append(con, ref, at, "received", "Owner-approved file received via Credsbanking.", "system")
-    return ref
+        for attempt in range(MAX_REF_RETRIES + 1 if auto_ref else 1):
+            candidate = new_ref(rng) if auto_ref else ref
+            secret = {"file_json": file_json, "draft_md": draft_md, "documents_json": docs_json,
+                      "review_json": review_json, "dek": None}
+            if crypto.enabled():
+                crypto.seal_row(secret, candidate)
+            try:
+                con.execute(
+                    "INSERT INTO applications (ref, created_at, updated_at, business_name, owner_name, trade,"
+                    " district, state, amount, score, band, plan_json, file_json, draft_md, documents_json, status,"
+                    " source, dek, review_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (candidate, at, at, business_name, owner_name, trade, district, state, amount, score, band,
+                     plan_json, secret["file_json"], secret["draft_md"], secret["documents_json"],
+                     "received", source, secret["dek"], secret["review_json"]))
+            except sqlite3.IntegrityError as exc:
+                if not auto_ref or ("applications.ref" not in str(exc) and "PRIMARY KEY" not in str(exc).upper()):
+                    raise
+                if attempt == MAX_REF_RETRIES:
+                    raise RuntimeError(
+                        f"Could not generate a unique application reference after {MAX_REF_RETRIES} retries."
+                    ) from exc
+                continue
+            audit.append(con, candidate, at, "received", "Owner-approved file received via Credsbanking.", "system")
+            return candidate
+    raise RuntimeError("Could not generate a unique application reference.")  # pragma: no cover
 
 
 def update_status(ref: str, status: str, note: str = "", actor: str = "officer", path: Optional[Path] = None,
