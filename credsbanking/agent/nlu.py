@@ -127,8 +127,33 @@ def scheme_words(scheme_id: str) -> list[str]:
     return i18n.nlu_words(f"schemes.{scheme_id}")
 
 
+# "sawa" is a quarter more than the number after it, "paune" a quarter less.
+QUARTER_WORDS = {"sawa": 0.25, "सवा": 0.25, "paune": -0.25, "पौने": -0.25}
+
+
+def parse_quarter_amount(t: str) -> Optional[int]:
+    """Read amounts like "sawa lakh" (1.25 lakh) and "paune do lakh" (1.75 lakh)."""
+    quarters = "|".join(QUARTER_WORDS)
+    numbers = "|".join(sorted((re.escape(w) for w in NUMBER_WORDS), key=len, reverse=True))
+    for unit_re, mult in UNITS:
+        m = re.search(r"(?<!\w)(" + quarters + r")\s+(?:(\d+|" + numbers + r")\s*)?(?:" + unit_re + r")", t)
+        if m:
+            word, number = m.groups()
+            if number is None:
+                base = 1
+            elif number in NUMBER_WORDS:
+                base = NUMBER_WORDS[number]
+            else:
+                base = int(number)
+            return int((base + QUARTER_WORDS[word]) * mult)
+    return None
+
+
 def parse_amount(text: str) -> Optional[int]:
     t = normalize(text).lower().replace(",", "")
+    quarter_amount = parse_quarter_amount(t)
+    if quarter_amount is not None:
+        return quarter_amount
     for unit_re, mult in UNITS:
         m = re.search(r"(\d+(?:\.\d+)?)\s*(?:" + unit_re + r")", t)
         if m:

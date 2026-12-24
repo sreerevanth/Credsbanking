@@ -17,6 +17,10 @@ def temp_db(tmp_path, monkeypatch):
 @pytest.mark.parametrize("text,amount", [
     ("need 3 lakh", 300000), ("तीन लाख चाहिए", 300000), ("dedh lakh", 150000), ("₹2,50,000", 250000),
     ("50k", 50000), ("२ लाख", 200000), ("1.5 lakh", 150000), ("12 lakh", 1200000),
+    ("sawa lakh", 125000), ("sawa do lakh", 225000), ("paune do lakh", 175000),
+    ("सवा लाख", 125000), ("पौने दो लाख", 175000),
+    ("paune paanch lakh", 475000), ("sawa chaar lakh", 425000),
+    ("सवा दो लाख", 225000),
 ])
 def test_amounts(text, amount):
     assert parse_amount(text) == amount
