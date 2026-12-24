@@ -48,8 +48,10 @@ def test_english_conversation_end_to_end():
     assert results["stand_up_india"] == "not_fit"
     replies = run(agent, ["Prepare my application", "Sunita", "Sunita Tailoring Works"])
     assert replies[-1]["kind"] == "application"
-    submitted = agent.approve_and_submit()
-    assert submitted[0]["kind"] == "submitted" and agent.s.submitted_ref.startswith("CB-")
+    blocked = agent.approve_and_submit()
+    assert blocked[0]["kind"] == "text"
+    assert "sample" in blocked[0]["text"].lower()
+    assert agent.s.submitted_ref == ""
 
 
 def test_hindi_conversation_reaches_results():
@@ -128,3 +130,35 @@ def test_claude_agent_falls_back_offline_on_error():
     replies = agent.handle("I'm a tailor and need 3 lakh")
     assert "offline agent" in replies[0]["text"]
     assert agent.s.applicant.trade == "tailor"
+
+def test_new_case_has_no_documents_by_default():
+    state = CaseState()
+    assert state.have_docs == set()
+
+
+def test_uploaded_statement_is_marked_as_available(monkeypatch):
+    agent = OfflineAgent(CaseState(lang="en"))
+    monkeypatch.setattr(agent, "_continue", lambda replies: replies)
+    agent.statement_loaded([], "uploaded_statement.csv")
+    assert "bank_statement" in agent.s.have_docs
+
+
+def test_sample_statement_is_not_marked_as_owner_document(monkeypatch):
+    agent = OfflineAgent(CaseState(lang="en"))
+    monkeypatch.setattr(agent, "_continue", lambda replies: replies)
+    agent.handle("Use the sample statement")
+    assert "bank_statement" not in agent.s.have_docs
+
+
+def test_demo_statement_is_not_marked_as_owner_document(monkeypatch):
+    agent = OfflineAgent(CaseState(lang="en"))
+    monkeypatch.setattr(agent, "_continue", lambda replies: replies)
+    agent.load_demo()
+    assert "bank_statement" not in agent.s.have_docs
+
+
+def test_claude_sample_statement_is_not_marked_as_owner_document():
+    from credsbanking.agent.claude_agent import ClaudeAgent
+    agent = ClaudeAgent(CaseState(lang="en"))
+    agent._tool("use_sample_statement", {})
+    assert "bank_statement" not in agent.s.have_docs

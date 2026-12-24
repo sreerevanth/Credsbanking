@@ -106,6 +106,11 @@ class SubmitRequest(BaseModel):
     documents_have: list[str] = Field(default_factory=list, examples=[["aadhaar", "pan", "bank_statement"]])
     owner_approved: bool = Field(..., description="Must be true. Set only after the owner has read the draft "
                                                   "and pressed approve in your channel.")
+    statement_is_sample: bool = Field(
+        ...,
+        description="True when transactions come from synthetic demo data. "
+                    "Sample-data applications cannot be submitted."
+    )
 
 
 class StatusUpdate(BaseModel):
@@ -203,6 +208,12 @@ def create_app() -> FastAPI:
         """Send an owner-approved file to the bank queue. Refused unless ``owner_approved`` is true."""
         if req.owner_approved is not True:
             raise HTTPException(403, "The owner must approve the application before it is sent.")
+        if req.statement_is_sample:
+            raise HTTPException(
+                422,
+                "Sample bank transactions cannot be submitted. "
+                "Upload the applicant's real bank statement."
+            )
         pkg = build_package(req.applicant.to_applicant(), _txns(req.transactions), set(req.documents_have))
         ref = store.submit(**submission_kwargs(pkg), source="api")
         return {"ref": ref, "status": "received", "score": pkg.analysis.score.total,

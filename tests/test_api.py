@@ -73,15 +73,68 @@ def test_parse_statement_upload(client):
 
 
 def test_submit_requires_owner_approval(client, txns):
-    r = client.post("/v1/applications", json={"applicant": SUNITA, "transactions": txns, "owner_approved": False})
+    r = client.post("/v1/applications", json={
+        "applicant": SUNITA, "transactions": txns,
+        "owner_approved": False, "statement_is_sample": False,
+    })
     assert r.status_code == 403
-    r = client.post("/v1/applications", json={"applicant": SUNITA, "transactions": txns})
+    r = client.post("/v1/applications", json={
+        "applicant": SUNITA, "transactions": txns, "statement_is_sample": False,
+    })
     assert r.status_code == 422
 
 
-def test_submit_track_and_officer_flow(client, txns, monkeypatch):
-    r = client.post("/v1/applications", json={"applicant": SUNITA, "transactions": txns,
-                                              "documents_have": ["aadhaar", "pan"], "owner_approved": True})
+def test_submit_requires_statement_provenance(client, txns):
+    r = client.post(
+        "/v1/applications",
+        json={
+            "applicant": SUNITA,
+            "transactions": txns,
+            "owner_approved": True,
+        },
+    )
+    assert r.status_code == 422
+
+
+def test_submit_rejects_sample_statement(client, txns):
+    r = client.post(
+        "/v1/applications",
+        json={
+            "applicant": SUNITA,
+            "transactions": txns,
+            "owner_approved": True,
+            "statement_is_sample": True,
+        },
+    )
+    assert r.status_code == 422
+    assert "sample" in r.json()["detail"].lower()
+
+
+def test_submit_track_and_officer_flow(client, monkeypatch):
+    from datetime import date, timedelta
+
+    # Independently generated ordinary transactions; do not use the bundled demo statement.
+    start = date(2026, 1, 1)
+    real_txns = [
+        {
+            "date": (start + timedelta(days=30 * month + 5 * item)).isoformat(),
+            "description": f"Customer payment {month}-{item}",
+            "amount": 9000 + item * 100,
+            "direction": "CR",
+            "mode": "UPI",
+            "counterparty": f"Customer {item}",
+        }
+        for month in range(6)
+        for item in range(4)
+    ]
+
+    r = client.post("/v1/applications", json={
+        "applicant": SUNITA,
+        "transactions": real_txns,
+        "documents_have": ["aadhaar", "pan"],
+        "owner_approved": True,
+        "statement_is_sample": False,
+    })
     assert r.status_code == 201
     ref = r.json()["ref"]
 

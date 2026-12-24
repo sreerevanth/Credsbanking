@@ -80,7 +80,12 @@ def seed(path: Optional[Path] = None, force: bool = False) -> int:
             txns = read_statement(SUNITA_CSV)
         else:
             txns = read_statement(generate_statement(rhythm, months=rhythm.months, seed=100 + i))
-        pkg = build_package(applicant, txns, have)
+        pkg = build_package(
+            applicant,
+            txns,
+            have,
+            statement_is_sample=True,
+        )
         arrived = (datetime.now() - timedelta(days=days)).isoformat(timespec="seconds")
         ref = store.submit(**submission_kwargs(pkg), source="demo", path=path, ref=store.new_ref(rng), created_at=arrived)
         if status != "received":

@@ -211,15 +211,17 @@ def render_application(pkg, key: str, on_submit) -> None:
     render_checklist(pkg.checklist)
     with st.expander(u("draft_title")):
         st.markdown(pkg.draft_md)
-    sent_key = f"sent_{key}"
+    draft_id = hash((pkg.draft_md, pkg.file_json))  # a receipt belongs to one exact draft
+    sent_key = f"sent_{key}_{draft_id}"
     if st.session_state.get(sent_key):
         st.success(u("sent").format(ref=st.session_state[sent_key]))
         c1, c2 = st.columns(2)
         c1.download_button(u("dl_md"), pkg.draft_md, file_name="credsbanking_application.md", key=f"dlm_{key}", width="stretch")
         c2.download_button(u("dl_json"), pkg.file_json, file_name="credsbanking_loan_file.json", key=f"dlj_{key}", width="stretch")
         return
-    ok = st.checkbox(u("approve_box"), key=f"ok_{key}")
+    ok = st.checkbox(u("approve_box"), key=f"ok_{key}_{draft_id}")
     if st.button(u("approve_btn"), type="primary", disabled=not ok, key=f"send_{key}"):
         ref = on_submit()
-        st.session_state[sent_key] = ref
-        st.rerun()
+        if ref:
+            st.session_state[sent_key] = ref
+            st.rerun()

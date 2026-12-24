@@ -6,6 +6,8 @@
   "dir": "ltr"
  },
  "ui": {
+  "blocked_sample": "Submission blocked: this application uses synthetic sample bank transactions. Upload the applicant's real bank statement and prepare a new application before submitting.",
+  "blocked_changed": "Submission blocked: your details or statement changed after this application card was made. Generate a new application card.",
   "nav_home": "Home",
   "nav_chat": "Ask {assistant}",
   "nav_guided": "Guided check",

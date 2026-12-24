@@ -86,7 +86,7 @@ Credsbanking is a **borrower-side agent** with a **lender-side workspace**. One 
 | ✍️ **Ready-made application** sent only when the owner presses **Approve** | 📥 Machine-readable JSON loan file for core banking systems |
 | 📦 **Track the application** with a live timeline | |
 
-**The "aha" in the demo:** Sunita, a tailor, asks for ₹3 lakh. Asha finds she fits **MUDRA Kishore**, and that as a tailor she's also likely eligible for **PM Vishwakarma**, a collateral-free loan at **5%** most artisans have never heard of. It explains why **Stand-Up India** and **PMEGP** are *not* a fit, plans the cheapest mix, drafts the file, and sends it to the bank once she approves.
+**The "aha" in the demo:** Sunita, a tailor, asks for ₹3 lakh. Asha finds she fits **MUDRA Kishore**, and that as a tailor she's also likely eligible for **PM Vishwakarma**, a collateral-free loan at **5%** most artisans have never heard of. It explains why **Stand-Up India** and **PMEGP** are *not* a fit, plans the cheapest mix and drafts the file. Because her statement is synthetic, the app blocks sending it to the bank.
 
 ## 🎬 Product tour
 
@@ -100,7 +100,7 @@ Credsbanking is a **borrower-side agent** with a **lender-side workspace**. One 
 
 > All demo data is **synthetic**: a 14-month statement for Sunita, a PDF version of it, a quotation photo, and six fictional businesses in the bank queue.
 
-**Try it in 60 seconds:** open the app → **⚡ See the 60-second demo** → **Prepare my application** → tick the approval box → **Approve and send to bank** → open **🏦 Bank officer** to see it arrive → update its status → check **📦 Track application**.
+**Try it in 60 seconds:** open the app → **⚡ See the 60-second demo** → **Prepare my application** → tick the approval box → **Approve and send to bank** → confirm that the sample application is blocked. To try the bank side, open **🏦 Bank officer**, pick one of the seeded files, update its status, then look up its reference in **📦 Track application**.
 
 ## 🗣️ 15 assistants, one per language
 

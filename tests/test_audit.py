@@ -128,6 +128,14 @@ def test_demo_seed_writes_a_verifiable_history(tmp_path):
     assert demo_seed.seed(path) > 0
     assert _verify(path).ok
 
+    applications = store.list_all(path)
+    assert applications
+
+    app = store.get(applications[0]["ref"], path)
+    assert app is not None
+    assert app["file"]["statement_is_sample"] is True
+    assert "DEMO ONLY" in app["draft_md"]
+
 
 def test_export_can_be_checked_without_the_database(db):
     path, *_ = db

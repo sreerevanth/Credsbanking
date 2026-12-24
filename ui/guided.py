@@ -13,7 +13,7 @@ from credsbanking.explain import template_summary
 from credsbanking.models import Applicant
 from credsbanking.score import _inr
 from credsbanking.statement import read_statement
-from ui.common import case, lang, md_bold, render_application, render_profile, render_schemes, render_score
+from ui.common import case, lang, md_bold, render_application, render_profile, render_schemes, render_score, u
 from ui.common import t as texts
 
 SAMPLE = Path(__file__).resolve().parent.parent / "data" / "sample_statement_sunita.csv"
@@ -64,7 +64,8 @@ def render() -> None:
                                     age=34, has_default=False, udyam_registered=False, vishwakarma_trained=None,
                                     prior_scheme_loan=False, district="Bhilwara", state="Rajasthan")
             c.txns, c.statement_name = read_statement(SAMPLE), texts("agent")["sample_name"]
-            c.have_docs |= {"bank_statement"}
+            c.statement_is_sample = True
+            c.have_docs.discard("bank_statement")
             c.analysis = analyze(c.applicant, c.txns, c.lang)
             _go(2)
         a = c.applicant
@@ -105,10 +106,12 @@ def render() -> None:
             try:
                 if stmt is not None:
                     c.txns, c.statement_name = read_statement_file(stmt.name, stmt.getvalue()), stmt.name
+                    c.statement_is_sample = False
                     c.have_docs.add("bank_statement")
                 elif use_sample or c.txns is None:
                     c.txns, c.statement_name = read_statement(SAMPLE), texts("agent")["sample_name"]
-                    c.have_docs.add("bank_statement")
+                    c.statement_is_sample = True
+                    c.have_docs.discard("bank_statement")
             except Exception as e:
                 st.error(t["err"].format(e=e))
                 st.stop()
@@ -150,9 +153,17 @@ def render() -> None:
         opts = t["have_opts"]
         have = set(st.multiselect(t["have_h"], list(opts), format_func=opts.get, default=sorted(c.have_docs & set(opts))))
         c.have_docs = have | ({"quotation"} if c.quotation else set())
-        pkg = build_package(c.applicant, c.txns, c.have_docs)
+        pkg = build_package(
+            c.applicant,
+            c.txns,
+            c.have_docs,
+            statement_is_sample=c.statement_is_sample,
+        )
 
         def submit():
+            if c.statement_is_sample:
+                st.error(u("blocked_sample"))
+                return None
             ref = store.submit(**submission_kwargs(pkg))
             c.submitted_ref = ref
             return ref

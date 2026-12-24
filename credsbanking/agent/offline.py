@@ -63,7 +63,8 @@ class CaseState:
     applicant: Applicant = field(default_factory=lambda: Applicant(enterprise_size="micro"))
     txns: Optional[list] = None
     statement_name: str = ""
-    have_docs: set = field(default_factory=lambda: {"aadhaar", "pan"})
+    statement_is_sample: bool = False
+    have_docs: set = field(default_factory=set)
     quotation: Optional[object] = None
     lang: str = "en"
     pending: Optional[str] = None
@@ -215,14 +216,19 @@ class OfflineAgent:
             district="Bhilwara", state="Rajasthan")
         self.s.txns = read_statement(sample)
         self.s.statement_name = self.t["sample_name"]
-        self.s.have_docs.add("bank_statement")
+        self.s.statement_is_sample = True
+        self.s.have_docs.discard("bank_statement")
         self.s.asked = {"vishwakarma_trained"}
         return self._continue([self._reply(self.t["demo_intro"])])
 
-    def statement_loaded(self, txns: list, name: str) -> list[dict]:
+    def statement_loaded(self, txns: list, name: str, is_sample: bool = False) -> list[dict]:
         self.s.txns = txns
         self.s.statement_name = name
-        self.s.have_docs.add("bank_statement")
+        self.s.statement_is_sample = is_sample
+        if is_sample:
+            self.s.have_docs.discard("bank_statement")
+        else:
+            self.s.have_docs.add("bank_statement")
         self.s.analysis = None
         if self.s.stage != "collect":
             self.s.stage = "collect"
@@ -252,7 +258,10 @@ class OfflineAgent:
     def approve_and_submit(self) -> list[dict]:
         from .. import store
         from ..case import submission_kwargs
-        pkg = build_package(self.s.applicant, self.s.txns, self.s.have_docs)
+        if self.s.statement_is_sample:
+            return [self._reply(i18n.section(i18n.supported(self.s.lang), "ui")["blocked_sample"])]
+        pkg = build_package(self.s.applicant, self.s.txns, self.s.have_docs,
+                            statement_is_sample=self.s.statement_is_sample)
         ref = store.submit(**submission_kwargs(pkg))
         self.s.submitted_ref = ref
         self.s.stage = "submitted"
@@ -273,7 +282,7 @@ class OfflineAgent:
 
             from ..statement import read_statement
             sample = Path(__file__).resolve().parents[2] / "data" / "sample_statement_sunita.csv"
-            return self.statement_loaded(read_statement(sample), t["sample_name"])
+            return self.statement_loaded(read_statement(sample), t["sample_name"], is_sample=True)
         if re.search(r"safe|privacy|data|सुरक्षित|डेटा|surakshit", low) or intent(text, "privacy"):
             return [self._reply(t["privacy"])] + self._continue()
         if (re.search(r"which schemes|what schemes|schemes exist|kaun.?si yojana|कौन-सी योजना|कौन सी योजना", low)
@@ -373,7 +382,8 @@ class OfflineAgent:
         if not self.s.applicant.business_name:
             return [self._ask("business_name")]
         self.s.pending = None
-        self.s.package = build_package(self.s.applicant, self.s.txns, self.s.have_docs)
+        self.s.package = build_package(self.s.applicant, self.s.txns, self.s.have_docs,
+                                       statement_is_sample=self.s.statement_is_sample)
         self.s.stage = "application"
         return [self._reply(self.t["app_ready"], kind="application", quick=self.t["app_quick"])]
 
