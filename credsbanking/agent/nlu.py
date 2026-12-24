@@ -127,7 +127,6 @@ def scheme_words(scheme_id: str) -> list[str]:
     return i18n.nlu_words(f"schemes.{scheme_id}")
 
 
-
 # "sawa" is a quarter more than the number after it, "paune" a quarter less.
 QUARTER_WORDS = {"sawa": 0.25, "सवा": 0.25, "paune": -0.25, "पौने": -0.25}
 
