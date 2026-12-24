@@ -22,7 +22,7 @@ from typing import Optional
 from . import __version__, i18n
 from .models import Applicant
 from .rules_check import validate_rules
-from .schemes import load_rules, match_schemes, rules_path, suggest_plan
+from .schemes import load_rules, localized, match_schemes, rules_path, suggest_plan
 from .score import _inr
 
 STATUS_MARK = {"eligible": "✅", "needs_info": "❔", "not_fit": "✖"}
@@ -43,6 +43,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("schemes", help="List the schemes Credsbanking knows, with their sources")
+    s.add_argument("--lang", choices=i18n.languages(), default="en")
     s.add_argument("--json", action="store_true")
 
     c = sub.add_parser("check", help="Check scheme eligibility (and readiness, with a statement)")
@@ -108,14 +109,21 @@ def _applicant(args: argparse.Namespace) -> Applicant:
 def cmd_schemes(args: argparse.Namespace, out) -> int:
     rules = load_rules()
     if args.json:
-        json.dump(rules["schemes"], out, ensure_ascii=False, indent=2)
+        items = rules["schemes"]
+        if args.lang != "en":
+            items = [
+                {**s, **{k: localized(s, k, args.lang) for k in ("name", "summary", "benefit") if k in s}}
+                for s in items
+            ]
+        json.dump(items, out, ensure_ascii=False, indent=2)
         out.write("\n")
         return 0
     out.write(f"Rules checked on {rules.get('checked_on', '?')}\n\n")
     for s in rules["schemes"]:
         cap = f"up to {_inr(s['max_amount'])}" if s.get("max_amount") else ""
         rate = f"~{s['indicative_rate']}%" if s.get("indicative_rate") else ""
-        out.write(f"• {s['name']}  [{s['kind']}] {cap} {rate}\n  {s['summary']}\n")
+        out.write(f"• {localized(s, 'name', args.lang)}  [{s['kind']}] {cap} {rate}\n"
+                  f"  {localized(s, 'summary', args.lang)}\n")
         for src in s.get("sources", []):
             out.write(f"  ↳ {src['title']}: {src['url']}\n")
         out.write("\n")

@@ -20,6 +20,14 @@ def test_schemes_lists_sources():
     assert code == 0 and "PM Vishwakarma" in text and "https://" in text
 
 
+def test_schemes_hindi():
+    code, text = run("schemes", "--lang", "hi")
+    assert code == 0 and "पीएम विश्वकर्मा" in text and "https://" in text
+    jcode, jtext = run("schemes", "--lang", "hi", "--json")
+    data = json.loads(jtext)
+    assert jcode == 0 and any("विश्वकर्मा" in s["name"] for s in data)
+
+
 def test_check_text_and_plan():
     code, text = run("check", "--trade", "tailor", "--amount", "300000", "--existing", "--age", "34", "--no-default")
     assert code == 0
