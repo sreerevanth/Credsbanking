@@ -4,7 +4,7 @@ import pytest
 
 from credsbanking.models import Applicant
 from credsbanking.profile import build_profile
-from credsbanking.schemes import match_schemes, suggest_plan
+from credsbanking.schemes import load_rules, match_schemes, suggest_plan
 from credsbanking.score import emi, plan_emi, readiness_score
 from credsbanking.statement import read_statement
 
@@ -22,6 +22,10 @@ def sunita(**overrides) -> Applicant:
 
 def by_name(results):
     return {r.name: r for r in results}
+
+
+def mudra(results):
+    return [r for r in results if r.scheme == "PM MUDRA Yojana"]
 
 
 def test_reads_sample_statement():
@@ -72,6 +76,58 @@ def test_unknown_facts_give_needs_info_not_a_guess():
 def test_only_one_mudra_category_shown():
     names = [r.name for r in match_schemes(sunita())]
     assert sum(n.startswith("MUDRA") for n in names) == 1
+
+
+@pytest.mark.parametrize("amount, tier", [
+    (1, "MUDRA Shishu"),
+    (49_999, "MUDRA Shishu"),
+    (50_000, "MUDRA Shishu"),
+    (50_001, "MUDRA Kishore"),
+    (499_999, "MUDRA Kishore"),
+    (500_000, "MUDRA Kishore"),
+    (500_001, "MUDRA Tarun"),
+    (999_999, "MUDRA Tarun"),
+    (1_000_000, "MUDRA Tarun"),
+    (1_000_001, "MUDRA Tarun Plus"),
+    (1_999_999, "MUDRA Tarun Plus"),
+    (2_000_000, "MUDRA Tarun Plus"),
+])
+def test_mudra_tier_at_each_boundary(amount, tier):
+    # Tarun Plus also needs a repaid Tarun loan; the other tiers ignore that answer.
+    shown = mudra(match_schemes(sunita(loan_amount=amount, prior_tarun_repaid=True)))
+    assert [(r.name, r.status) for r in shown] == [(tier, "eligible")]
+
+
+@pytest.mark.parametrize("amount", [0, 2_000_001, 5_000_000])
+def test_no_mudra_tier_outside_the_range(amount):
+    # When no tier fits, match_schemes shows the first one in the rules file (Shishu) as "not_fit".
+    shown = mudra(match_schemes(sunita(loan_amount=amount, prior_tarun_repaid=True)))
+    assert [(r.name, r.status) for r in shown] == [("MUDRA Shishu", "not_fit")]
+
+
+@pytest.mark.parametrize("repaid, expected", [
+    (True, ("MUDRA Tarun Plus", "eligible")),
+    (None, ("MUDRA Tarun Plus", "needs_info")),  # not answered: ask, don't guess
+    (False, ("MUDRA Shishu", "not_fit")),        # no tier fits, so the same fallback as above
+])
+def test_tarun_plus_needs_a_repaid_tarun_loan(repaid, expected):
+    shown = mudra(match_schemes(sunita(loan_amount=1_500_000, prior_tarun_repaid=repaid)))
+    assert [(r.name, r.status) for r in shown] == [expected]
+
+
+@pytest.mark.parametrize("amount, criterion, status", [
+    (0, "fail", "not_fit"),
+    (1, "pass", "eligible"),
+    (99_999_999, "pass", "eligible"),
+    (100_000_000, "pass", "eligible"),
+    (100_000_001, "fail", "not_fit"),
+])
+def test_cgtmse_amount_boundaries(amount, criterion, status):
+    rule = next(r for r in load_rules()["schemes"] if r["id"] == "cgtmse")
+    amount_text = next(c["text"] for c in rule["criteria"] if c["id"] == "amount")
+    result = next(r for r in match_schemes(sunita(loan_amount=amount)) if r.scheme_id == "cgtmse")
+    assert {c.text: c.status for c in result.criteria}[amount_text] == criterion
+    assert result.status == status
 
 
 def test_stand_up_india_for_new_women_led_unit():
