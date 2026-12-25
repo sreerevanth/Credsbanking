@@ -26,6 +26,12 @@ Checked November 2026. Rules change, so each scheme lists a **Verify** note wher
 
 **Guarantee:** MUDRA loans are guaranteed through the **Credit Guarantee Fund for Micro Units (CGFMU)**, not CGTMSE. In November 2026 the Union Cabinet approved continuing CGFMU for five years, to 31 March 2031.
 
+**At the boundaries:** `tests/test_engine.py` checks ₹1 below, at and above every limit. Each limit belongs to the lower category (₹50,000 is Shishu, ₹50,001 is Kishore), which matches the "above ₹50,000 and up to ₹5 lakh" wording in the [PIB factsheet, Apr 2026](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/apr/doc202648842601.pdf). Three cases are less clear:
+
+- **Amounts with paise.** By the official wording, ₹50,000.50 is Kishore. The engine's ranges are whole rupees (`[1, 50000]`, `[50001, 500000]`), so it matches no category. The CLI and API reject such amounts, and the offline agent, quotation reader and guided form convert them to whole rupees. Claude mode stores the number it is given, so it relies on the model sending a whole number.
+- **No category fits.** The engine shows Shishu as "not a fit" for ₹0, for amounts above ₹20 lakh, and for ₹10–20 lakh when no Tarun loan has been repaid. In the last case the owner isn't told that a repaid Tarun loan is what's missing.
+- **Plans that use another loan first.** MUDRA is matched on the full amount before the plan is split. For ₹11 lakh with PM Vishwakarma covering ₹1 lakh, the remaining ₹10 lakh fits Tarun, but the plan leaves MUDRA out if no Tarun loan has been repaid. The same happens at ₹21 lakh, where the remaining ₹20 lakh fits Tarun Plus.
+
 **How to apply:** at a lender branch, or online through JanSamarth or Udyamimitra.
 
 **Sources:** [Department of Financial Services – PMMY](https://financialservices.gov.in/index.php/pradhan-mantri-mudra-yojana-pmmy) · [myScheme – PMMY](https://myscheme.gov.in/schemes/pmmy) · [PIB factsheet, Apr 2026](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/apr/doc202648842601.pdf) · [CGFMU continuation, Nov 2026](https://newsonair.gov.in/union-cabinet-approves-continuation-of-credit-guarantee-fund-for-micro-units-under-pm-mudra-yojana-till-march-2031/)
@@ -99,6 +105,7 @@ Checked November 2026. Rules change, so each scheme lists a **Verify** note wher
 **What it is:** a guarantee **to the lender**, not a loan. Set up by the Ministry of MSME and SIDBI, it lets lenders give collateral-free credit to micro and small enterprises without third-party guarantees.
 
 - Guarantee ceiling raised to **₹10 crore** per borrower (from ₹5 crore, effective April 2025)
+- The engine includes exactly ₹10 crore and excludes ₹10,00,00,001. [CGTMSE](https://www.cgtmse.in) Circular No. 250/2024-25 sets this ceiling for banks, for guarantees approved from 1 April 2025
 - Covers new and existing micro and small enterprises in manufacturing, services and trading
 - Coverage is typically 75–85% of the amount in default, **raised to 90% for women-led enterprises**
 - The lender applies. The owner can ask the branch to use it.
