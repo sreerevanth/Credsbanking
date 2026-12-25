@@ -145,6 +145,25 @@ def test_plan_uses_cheapest_first_and_repicks_mudra_category():
     assert plan2[1]["name"] == "MUDRA Shishu" and plan2[1]["amount"] == 30000
 
 
+@pytest.mark.parametrize("remainder, tier, tenure", [
+    (49_999, "MUDRA Shishu", 24),
+    (50_000, "MUDRA Shishu", 24),
+    (50_001, "MUDRA Kishore", 36),
+    (499_999, "MUDRA Kishore", 36),
+    (500_000, "MUDRA Kishore", 36),
+    (500_001, "MUDRA Tarun", 60),
+    (999_999, "MUDRA Tarun", 60),
+    (1_000_000, "MUDRA Tarun", 60),
+    (1_000_001, "MUDRA Tarun Plus", 60),
+])
+def test_plan_repicks_mudra_tier_at_each_boundary(remainder, tier, tenure):
+    # PM Vishwakarma is cheaper and covers the first ₹1 lakh, so MUDRA gets the remainder.
+    a = sunita(loan_amount=100_000 + remainder, vishwakarma_trained=True, prior_tarun_repaid=True)
+    first, second = suggest_plan(a, match_schemes(a))
+    assert (first["scheme_id"], first["amount"]) == ("pm_vishwakarma_t1", 100_000)
+    assert (second["name"], second["amount"], second["tenure_months"]) == (tier, remainder, tenure)
+
+
 def test_emi_matches_formula():
     assert emi(100000, 12, 12) == pytest.approx(8884.88, abs=0.01)
     assert emi(0, 10, 12) == 0
