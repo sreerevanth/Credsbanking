@@ -2,6 +2,8 @@
 
 The app is a single Streamlit project with no external services, so it deploys in a few minutes.
 
+For every environment variable and its default, see [docs/configuration.md](docs/configuration.md).
+
 ## Option 1 · Streamlit Community Cloud (recommended, free)
 
 1. Merge the latest code into the `main` branch on GitHub.
