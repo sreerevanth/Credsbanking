@@ -218,6 +218,7 @@ credsbanking api --reload          # interactive docs at http://localhost:8000/d
 |---|---|
 | `GET /health` | Version, scheme count, when the rules were last checked |
 | `GET /v1/schemes?lang=hi` | Every scheme with its official sources |
+| `GET /v1/trades` | Returns recognised trade keys, their sectors, and whether each trade is covered by PM Vishwakarma |
 | `POST /v1/eligibility` | Cited scheme results and a cheapest-first plan for an applicant |
 | `POST /v1/statements/parse` | Read a CSV/PDF statement (in memory, not stored) into transactions and a cash-flow profile |
 | `POST /v1/analyze` | Profile + scheme results + plan + explainable readiness score |
