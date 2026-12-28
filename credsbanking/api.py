@@ -172,17 +172,17 @@ def create_app() -> FastAPI:
         return {"checked_on": rules.get("checked_on"), "disclaimer": localized(rules, "disclaimer", lang),
                 "schemes": items}
       
-      @api.get("/v1/trades", tags=["trades"])
-def trades() -> list[dict]:
-    """Return the trades recognised by the assistant."""
-    return [
-        {
+    @api.get("/v1/trades", tags=["trades"])
+    def trades() -> list[dict]:
+          """Return the trades recognised by the assistant."""
+          return [
+            {
             "key": trade,
             "sector": TRADE_SECTOR[trade],
             "vishwakarma": trade in VISHWAKARMA_TRADES,
-        }
-        for trade in TRADES
-    ]
+            }
+          for trade in TRADES
+        ]
 
     @api.post("/v1/eligibility", tags=["schemes"])
     def eligibility(req: EligibilityRequest) -> dict:
