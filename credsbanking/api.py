@@ -158,6 +158,15 @@ def create_app() -> FastAPI:
         return {"status": "ok", "version": __version__, "rules_checked_on": rules.get("checked_on"),
                 "schemes": len(rules["schemes"])}
 
+    @api.get("/v1/statuses", tags=["meta"])
+    def statuses(lang: Literal["en", "hi"] = Query("en")) -> list[dict[str, str]]:
+        """Return application status keys with their English or Hindi labels."""
+        labels = store.STATUS_LABELS[lang]
+        return [
+            {"key": status, "label": labels[status]}
+            for status in store.STATUSES
+        ]
+
     @api.get("/v1/schemes", tags=["schemes"])
     def schemes(lang: Lang = Query("en")) -> dict:
         rules = load_rules()
