@@ -1,5 +1,7 @@
 """REST API: same engine, same guarantees (citations, owner approval, officer auth)."""
 
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -7,6 +9,7 @@ import pytest
 pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient  # noqa: E402
 
+from credsbanking import store  # noqa: E402
 from credsbanking.api import create_app  # noqa: E402
 from credsbanking.statement import read_statement  # noqa: E402
 
@@ -110,3 +113,97 @@ def test_submit_track_and_officer_flow(client, txns, monkeypatch):
     assert seen["status"] == "documents_requested"
     assert seen["officer_note"].startswith("Please share")
     assert client.patch(f"/v1/officer/applications/{ref}", headers=auth, json={"status": "paid"}).status_code == 422
+
+
+def test_submit_idempotency_replay_and_conflict(client, txns):
+    payload = {"applicant": SUNITA, "transactions": txns, "documents_have": ["aadhaar"], "owner_approved": True}
+    headers = {"Idempotency-Key": "req-replay-001"}
+
+    first = client.post("/v1/applications", json=payload, headers=headers)
+    assert first.status_code == 201
+
+    replay = client.post("/v1/applications", json=payload, headers=headers)
+    assert replay.status_code == 201
+    assert replay.json() == first.json()
+    assert store.count() == 1
+
+    # Different body under the same key -> 422 with a clear message.
+    other = {**payload, "applicant": {**SUNITA, "loan_amount": 250000}}
+    conflict = client.post("/v1/applications", json=other, headers=headers)
+    assert conflict.status_code == 422
+    assert "Idempotency-Key" in conflict.json()["detail"]
+    assert store.count() == 1
+
+
+def test_submit_idempotency_scoped_per_caller(client, txns):
+    payload = {"applicant": SUNITA, "transactions": txns, "owner_approved": True}
+    r1 = client.post("/v1/applications", json=payload,
+                     headers={"Idempotency-Key": "shared-key", "Authorization": "Bearer channel-a"})
+    r2 = client.post("/v1/applications", json=payload,
+                     headers={"Idempotency-Key": "shared-key", "Authorization": "Bearer channel-b"})
+    assert r1.status_code == 201 and r2.status_code == 201
+    assert r1.json()["ref"] != r2.json()["ref"]
+    assert store.count() == 2
+
+
+def test_submit_idempotency_expiry(client, txns):
+    payload = {"applicant": SUNITA, "transactions": txns, "owner_approved": True}
+    headers = {"Idempotency-Key": "expiring-key"}
+
+    first = client.post("/v1/applications", json=payload, headers=headers)
+    assert first.status_code == 201
+
+    past = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat(timespec="seconds")
+    with store.connect() as con:
+        con.execute("UPDATE idempotency SET expires_at=?", (past,))
+
+    after_expiry = client.post("/v1/applications", json=payload, headers=headers)
+    assert after_expiry.status_code == 201
+    assert after_expiry.json()["ref"] != first.json()["ref"]
+    assert store.count() == 2
+
+
+def test_submit_idempotency_validation_and_unapproved_replay(client, txns):
+    payload = {"applicant": SUNITA, "transactions": txns, "owner_approved": True}
+    assert client.post("/v1/applications", json=payload, headers={"Idempotency-Key": "x" * 256}).status_code == 422
+    assert client.post("/v1/applications", json=payload, headers={"Idempotency-Key": "   "}).status_code == 422
+
+    unapproved = {**payload, "owner_approved": False}
+    headers = {"Idempotency-Key": "unapproved-key"}
+    r1 = client.post("/v1/applications", json=unapproved, headers=headers)
+    r2 = client.post("/v1/applications", json=unapproved, headers=headers)
+    assert r1.status_code == 403 and r2.status_code == 403
+    assert r1.json() == r2.json()
+    assert store.count() == 0
+
+    changed = client.post("/v1/applications", json=payload, headers=headers)
+    assert changed.status_code == 422
+
+
+def test_submit_idempotency_concurrent(client, txns):
+    payload = {"applicant": SUNITA, "transactions": txns, "owner_approved": True}
+    headers = {"Idempotency-Key": "concurrent-key"}
+
+    def _send(_):
+        return client.post("/v1/applications", json=payload, headers=headers)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        responses = list(pool.map(_send, range(4)))
+
+    assert all(r.status_code == 201 for r in responses)
+    assert len({r.json()["ref"] for r in responses}) == 1
+    assert store.count() == 1
+
+
+def test_openapi_documents_idempotency_header(client):
+    schema = client.get("/openapi.json").json()
+    params = schema["paths"]["/v1/applications"]["post"]["parameters"]
+    hdr = next(p for p in params if p["in"] == "header" and p["name"] == "Idempotency-Key")
+    assert hdr["required"] is False
+    header_schema = hdr["schema"]
+    str_schema = next(
+        (s for s in header_schema.get("anyOf", []) if s.get("type") == "string"),
+        header_schema,
+    )
+    assert str_schema["maxLength"] == 255
+    assert header_schema.get("examples") or hdr.get("example") or hdr.get("examples")

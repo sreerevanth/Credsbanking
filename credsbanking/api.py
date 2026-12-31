@@ -20,14 +20,17 @@ Officer endpoints are off unless ``CREDSBANKING_OFFICER_TOKEN`` is set; callers 
 
 from __future__ import annotations
 
+import hashlib
 import hmac
+import json
 import os
 from dataclasses import asdict
 from datetime import date as Date
 from typing import Literal, Optional
 
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import __version__, audit, i18n, store
@@ -119,6 +122,21 @@ def _txns(items: list[TransactionIn]) -> list[Transaction]:
     return sorted((t.to_transaction() for t in items), key=lambda t: t.date)
 
 
+def _request_hash(req: BaseModel) -> str:
+    canonical = json.dumps(req.model_dump(mode="json"), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _caller_id(request: Request, authorization: Optional[str]) -> str:
+    """Scope idempotency keys per API caller without storing raw credentials."""
+    if authorization and authorization.strip():
+        identity = f"auth:{authorization.strip()}"
+    else:
+        host = request.client.host if request.client and request.client.host else "anonymous"
+        identity = f"ip:{host}"
+    return hashlib.sha256(identity.encode("utf-8")).hexdigest()[:32]
+
+
 def _public_application(app: dict) -> dict:
     """What an owner's channel may see when tracking a file."""
     keep = ("ref", "created_at", "updated_at", "business_name", "amount", "score", "band", "status", "officer_note")
@@ -199,14 +217,70 @@ def create_app() -> FastAPI:
                 "score": asdict(a.score)}
 
     @api.post("/v1/applications", status_code=201, tags=["applications"])
-    def submit_application(req: SubmitRequest) -> dict:
+    def submit_application(
+        req: SubmitRequest,
+        request: Request,
+        idempotency_key: Optional[str] = Header(
+            None,
+            alias="Idempotency-Key",
+            min_length=1,
+            max_length=255,
+            description=(
+                "Optional key (1–255 characters) to make retries safe. Repeating the same key "
+                "with the same body within 24 hours returns the original response without creating "
+                "a duplicate application. Reusing a key with a different body returns 422. "
+                "Keys are scoped per API caller."
+            ),
+            examples=["550e8400-e29b-41d4-a716-446655440000"],
+        ),
+        authorization: Optional[str] = Header(None, include_in_schema=False),
+    ):
         """Send an owner-approved file to the bank queue. Refused unless ``owner_approved`` is true."""
+        key: Optional[str] = None
+        caller: Optional[str] = None
+        req_hash: Optional[str] = None
+        if idempotency_key is not None:
+            key = idempotency_key.strip()
+            if not key:
+                raise HTTPException(422, "Idempotency-Key must not be blank.")
+            caller = _caller_id(request, authorization)
+            req_hash = _request_hash(req)
+            try:
+                cached = store.get_idempotency(caller, key, req_hash)
+            except store.IdempotencyConflict as exc:
+                raise HTTPException(422, str(exc)) from exc
+            if cached is not None:
+                return JSONResponse(status_code=cached[0], content=cached[1])
+
         if req.owner_approved is not True:
-            raise HTTPException(403, "The owner must approve the application before it is sent.")
+            detail = "The owner must approve the application before it is sent."
+            if key is not None and caller is not None and req_hash is not None:
+                try:
+                    code, body = store.save_idempotency(caller, key, req_hash, 403, {"detail": detail})
+                except store.IdempotencyConflict as exc:
+                    raise HTTPException(422, str(exc)) from exc
+                return JSONResponse(status_code=code, content=body)
+            raise HTTPException(403, detail)
+
         pkg = build_package(req.applicant.to_applicant(), _txns(req.transactions), set(req.documents_have))
-        ref = store.submit(**submission_kwargs(pkg), source="api")
-        return {"ref": ref, "status": "received", "score": pkg.analysis.score.total,
-                "checklist": pkg.checklist}
+        kwargs = {**submission_kwargs(pkg), "source": "api"}
+
+        def _response_body(ref: str) -> dict:
+            return {"ref": ref, "status": "received", "score": pkg.analysis.score.total,
+                    "checklist": pkg.checklist}
+
+        if key is not None and caller is not None and req_hash is not None:
+            try:
+                code, body = store.submit_idempotent(
+                    caller=caller, key=key, request_hash=req_hash,
+                    submit_kwargs=kwargs, response_builder=_response_body, status_code=201,
+                )
+            except store.IdempotencyConflict as exc:
+                raise HTTPException(422, str(exc)) from exc
+            return JSONResponse(status_code=code, content=body)
+
+        ref = store.submit(**kwargs)
+        return _response_body(ref)
 
     @api.get("/v1/applications/{ref}", tags=["applications"])
     def track_application(ref: str) -> dict:
