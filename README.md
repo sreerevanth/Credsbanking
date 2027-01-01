@@ -228,6 +228,7 @@ credsbanking api --reload          # interactive docs at http://localhost:8000/d
 | Endpoint | What it does |
 |---|---|
 | `GET /health` | Version, scheme count, when the rules were last checked |
+| `GET /v1/statuses` | Application status keys and localized English or Hindi labels (defaults to English) |
 | `GET /v1/schemes?lang=hi` | Every scheme with its official sources |
 | `POST /v1/eligibility` | Cited scheme results and a cheapest-first plan for an applicant |
 | `POST /v1/statements/parse` | Read a CSV/PDF statement (in memory, not stored) into transactions and a cash-flow profile |

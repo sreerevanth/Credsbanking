@@ -7,6 +7,7 @@ import pytest
 pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient  # noqa: E402
 
+from credsbanking import store  # noqa: E402
 from credsbanking.api import create_app  # noqa: E402
 from credsbanking.statement import read_statement  # noqa: E402
 
@@ -36,6 +37,36 @@ def test_health_and_schemes(client):
     schemes = client.get("/v1/schemes", params={"lang": "hi"}).json()["schemes"]
     assert all(s["sources"] and s["sources"][0]["url"].startswith("https://") for s in schemes)
     assert any("विश्वकर्मा" in s["name"] for s in schemes)
+
+
+def test_statuses_endpoint(client):
+    expected_keys = [
+        "received",
+        "under_review",
+        "documents_requested",
+        "sanctioned",
+        "not_sanctioned",
+    ]
+
+    # The default language should be English.
+    default_response = client.get("/v1/statuses")
+    assert default_response.status_code == 200
+
+    english_response = client.get("/v1/statuses", params={"lang": "en"})
+    assert english_response.status_code == 200
+    assert default_response.json() == english_response.json()
+
+    # Both languages should return localized labels in the expected order.
+    for lang in ("en", "hi"):
+        response = client.get("/v1/statuses", params={"lang": lang})
+        assert response.status_code == 200
+        assert response.json() == [
+            {"key": key, "label": store.STATUS_LABELS[lang][key]}
+            for key in expected_keys
+        ]
+
+    # Unsupported languages should be rejected.
+    assert client.get("/v1/statuses", params={"lang": "fr"}).status_code == 422
 
 
 def test_eligibility_cites_every_criterion(client):
