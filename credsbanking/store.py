@@ -16,10 +16,11 @@ import os
 import random
 import sqlite3
 import string
+from collections.abc import Callable
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Optional
 
 from . import audit, crypto, i18n
 
