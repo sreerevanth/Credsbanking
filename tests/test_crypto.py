@@ -25,7 +25,8 @@ def _file(path, name="Sunita Tailors"):
     return store.submit(business_name=name, owner_name="Sunita", trade="tailor", district="Bhilwara",
                         state="Rajasthan", amount=300000, score=72, band="good", plan=[],
                         file_json=json.dumps({"note": SECRET}), draft_md=f"# Draft\n{SECRET}",
-                        documents=[{"key": "pan", "label": "PAN", "status": "missing"}], path=path)
+                        documents=[{"key": "pan", "label": "PAN", "status": "missing"}],
+                        officer_metrics={"existing_emis": [{"description": SECRET}]}, path=path)
 
 
 def _raw_row(path, ref):
