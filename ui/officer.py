@@ -129,6 +129,43 @@ def render() -> None:
                        f"<div class='bar'><div style='width:{max(0, x['points']) / x['max_points'] * 100:.0f}%'></div></div>"
                        f"<div class='fm'>{x['measured']}</div></div>" for x in sc.get("factors", []))
         st.markdown(f"<div class='cs-card'><b>{t['why']}</b>{html}</div>", unsafe_allow_html=True)
+        metrics = app.get("officer_metrics", {})
+        if metrics:
+            st.markdown(f"#### {t['ratios']}")
+            left, right = st.columns(2)
+            dscr = metrics.get("dscr")
+            dscr_value = f"{dscr:.2f}×" if dscr is not None else t["ratio_unavailable"]
+            left.markdown(f"**{t['dscr']}** · {dscr_value}")
+            left.caption(
+                t["dscr_negative"].format(amount=_inr(abs(metrics["average_monthly_surplus"])))
+                if dscr is not None and dscr < 0
+                else t["dscr_line"].format(ratio=f"{dscr:.2f}")
+                if dscr is not None else t["ratio_unavailable"]
+            )
+            left.caption(t["dscr_threshold"].format(threshold=f"{metrics['dscr_min']:g}"))
+            if metrics.get("dscr_meets_threshold") is not None:
+                left.caption(t["threshold_met"] if metrics["dscr_meets_threshold"] else t["threshold_not_met"])
+
+            foir = metrics.get("foir")
+            foir_value = f"{foir * 100:.1f}%" if foir is not None else t["ratio_unavailable"]
+            right.markdown(f"**{t['foir']}** · {foir_value}")
+            right.caption(t["foir_line"].format(pct=f"{foir * 100:.1f}") if foir is not None
+                          else t["ratio_unavailable"])
+            right.caption(t["foir_threshold"].format(threshold=f"{metrics['foir_max'] * 100:g}"))
+            if metrics.get("foir_meets_threshold") is not None:
+                right.caption(t["threshold_met"] if metrics["foir_meets_threshold"] else t["threshold_not_met"])
+
+            period = (f"{metrics['start']} – {metrics['end']} ({metrics['months']} {t['months']})"
+                      if metrics["months"] else t["period_unavailable"])
+            st.caption(t["ratio_period"].format(period=period))
+            st.caption(t["existing_emi_monthly"].format(amount=_inr(metrics["average_monthly_existing_emi"])))
+            with st.expander(t["existing_emis"]):
+                if metrics["existing_emis"]:
+                    st.dataframe(pd.DataFrame(metrics["existing_emis"]), hide_index=True, width="stretch")
+                else:
+                    st.info(t["no_existing_emis"])
+        else:
+            st.info(t["metrics_unavailable"])
     with tabs[1]:
         k = st.columns(4)
         for col, (v, l) in zip(k, [(_inr(cf.get("avg_monthly_inflow", 0)), t["avg_in"]), (_inr(cf.get("avg_monthly_surplus", 0)), t["surplus"]),
