@@ -1,7 +1,5 @@
 from pathlib import Path
 
-import pytest
-
 from credsbanking.models import Applicant
 from credsbanking.profile import build_profile
 from credsbanking.schemes import match_schemes, suggest_plan
@@ -90,7 +88,7 @@ def test_plan_uses_cheapest_first_and_repicks_mudra_category():
 
 
 def test_emi_matches_formula():
-    assert emi(100000, 12, 12) == pytest.approx(8884.88, abs=0.01)
+    assert emi(100000, 12, 12) == 888488
     assert emi(0, 10, 12) == 0
 
 

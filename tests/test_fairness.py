@@ -28,7 +28,7 @@ def test_score_function_cannot_see_protected_attributes():
 def score_for(applicant: Applicant, profile) -> int:
     # Mirrors app.py: only cash-flow, registration and default status reach the score.
     return readiness_score(profile, udyam_registered=applicant.udyam_registered,
-                           has_default=applicant.has_default, monthly_emi=12000).total
+                           has_default=applicant.has_default, monthly_emi=1200000).total
 
 
 def test_score_identical_across_all_protected_combinations():

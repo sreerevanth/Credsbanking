@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict
 from datetime import date
+from decimal import Decimal
 
 from .models import Applicant, CashFlowProfile, ReadinessScore, SchemeResult
 from .score import _inr
@@ -70,7 +71,7 @@ def draft_application(applicant: Applicant, profile: CashFlowProfile, score: Rea
         lines.append(f"| {p['name']} | {_inr(p['amount'])} | ~{p['rate']:g}% a year | {p['tenure_months']} months |")
     lines += [
         "",
-        f"Estimated total EMI: **{_inr(score.emi)} a month** (indicative; the lender sets the final rate).",
+        f"Estimated total EMI: **{_inr(Decimal(score.emi) / Decimal(100))} a month** (indicative; the lender sets the final rate).",
         "",
         "## 3. Why these schemes (with sources)",
     ]
@@ -124,13 +125,15 @@ def draft_application(applicant: Applicant, profile: CashFlowProfile, score: Rea
 def loan_file_json(applicant: Applicant, profile: CashFlowProfile, score: ReadinessScore,
                    plan: list[dict], results: list[SchemeResult]) -> str:
     """Machine-readable loan file a lender's system could ingest."""
+    score_data = asdict(score)
+    score_data["emi"] = score_data["emi"] / 100
     payload = {
         "generated_by": "Credsbanking prototype",
         "generated_on": date.today().isoformat(),
         "applicant": {k: v for k, v in asdict(applicant).items()
                       if k not in {"gender", "social_category"}},  # shared only where a scheme needs it
         "cash_flow": asdict(profile),
-        "readiness_score": asdict(score),
+        "readiness_score": score_data,
         "plan": plan,
         "scheme_results": [asdict(r) for r in results],
         "owner_approved": True,

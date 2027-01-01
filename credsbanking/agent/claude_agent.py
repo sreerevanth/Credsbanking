@@ -141,7 +141,7 @@ class ClaudeAgent:
                              "criteria": [{"text": c.text, "status": c.status, "source": c.source_url} for c in r.criteria],
                              "note": r.status_note} for r in a.results],
                 "plan": a.plan,
-                "score": {"total": a.score.total, "band": a.score.band, "emi": a.score.emi,
+                "score": {"total": a.score.total, "band": a.score.band, "emi": a.score.emi / 100,
                           "factors": [asdict(f) for f in a.score.factors], "calibrated": False},
             }
             return json.dumps(payload, ensure_ascii=False, default=str), cards

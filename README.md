@@ -206,6 +206,17 @@ credsbanking rules validate
 
 **Deploy a free public link:** see [DEPLOY.md](DEPLOY.md) (Streamlit Community Cloud in about 5 minutes; Docker and Hugging Face Spaces also covered).
 
+### Money and EMI precision
+
+Credsbanking uses integer paise for internal loan and EMI calculations to avoid floating-point rounding errors.
+
+- EMI calculations use Python's `Decimal` arithmetic.
+- The final EMI is rounded once to the nearest whole paise using `ROUND_HALF_UP`.
+- Loan plans and internal EMI values are maintained in paise.
+- API responses and user-facing displays convert amounts back to rupees for compatibility and readability.
+
+This keeps financial calculations consistent and avoids floating-point drift.
+
 ## 🔌 REST API and CLI
 
 The same engine runs without the UI, so a **WhatsApp bot, an SHG federation's app or a bank's own system** can use it.

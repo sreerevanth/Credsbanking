@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import re
+from decimal import Decimal
 
 import pandas as pd
 import streamlit as st
@@ -184,7 +185,7 @@ def render_score(score) -> None:
     left, right = st.columns([1, 2])
     with left:
         st.markdown(f"<div class='cs-card'><div class='score-big'>{score.total}</div><div class='small'>{u('out_of')}</div>"
-                    f"<h4 style='margin-top:10px'>{score.band}</h4><div class='small'>{u('emi_line').format(emi=_inr(score.emi))}</div></div>"
+                    f"<h4 style='margin-top:10px'>{score.band}</h4><div class='small'>{u('emi_line').format(emi=_inr(Decimal(score.emi) / Decimal(100)))}</div></div>"
                     f"<div class='cs-card small'>{u('fair')}</div>", unsafe_allow_html=True)
     with right:
         html = ""

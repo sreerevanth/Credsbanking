@@ -195,8 +195,10 @@ def create_app() -> FastAPI:
     def analyze_case(req: AnalyzeRequest) -> dict:
         """Full analysis: cash-flow profile, cited scheme results, cheapest-first plan, readiness score."""
         a = analyze(req.applicant.to_applicant(), _txns(req.transactions), req.lang)
-        return {"profile": asdict(a.profile), "results": [asdict(r) for r in a.results], "plan": a.plan,
-                "score": asdict(a.score)}
+        score_data = asdict(a.score)
+        score_data["emi"] = score_data["emi"] / 100
+
+        return {"profile": asdict(a.profile),"results": [asdict(r) for r in a.results],"plan": a.plan,"score": score_data,}
 
     @api.post("/v1/applications", status_code=201, tags=["applications"])
     def submit_application(req: SubmitRequest) -> dict:
