@@ -282,6 +282,19 @@
   "queue": "Incoming owner-approved files",
   "filter": "Filter by status",
   "all": "All",
+  "search": "Search",
+  "search_hint": "Reference, business name or district",
+  "sort": "Sort by",
+  "sorts": {
+   "newest": "Newest first",
+   "oldest": "Oldest first",
+   "score_high": "Score: high to low",
+   "score_low": "Score: low to high",
+   "amount_high": "Amount: high to low",
+   "amount_low": "Amount: low to high"
+  },
+  "csv": "Download queue as CSV",
+  "no_match": "No files match.",
   "cols": {
    "ref": "Reference",
    "business_name": "Business",
