@@ -172,6 +172,7 @@ def create_app() -> FastAPI:
         return {"checked_on": rules.get("checked_on"), "disclaimer": localized(rules, "disclaimer", lang),
                 "schemes": items}
 
+
 @api.get("/v1/trades", tags=["trades"])
 def trades() -> list[dict]:
     """Return the trades recognised by the assistant."""
