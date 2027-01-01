@@ -102,7 +102,7 @@ jobs:
       - name: Collect the site files
         run: |
           mkdir -p _site
-          cp -r site/index.html site/favicon.svg site/share.jpg site/assets site/fonts site/img _site/
+          cp -r site/index.html site/404.html site/favicon.svg site/share.jpg site/assets site/fonts site/img _site/
           touch _site/.nojekyll
 
       - uses: actions/configure-pages@v5
