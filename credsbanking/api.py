@@ -31,8 +31,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import __version__, audit, i18n, store
+from .agent.nlu import TRADE_SECTOR, TRADES, VISHWAKARMA_TRADES
 from .case import analyze, build_package, submission_kwargs
-from .agent.nlu import TRADE_SECTOR,TRADES,VISHWAKARMA_TRADES
 from .documents import read_statement_file
 from .models import Applicant, Transaction
 from .profile import build_profile
@@ -172,18 +172,17 @@ def create_app() -> FastAPI:
         return {"checked_on": rules.get("checked_on"), "disclaimer": localized(rules, "disclaimer", lang),
                 "schemes": items}
 
-
-@api.get("/v1/trades", tags=["trades"])
-def trades() -> list[dict]:
-    """Return the trades recognised by the assistant."""
-    return [
-        {
-            "key": trade,
-            "sector": TRADE_SECTOR[trade],
-            "vishwakarma": trade in VISHWAKARMA_TRADES,
-        }
-        for trade in TRADES
-    ]
+    @api.get("/v1/trades", tags=["trades"])
+    def trades() -> list[dict]:
+        """Return the trades recognised by the assistant."""
+        return [
+            {
+                "key": trade,
+                "sector": TRADE_SECTOR[trade],
+                "vishwakarma": trade in VISHWAKARMA_TRADES,
+            }
+            for trade in TRADES
+        ]
 
     @api.post("/v1/eligibility", tags=["schemes"])
     def eligibility(req: EligibilityRequest) -> dict:
