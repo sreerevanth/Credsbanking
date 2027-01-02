@@ -53,3 +53,22 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - name: Tests
         run: pytest -q
+
+  openapi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -e ".[api]"
+      - name: Export OpenAPI schema
+        run: python scripts/export_openapi.py docs/openapi.json
+      - name: Verify docs/openapi.json is up to date
+        run: git diff --exit-code docs/openapi.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openapi-spec
+          path: docs/openapi.json

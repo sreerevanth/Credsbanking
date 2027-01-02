@@ -45,7 +45,7 @@ version = { attr = "credsbanking.__version__" }
 include = ["credsbanking*"]
 
 [tool.setuptools.package-data]
-credsbanking = ["locales/*.json"]
+credsbanking = ["locales/*.json", "api_examples.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

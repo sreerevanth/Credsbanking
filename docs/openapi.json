@@ -1,0 +1,3277 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Credsbanking API",
+    "description": "Cited scheme eligibility, cash-flow profiles and explainable readiness scores for India's small businesses. Not financial advice; always confirm on the official scheme page.",
+    "version": "0.2.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                },
+                "example": {
+                  "status": "ok",
+                  "version": "0.2.0",
+                  "rules_checked_on": "2026-11-20",
+                  "schemes": 9,
+                  "state_packs": [
+                    "gujarat"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/statuses": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "summary": "Statuses",
+        "description": "Return application status keys with their English or Hindi labels.",
+        "operationId": "statuses_v1_statuses_get",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "en",
+                "hi"
+              ],
+              "type": "string",
+              "default": "en",
+              "title": "Lang"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "title": "Response Statuses V1 Statuses Get"
+                },
+                "example": [
+                  {
+                    "key": "received",
+                    "label": "Received"
+                  },
+                  {
+                    "key": "under_review",
+                    "label": "Under review"
+                  },
+                  {
+                    "key": "documents_requested",
+                    "label": "Documents requested"
+                  },
+                  {
+                    "key": "sanctioned",
+                    "label": "Sanctioned"
+                  },
+                  {
+                    "key": "not_sanctioned",
+                    "label": "Not sanctioned"
+                  }
+                ]
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/schemes": {
+      "get": {
+        "tags": [
+          "schemes"
+        ],
+        "summary": "Schemes",
+        "description": "The national schemes, and those of a state if there is a pack for it.",
+        "operationId": "schemes_v1_schemes_get",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "en",
+                "hi",
+                "bn",
+                "mr",
+                "gu",
+                "pa",
+                "ta",
+                "te",
+                "kn",
+                "ml",
+                "or",
+                "as",
+                "ur",
+                "ne",
+                "sd"
+              ],
+              "type": "string",
+              "default": "en",
+              "title": "Lang"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Add this state's own schemes, e.g. Gujarat",
+              "default": "",
+              "title": "State"
+            },
+            "description": "Add this state's own schemes, e.g. Gujarat"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Schemes V1 Schemes Get"
+                },
+                "example": {
+                  "checked_on": "2026-11-20",
+                  "disclaimer": "Prototype rules encoded from official sources for demonstration. Always confirm on the linked official page before applying.",
+                  "schemes": [
+                    {
+                      "id": "pm_vishwakarma_t1",
+                      "scheme": "PM Vishwakarma",
+                      "name": "PM Vishwakarma – first loan",
+                      "kind": "loan",
+                      "summary": "Collateral-free Enterprise Development Loan for artisans in 18 traditional trades, at a concessional 5% a year.",
+                      "benefit": "Up to ₹1,00,000 at 5% for 18 months. A second loan of up to ₹2,00,000 for 30 months can follow after this one is repaid well.",
+                      "max_amount": 100000,
+                      "indicative_rate": 5.0,
+                      "tenure_months": 18,
+                      "sources": [
+                        {
+                          "title": "myScheme – PM Vishwakarma",
+                          "url": "https://myscheme.gov.in/schemes/pmv"
+                        },
+                        {
+                          "title": "PIB factsheet, Sep 2025",
+                          "url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/sep/doc2025916638501.pdf"
+                        }
+                      ],
+                      "pack": "national",
+                      "checked_on": "2026-11-20"
+                    },
+                    {
+                      "id": "pmmy_shishu",
+                      "scheme": "PM MUDRA Yojana",
+                      "name": "MUDRA Shishu",
+                      "kind": "loan",
+                      "summary": "Collateral-free loan for non-farm micro enterprises, guaranteed through CGFMU.",
+                      "benefit": "Up to ₹50,000, term loan or working capital, at the lender's rate.",
+                      "max_amount": 50000,
+                      "indicative_rate": 10.0,
+                      "tenure_months": 24,
+                      "sources": [
+                        {
+                          "title": "Department of Financial Services – PMMY",
+                          "url": "https://financialservices.gov.in/index.php/pradhan-mantri-mudra-yojana-pmmy"
+                        },
+                        {
+                          "title": "myScheme – PMMY",
+                          "url": "https://myscheme.gov.in/schemes/pmmy"
+                        }
+                      ],
+                      "pack": "national",
+                      "checked_on": "2026-11-20"
+                    },
+                    {
+                      "id": "pmmy_kishore",
+                      "scheme": "PM MUDRA Yojana",
+                      "name": "MUDRA Kishore",
+                      "kind": "loan",
+                      "summary": "Collateral-free loan for non-farm micro enterprises, guaranteed through CGFMU.",
+                      "benefit": "Above ₹50,000 and up to ₹5 lakh, term loan or working capital, at the lender's rate.",
+                      "max_amount": 500000,
+                      "indicative_rate": 10.0,
+                      "tenure_months": 36,
+                      "sources": [
+                        {
+                          "title": "Department of Financial Services – PMMY",
+                          "url": "https://financialservices.gov.in/index.php/pradhan-mantri-mudra-yojana-pmmy"
+                        },
+                        {
+                          "title": "myScheme – PMMY",
+                          "url": "https://myscheme.gov.in/schemes/pmmy"
+                        }
+                      ],
+                      "pack": "national",
+                      "checked_on": "2026-11-20"
+                    },
+                    {
+                      "id": "pmmy_tarun",
+                      "scheme": "PM MUDRA Yojana",
+                      "name": "MUDRA Tarun",
+                      "kind": "loan",
+                      "summary": "Collateral-free loan for growing non-farm micro enterprises, guaranteed through CGFMU.",
+                      "benefit": "Above ₹5 lakh and up to ₹10 lakh, at the lender's rate.",
+                      "max_amount": 1000000,
+                      "indicative_rate": 10.0,
+                      "tenure_months": 60,
+                      "sources": [
+                        {
+                          "title": "Department of Financial Services – PMMY",
+                          "url": "https://financialservices.gov.in/index.php/pradhan-mantri-mudra-yojana-pmmy"
+                        },
+                        {
+                          "title": "myScheme – PMMY",
+                          "url": "https://myscheme.gov.in/schemes/pmmy"
+                        }
+                      ],
+                      "pack": "national",
+                      "checked_on": "2026-11-20"
+                    },
+                    {
+                      "id": "pmmy_tarun_plus",
+                      "scheme": "PM MUDRA Yojana",
+                      "name": "MUDRA Tarun Plus",
+                      "kind": "loan",
+                      "summary": "For MUDRA borrowers who have repaid a Tarun loan and need more.",
+                      "benefit": "Above ₹10 lakh and up to ₹20 lakh, at the lender's rate.",
+                      "max_amount": 2000000,
+                      "indicative_rate": 10.0,
+                      "tenure_months": 60,
+                      "sources": [
+                        {
+                          "title": "PIB – MUDRA categories including Tarun Plus",
+                          "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2069170"
+                        },
+                        {
+                          "title": "PIB factsheet, Apr 2026",
+                          "url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/apr/doc202648842601.pdf"
+                        }
+                      ],
+                      "pack": "national",
+                      "checked_on": "2026-11-20"
+                    },
+                    {
+                      "id": "pmegp",
+                      "scheme": "PMEGP",
+                      "name": "PMEGP – new unit subsidy",
+                      "kind": "loan",
+                      "summary": "Bank loan with a 15–35% margin-money subsidy for setting up a new non-farm micro enterprise.",
+                      "benefit": "Subsidy of 15–35% of project cost depending on category and area; project cost up to ₹50 lakh (manufacturing) or ₹20 lakh (business/service).",
+                      "max_amount": 5000000,
+                      "indicative_rate": 11.0,
+                      "tenure_months": 60,
+                      "sources": [
+                        {
+                          "title": "myScheme – PMEGP",
+                          "url": "https://myscheme.gov.in/schemes/pmegp"
+                        },
+                        {
+                          "title": "SBI – PMEGP",
+                          "url": "https://sbi.co.in/web/agri-rural/pmegp"
+                        }
+                      ],
+                      "pack": "national",
+                      "checked_on": "2026-11-20"
+                    },
+                    {
+                      "id": "stand_up_india",
+                      "scheme": "Stand-Up India",
+                      "name": "Stand-Up India",
+                      "kind": "loan",
+                      "summary": "Bank loans for SC/ST and women entrepreneurs setting up a first (greenfield) enterprise. Eligibility is set by the scheme itself; Credsbanking never uses these details in your score.",
+                      "benefit": "Composite loan of ₹10 lakh to ₹1 crore (term loan plus working capital).",
+                      "max_amount": 10000000,
+                      "indicative_rate": 10.5,
+                      "tenure_months": 84,
+                      "sources": [
+                        {
+                          "title": "myScheme – Stand-Up India",
+                          "url": "https://myscheme.gov.in/schemes/sui"
+                        },
+                        {
+                          "title": "SBI – Stand-Up India",
+                          "url": "https://sbi.co.in/web/get-business-product-information/stand-up-india"
+                        }
+                      ],
+                      "pack": "national",
+                      "checked_on": "2026-11-20"
+                    },
+                    {
+                      "id": "cgfmu",
+                      "scheme": "CGFMU",
+                      "name": "CGFMU guarantee (with MUDRA)",
+                      "kind": "guarantee",
+                      "summary": "Government credit guarantee that backs MUDRA loans, so the lender doesn't need collateral. The lender applies for it.",
+                      "benefit": "Collateral-free MUDRA loan; no action needed from you beyond applying for MUDRA.",
+                      "sources": [
+                        {
+                          "title": "CGFMU continuation to March 2031",
+                          "url": "https://newsonair.gov.in/union-cabinet-approves-continuation-of-credit-guarantee-fund-for-micro-units-under-pm-mudra-yojana-till-march-2031/"
+                        }
+                      ],
+                      "pack": "national",
+                      "checked_on": "2026-11-20"
+                    },
+                    {
+                      "id": "cgtmse",
+                      "scheme": "CGTMSE",
+                      "name": "CGTMSE guarantee (non-MUDRA loans)",
+                      "kind": "guarantee",
+                      "summary": "Credit guarantee to your lender for collateral-free loans to micro and small enterprises, up to ₹10 crore. Coverage is higher (90%) for women-led enterprises. The lender applies.",
+                      "benefit": "Ask your branch to sanction a non-MUDRA business loan under CGTMSE cover so no collateral is needed.",
+                      "sources": [
+                        {
+                          "title": "CGTMSE",
+                          "url": "https://www.cgtmse.in"
+                        },
+                        {
+                          "title": "DC-MSME – Credit Guarantee Scheme",
+                          "url": "https://dcmsme.gov.in/CLCS_TUS_Scheme/Credit_Guarantee_Scheme/Scheme_Guidelines.aspx"
+                        }
+                      ],
+                      "pack": "national",
+                      "checked_on": "2026-11-20"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/eligibility": {
+      "post": {
+        "tags": [
+          "schemes"
+        ],
+        "summary": "Eligibility",
+        "description": "Check every scheme for an applicant. No statement needed.",
+        "operationId": "eligibility_v1_eligibility_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EligibilityRequest"
+              },
+              "examples": {
+                "sunita": {
+                  "summary": "Sunita Tailoring Works (synthetic)",
+                  "value": {
+                    "applicant": {
+                      "business_name": "Sunita Tailoring Works",
+                      "owner_name": "Sunita",
+                      "trade": "tailor",
+                      "sector": "manufacturing",
+                      "enterprise_size": "micro",
+                      "is_new_unit": false,
+                      "loan_amount": 300000,
+                      "loan_purpose": "",
+                      "age": 34,
+                      "has_default": false,
+                      "udyam_registered": false,
+                      "prior_scheme_loan": false,
+                      "gender": "female",
+                      "social_category": "obc",
+                      "area": "urban",
+                      "district": "Bhilwara",
+                      "state": "Rajasthan"
+                    },
+                    "lang": "en"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Eligibility V1 Eligibility Post"
+                },
+                "example": {
+                  "results": [
+                    {
+                      "scheme_id": "pmmy_kishore",
+                      "scheme": "PM MUDRA Yojana",
+                      "name": "MUDRA Kishore",
+                      "kind": "loan",
+                      "status": "eligible",
+                      "summary": "Collateral-free loan for non-farm micro enterprises, guaranteed through CGFMU.",
+                      "benefit": "Above ₹50,000 and up to ₹5 lakh, term loan or working capital, at the lender's rate.",
+                      "apply_via": "Any bank, NBFC or MFI branch, or online on JanSamarth / Udyamimitra",
+                      "criteria": [
+                        {
+                          "text": "Income-generating non-farm micro enterprise in manufacturing, trading or services (activities allied to agriculture allowed)",
+                          "status": "pass",
+                          "source_title": "Department of Financial Services – PMMY",
+                          "source_url": "https://financialservices.gov.in/index.php/pradhan-mantri-mudra-yojana-pmmy",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Loan amount above ₹50,000 and up to ₹5 lakh",
+                          "status": "pass",
+                          "source_title": "Department of Financial Services – PMMY",
+                          "source_url": "https://financialservices.gov.in/index.php/pradhan-mantri-mudra-yojana-pmmy",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Not in default with any bank or financial institution",
+                          "status": "pass",
+                          "source_title": "myScheme – PMMY",
+                          "source_url": "https://myscheme.gov.in/schemes/pmmy",
+                          "fix": ""
+                        }
+                      ],
+                      "covers_amount": 300000,
+                      "indicative_rate": 10.0,
+                      "tenure_months": 36,
+                      "status_note": "",
+                      "expired": false,
+                      "pack": "national",
+                      "pack_name": "",
+                      "rules_checked_on": "2026-11-20"
+                    },
+                    {
+                      "scheme_id": "cgfmu",
+                      "scheme": "CGFMU",
+                      "name": "CGFMU guarantee (with MUDRA)",
+                      "kind": "guarantee",
+                      "status": "eligible",
+                      "summary": "Government credit guarantee that backs MUDRA loans, so the lender doesn't need collateral. The lender applies for it.",
+                      "benefit": "Collateral-free MUDRA loan; no action needed from you beyond applying for MUDRA.",
+                      "apply_via": "Automatic through the MUDRA lender",
+                      "criteria": [
+                        {
+                          "text": "Applies to MUDRA loans (up to ₹20 lakh)",
+                          "status": "pass",
+                          "source_title": "CGFMU continuation to March 2031",
+                          "source_url": "https://newsonair.gov.in/union-cabinet-approves-continuation-of-credit-guarantee-fund-for-micro-units-under-pm-mudra-yojana-till-march-2031/",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Non-farm micro enterprise",
+                          "status": "pass",
+                          "source_title": "CGFMU continuation to March 2031",
+                          "source_url": "https://newsonair.gov.in/union-cabinet-approves-continuation-of-credit-guarantee-fund-for-micro-units-under-pm-mudra-yojana-till-march-2031/",
+                          "fix": ""
+                        }
+                      ],
+                      "status_note": "",
+                      "expired": false,
+                      "pack": "national",
+                      "pack_name": "",
+                      "rules_checked_on": "2026-11-20"
+                    },
+                    {
+                      "scheme_id": "cgtmse",
+                      "scheme": "CGTMSE",
+                      "name": "CGTMSE guarantee (non-MUDRA loans)",
+                      "kind": "guarantee",
+                      "status": "eligible",
+                      "summary": "Credit guarantee to your lender for collateral-free loans to micro and small enterprises, up to ₹10 crore. Coverage is higher (90%) for women-led enterprises. The lender applies.",
+                      "benefit": "Ask your branch to sanction a non-MUDRA business loan under CGTMSE cover so no collateral is needed.",
+                      "apply_via": "Through your lender (member lending institution)",
+                      "criteria": [
+                        {
+                          "text": "Micro or small enterprise",
+                          "status": "pass",
+                          "source_title": "DC-MSME – Credit Guarantee Scheme",
+                          "source_url": "https://dcmsme.gov.in/CLCS_TUS_Scheme/Credit_Guarantee_Scheme/Scheme_Guidelines.aspx",
+                          "fix": ""
+                        },
+                        {
+                          "text": "In manufacturing, services or trading",
+                          "status": "pass",
+                          "source_title": "DC-MSME – Credit Guarantee Scheme",
+                          "source_url": "https://dcmsme.gov.in/CLCS_TUS_Scheme/Credit_Guarantee_Scheme/Scheme_Guidelines.aspx",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Credit up to ₹10 crore",
+                          "status": "pass",
+                          "source_title": "CGTMSE",
+                          "source_url": "https://www.cgtmse.in",
+                          "fix": ""
+                        }
+                      ],
+                      "status_note": "",
+                      "expired": false,
+                      "pack": "national",
+                      "pack_name": "",
+                      "rules_checked_on": "2026-11-20"
+                    },
+                    {
+                      "scheme_id": "pm_vishwakarma_t1",
+                      "scheme": "PM Vishwakarma",
+                      "name": "PM Vishwakarma – first loan",
+                      "kind": "loan",
+                      "status": "needs_info",
+                      "summary": "Collateral-free Enterprise Development Loan for artisans in 18 traditional trades, at a concessional 5% a year.",
+                      "benefit": "Up to ₹1,00,000 at 5% for 18 months. A second loan of up to ₹2,00,000 for 30 months can follow after this one is repaid well.",
+                      "apply_via": "PM Vishwakarma portal (pmvishwakarma.gov.in) through a Common Service Centre",
+                      "criteria": [
+                        {
+                          "text": "Works in one of the 18 listed traditional trades (for example Tailor/Darzi, Barber, Carpenter, Mason)",
+                          "status": "pass",
+                          "source_title": "myScheme – PM Vishwakarma",
+                          "source_url": "https://myscheme.gov.in/schemes/pmv",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Applicant is at least 18 years old",
+                          "status": "pass",
+                          "source_title": "myScheme – PM Vishwakarma",
+                          "source_url": "https://myscheme.gov.in/schemes/pmv",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Has completed the scheme's basic skill training (needed for the first loan)",
+                          "status": "unknown",
+                          "source_title": "PIB factsheet, Sep 2025",
+                          "source_url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/sep/doc2025916638501.pdf",
+                          "fix": "Register on the PM Vishwakarma portal and complete the 5–7 day basic training, which comes with a daily stipend."
+                        },
+                        {
+                          "text": "Has not taken a loan under a similar self-employment credit scheme (such as PMEGP, PM SVANidhi or MUDRA) in recent years, unless the scheme's exceptions apply",
+                          "status": "pass",
+                          "source_title": "myScheme – PM Vishwakarma",
+                          "source_url": "https://myscheme.gov.in/schemes/pmv",
+                          "fix": "Check the exact rule and its exceptions on the PM Vishwakarma portal."
+                        }
+                      ],
+                      "covers_amount": 100000,
+                      "indicative_rate": 5.0,
+                      "tenure_months": 18,
+                      "status_note": "",
+                      "expired": false,
+                      "pack": "national",
+                      "pack_name": "",
+                      "rules_checked_on": "2026-11-20"
+                    },
+                    {
+                      "scheme_id": "stand_up_india",
+                      "scheme": "Stand-Up India",
+                      "name": "Stand-Up India",
+                      "kind": "loan",
+                      "status": "not_fit",
+                      "summary": "Bank loans for SC/ST and women entrepreneurs setting up a first (greenfield) enterprise. Eligibility is set by the scheme itself; Credsbanking never uses these details in your score.",
+                      "benefit": "Composite loan of ₹10 lakh to ₹1 crore (term loan plus working capital).",
+                      "apply_via": "Any scheduled commercial bank branch, or standupmitra.in",
+                      "criteria": [
+                        {
+                          "text": "Borrower is SC/ST and/or a woman (scheme rule)",
+                          "status": "pass",
+                          "source_title": "myScheme – Stand-Up India",
+                          "source_url": "https://myscheme.gov.in/schemes/sui",
+                          "fix": ""
+                        },
+                        {
+                          "text": "For a greenfield (first-time) enterprise",
+                          "status": "fail",
+                          "source_title": "SBI – Stand-Up India",
+                          "source_url": "https://sbi.co.in/web/get-business-product-information/stand-up-india",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Loan amount from ₹10 lakh to ₹1 crore",
+                          "status": "fail",
+                          "source_title": "SBI – Stand-Up India",
+                          "source_url": "https://sbi.co.in/web/get-business-product-information/stand-up-india",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Borrower is at least 18 years old",
+                          "status": "pass",
+                          "source_title": "myScheme – Stand-Up India",
+                          "source_url": "https://myscheme.gov.in/schemes/sui",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Not in default with any bank or financial institution",
+                          "status": "pass",
+                          "source_title": "myScheme – Stand-Up India",
+                          "source_url": "https://myscheme.gov.in/schemes/sui",
+                          "fix": ""
+                        }
+                      ],
+                      "covers_amount": 300000,
+                      "indicative_rate": 10.5,
+                      "tenure_months": 84,
+                      "status_note": "",
+                      "expired": false,
+                      "pack": "national",
+                      "pack_name": "",
+                      "rules_checked_on": "2026-11-20"
+                    },
+                    {
+                      "scheme_id": "pmegp",
+                      "scheme": "PMEGP",
+                      "name": "PMEGP – new unit subsidy",
+                      "kind": "loan",
+                      "status": "not_fit",
+                      "summary": "Bank loan with a 15–35% margin-money subsidy for setting up a new non-farm micro enterprise.",
+                      "benefit": "Subsidy of 15–35% of project cost depending on category and area; project cost up to ₹50 lakh (manufacturing) or ₹20 lakh (business/service).",
+                      "apply_via": "PMEGP e-portal (KVIC)",
+                      "criteria": [
+                        {
+                          "text": "For setting up a new unit (existing businesses can't get the margin-money subsidy)",
+                          "status": "fail",
+                          "source_title": "SBI – PMEGP",
+                          "source_url": "https://sbi.co.in/web/agri-rural/pmegp",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Applicant is at least 18 years old",
+                          "status": "pass",
+                          "source_title": "myScheme – PMEGP",
+                          "source_url": "https://myscheme.gov.in/schemes/pmegp",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Project cost up to ₹50 lakh for a manufacturing unit",
+                          "status": "pass",
+                          "source_title": "myScheme – PMEGP",
+                          "source_url": "https://myscheme.gov.in/schemes/pmegp",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Officially approved only until 31 March 2026. These rules have no confirmation that it continues.",
+                          "status": "unknown",
+                          "source_title": "myScheme – PMEGP",
+                          "source_url": "https://myscheme.gov.in/schemes/pmegp",
+                          "fix": "Check the official portal, or ask your bank whether the scheme is still open, before applying."
+                        }
+                      ],
+                      "covers_amount": 300000,
+                      "indicative_rate": 11.0,
+                      "tenure_months": 60,
+                      "status_note": "Verify: PMEGP was approved to 31 March 2026 and its continuation is being decided. Check the official portal before applying.",
+                      "expired": true,
+                      "pack": "national",
+                      "pack_name": "",
+                      "rules_checked_on": "2026-11-20"
+                    }
+                  ],
+                  "plan": [
+                    {
+                      "scheme_id": "pm_vishwakarma_t1",
+                      "name": "PM Vishwakarma – first loan",
+                      "amount": 100000,
+                      "rate": 5.0,
+                      "tenure_months": 18,
+                      "status": "needs_info"
+                    },
+                    {
+                      "scheme_id": "pmmy_kishore",
+                      "name": "MUDRA Kishore",
+                      "amount": 200000,
+                      "rate": 10.0,
+                      "tenure_months": 36,
+                      "status": "eligible"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/statements/parse": {
+      "post": {
+        "tags": [
+          "statements"
+        ],
+        "summary": "Parse Statement",
+        "description": "Read a CSV or PDF bank statement. The file is processed in memory and not stored.",
+        "operationId": "parse_statement_v1_statements_parse_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_parse_statement_v1_statements_parse_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Parse Statement V1 Statements Parse Post"
+                },
+                "example": {
+                  "transactions": [
+                    {
+                      "date": "2026-10-05",
+                      "description": "UPI/Boutique Order",
+                      "amount": 18500.0,
+                      "direction": "CR",
+                      "mode": "UPI",
+                      "counterparty": "Boutique Order",
+                      "balance": 42500.0
+                    },
+                    {
+                      "date": "2026-10-12",
+                      "description": "NEFT/Fabric Supplier",
+                      "amount": 7200.0,
+                      "direction": "DR",
+                      "mode": "NEFT",
+                      "counterparty": "Fabric Supplier",
+                      "balance": 35300.0
+                    },
+                    {
+                      "date": "2026-11-06",
+                      "description": "UPI/School Uniforms",
+                      "amount": 24000.0,
+                      "direction": "CR",
+                      "mode": "UPI",
+                      "counterparty": "School Uniforms",
+                      "balance": 59300.0
+                    },
+                    {
+                      "date": "2026-11-18",
+                      "description": "UPI/Shop Rent",
+                      "amount": 4500.0,
+                      "direction": "DR",
+                      "mode": "UPI",
+                      "counterparty": "Shop Rent",
+                      "balance": 54800.0
+                    },
+                    {
+                      "date": "2026-12-08",
+                      "description": "UPI/Festive Stitching",
+                      "amount": 29500.0,
+                      "direction": "CR",
+                      "mode": "UPI",
+                      "counterparty": "Festive Stitching",
+                      "balance": 84300.0
+                    },
+                    {
+                      "date": "2026-12-20",
+                      "description": "NEFT/Thread & Trim",
+                      "amount": 6800.0,
+                      "direction": "DR",
+                      "mode": "NEFT",
+                      "counterparty": "Thread & Trim",
+                      "balance": 77500.0
+                    }
+                  ],
+                  "profile": {
+                    "months": 3,
+                    "start": "2026-10",
+                    "end": "2026-12",
+                    "avg_monthly_inflow": 24000.0,
+                    "avg_monthly_outflow": 6166.67,
+                    "avg_monthly_surplus": 17833.33,
+                    "inflow_cv": 0.187,
+                    "avg_payers_per_month": 1,
+                    "digital_share": 1.0,
+                    "bounced_count": 0,
+                    "peak_months": [
+                      "December",
+                      "November"
+                    ],
+                    "low_months": [
+                      "October",
+                      "November"
+                    ],
+                    "monthly": [
+                      {
+                        "month": "2026-10",
+                        "inflow": 18500.0,
+                        "outflow": 7200.0
+                      },
+                      {
+                        "month": "2026-11",
+                        "inflow": 24000.0,
+                        "outflow": 4500.0
+                      },
+                      {
+                        "month": "2026-12",
+                        "inflow": 29500.0,
+                        "outflow": 6800.0
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/analyze": {
+      "post": {
+        "tags": [
+          "analysis"
+        ],
+        "summary": "Analyze Case",
+        "description": "Full analysis: cash-flow profile, cited scheme results, cheapest-first plan, readiness score.",
+        "operationId": "analyze_case_v1_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyzeRequest"
+              },
+              "examples": {
+                "sunita": {
+                  "summary": "Sunita Tailoring Works (synthetic)",
+                  "value": {
+                    "applicant": {
+                      "business_name": "Sunita Tailoring Works",
+                      "owner_name": "Sunita",
+                      "trade": "tailor",
+                      "sector": "manufacturing",
+                      "enterprise_size": "micro",
+                      "is_new_unit": false,
+                      "loan_amount": 300000,
+                      "loan_purpose": "",
+                      "age": 34,
+                      "has_default": false,
+                      "udyam_registered": false,
+                      "prior_scheme_loan": false,
+                      "gender": "female",
+                      "social_category": "obc",
+                      "area": "urban",
+                      "district": "Bhilwara",
+                      "state": "Rajasthan"
+                    },
+                    "transactions": [
+                      {
+                        "date": "2026-10-05",
+                        "description": "UPI/Boutique Order",
+                        "amount": 18500.0,
+                        "direction": "CR",
+                        "mode": "UPI",
+                        "counterparty": "Meera Boutique",
+                        "balance": 42500.0
+                      },
+                      {
+                        "date": "2026-10-12",
+                        "description": "NEFT/Fabric Supplier",
+                        "amount": 7200.0,
+                        "direction": "DR",
+                        "mode": "NEFT",
+                        "counterparty": "Jaipur Textiles",
+                        "balance": 35300.0
+                      },
+                      {
+                        "date": "2026-11-06",
+                        "description": "UPI/School Uniforms",
+                        "amount": 24000.0,
+                        "direction": "CR",
+                        "mode": "UPI",
+                        "counterparty": "Vidya Mandir",
+                        "balance": 59300.0
+                      },
+                      {
+                        "date": "2026-11-18",
+                        "description": "UPI/Shop Rent",
+                        "amount": 4500.0,
+                        "direction": "DR",
+                        "mode": "UPI",
+                        "counterparty": "Ramesh Kumar",
+                        "balance": 54800.0
+                      },
+                      {
+                        "date": "2026-12-08",
+                        "description": "UPI/Festive Stitching",
+                        "amount": 29500.0,
+                        "direction": "CR",
+                        "mode": "UPI",
+                        "counterparty": "Walk-in Sales",
+                        "balance": 84300.0
+                      },
+                      {
+                        "date": "2026-12-20",
+                        "description": "NEFT/Thread & Trim",
+                        "amount": 6800.0,
+                        "direction": "DR",
+                        "mode": "NEFT",
+                        "counterparty": "Bhilwara Traders",
+                        "balance": 77500.0
+                      }
+                    ],
+                    "lang": "en"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Analyze Case V1 Analyze Post"
+                },
+                "example": {
+                  "profile": {
+                    "months": 3,
+                    "start": "2026-10",
+                    "end": "2026-12",
+                    "avg_monthly_inflow": 24000.0,
+                    "avg_monthly_outflow": 6166.67,
+                    "avg_monthly_surplus": 17833.33,
+                    "inflow_cv": 0.187,
+                    "avg_payers_per_month": 1,
+                    "digital_share": 1.0,
+                    "bounced_count": 0,
+                    "peak_months": [
+                      "December",
+                      "November"
+                    ],
+                    "low_months": [
+                      "October",
+                      "November"
+                    ],
+                    "monthly": [
+                      {
+                        "month": "2026-10",
+                        "inflow": 18500.0,
+                        "outflow": 7200.0
+                      },
+                      {
+                        "month": "2026-11",
+                        "inflow": 24000.0,
+                        "outflow": 4500.0
+                      },
+                      {
+                        "month": "2026-12",
+                        "inflow": 29500.0,
+                        "outflow": 6800.0
+                      }
+                    ]
+                  },
+                  "results": [
+                    {
+                      "scheme_id": "pmmy_kishore",
+                      "scheme": "PM MUDRA Yojana",
+                      "name": "MUDRA Kishore",
+                      "kind": "loan",
+                      "status": "eligible",
+                      "summary": "Collateral-free loan for non-farm micro enterprises, guaranteed through CGFMU.",
+                      "benefit": "Above ₹50,000 and up to ₹5 lakh, term loan or working capital, at the lender's rate.",
+                      "apply_via": "Any bank, NBFC or MFI branch, or online on JanSamarth / Udyamimitra",
+                      "criteria": [
+                        {
+                          "text": "Income-generating non-farm micro enterprise in manufacturing, trading or services (activities allied to agriculture allowed)",
+                          "status": "pass",
+                          "source_title": "Department of Financial Services – PMMY",
+                          "source_url": "https://financialservices.gov.in/index.php/pradhan-mantri-mudra-yojana-pmmy",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Loan amount above ₹50,000 and up to ₹5 lakh",
+                          "status": "pass",
+                          "source_title": "Department of Financial Services – PMMY",
+                          "source_url": "https://financialservices.gov.in/index.php/pradhan-mantri-mudra-yojana-pmmy",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Not in default with any bank or financial institution",
+                          "status": "pass",
+                          "source_title": "myScheme – PMMY",
+                          "source_url": "https://myscheme.gov.in/schemes/pmmy",
+                          "fix": ""
+                        }
+                      ],
+                      "covers_amount": 300000,
+                      "indicative_rate": 10.0,
+                      "tenure_months": 36,
+                      "status_note": "",
+                      "expired": false,
+                      "pack": "national",
+                      "pack_name": "",
+                      "rules_checked_on": "2026-11-20"
+                    },
+                    {
+                      "scheme_id": "cgfmu",
+                      "scheme": "CGFMU",
+                      "name": "CGFMU guarantee (with MUDRA)",
+                      "kind": "guarantee",
+                      "status": "eligible",
+                      "summary": "Government credit guarantee that backs MUDRA loans, so the lender doesn't need collateral. The lender applies for it.",
+                      "benefit": "Collateral-free MUDRA loan; no action needed from you beyond applying for MUDRA.",
+                      "apply_via": "Automatic through the MUDRA lender",
+                      "criteria": [
+                        {
+                          "text": "Applies to MUDRA loans (up to ₹20 lakh)",
+                          "status": "pass",
+                          "source_title": "CGFMU continuation to March 2031",
+                          "source_url": "https://newsonair.gov.in/union-cabinet-approves-continuation-of-credit-guarantee-fund-for-micro-units-under-pm-mudra-yojana-till-march-2031/",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Non-farm micro enterprise",
+                          "status": "pass",
+                          "source_title": "CGFMU continuation to March 2031",
+                          "source_url": "https://newsonair.gov.in/union-cabinet-approves-continuation-of-credit-guarantee-fund-for-micro-units-under-pm-mudra-yojana-till-march-2031/",
+                          "fix": ""
+                        }
+                      ],
+                      "status_note": "",
+                      "expired": false,
+                      "pack": "national",
+                      "pack_name": "",
+                      "rules_checked_on": "2026-11-20"
+                    },
+                    {
+                      "scheme_id": "cgtmse",
+                      "scheme": "CGTMSE",
+                      "name": "CGTMSE guarantee (non-MUDRA loans)",
+                      "kind": "guarantee",
+                      "status": "eligible",
+                      "summary": "Credit guarantee to your lender for collateral-free loans to micro and small enterprises, up to ₹10 crore. Coverage is higher (90%) for women-led enterprises. The lender applies.",
+                      "benefit": "Ask your branch to sanction a non-MUDRA business loan under CGTMSE cover so no collateral is needed.",
+                      "apply_via": "Through your lender (member lending institution)",
+                      "criteria": [
+                        {
+                          "text": "Micro or small enterprise",
+                          "status": "pass",
+                          "source_title": "DC-MSME – Credit Guarantee Scheme",
+                          "source_url": "https://dcmsme.gov.in/CLCS_TUS_Scheme/Credit_Guarantee_Scheme/Scheme_Guidelines.aspx",
+                          "fix": ""
+                        },
+                        {
+                          "text": "In manufacturing, services or trading",
+                          "status": "pass",
+                          "source_title": "DC-MSME – Credit Guarantee Scheme",
+                          "source_url": "https://dcmsme.gov.in/CLCS_TUS_Scheme/Credit_Guarantee_Scheme/Scheme_Guidelines.aspx",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Credit up to ₹10 crore",
+                          "status": "pass",
+                          "source_title": "CGTMSE",
+                          "source_url": "https://www.cgtmse.in",
+                          "fix": ""
+                        }
+                      ],
+                      "status_note": "",
+                      "expired": false,
+                      "pack": "national",
+                      "pack_name": "",
+                      "rules_checked_on": "2026-11-20"
+                    },
+                    {
+                      "scheme_id": "pm_vishwakarma_t1",
+                      "scheme": "PM Vishwakarma",
+                      "name": "PM Vishwakarma – first loan",
+                      "kind": "loan",
+                      "status": "needs_info",
+                      "summary": "Collateral-free Enterprise Development Loan for artisans in 18 traditional trades, at a concessional 5% a year.",
+                      "benefit": "Up to ₹1,00,000 at 5% for 18 months. A second loan of up to ₹2,00,000 for 30 months can follow after this one is repaid well.",
+                      "apply_via": "PM Vishwakarma portal (pmvishwakarma.gov.in) through a Common Service Centre",
+                      "criteria": [
+                        {
+                          "text": "Works in one of the 18 listed traditional trades (for example Tailor/Darzi, Barber, Carpenter, Mason)",
+                          "status": "pass",
+                          "source_title": "myScheme – PM Vishwakarma",
+                          "source_url": "https://myscheme.gov.in/schemes/pmv",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Applicant is at least 18 years old",
+                          "status": "pass",
+                          "source_title": "myScheme – PM Vishwakarma",
+                          "source_url": "https://myscheme.gov.in/schemes/pmv",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Has completed the scheme's basic skill training (needed for the first loan)",
+                          "status": "unknown",
+                          "source_title": "PIB factsheet, Sep 2025",
+                          "source_url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/sep/doc2025916638501.pdf",
+                          "fix": "Register on the PM Vishwakarma portal and complete the 5–7 day basic training, which comes with a daily stipend."
+                        },
+                        {
+                          "text": "Has not taken a loan under a similar self-employment credit scheme (such as PMEGP, PM SVANidhi or MUDRA) in recent years, unless the scheme's exceptions apply",
+                          "status": "pass",
+                          "source_title": "myScheme – PM Vishwakarma",
+                          "source_url": "https://myscheme.gov.in/schemes/pmv",
+                          "fix": "Check the exact rule and its exceptions on the PM Vishwakarma portal."
+                        }
+                      ],
+                      "covers_amount": 100000,
+                      "indicative_rate": 5.0,
+                      "tenure_months": 18,
+                      "status_note": "",
+                      "expired": false,
+                      "pack": "national",
+                      "pack_name": "",
+                      "rules_checked_on": "2026-11-20"
+                    },
+                    {
+                      "scheme_id": "stand_up_india",
+                      "scheme": "Stand-Up India",
+                      "name": "Stand-Up India",
+                      "kind": "loan",
+                      "status": "not_fit",
+                      "summary": "Bank loans for SC/ST and women entrepreneurs setting up a first (greenfield) enterprise. Eligibility is set by the scheme itself; Credsbanking never uses these details in your score.",
+                      "benefit": "Composite loan of ₹10 lakh to ₹1 crore (term loan plus working capital).",
+                      "apply_via": "Any scheduled commercial bank branch, or standupmitra.in",
+                      "criteria": [
+                        {
+                          "text": "Borrower is SC/ST and/or a woman (scheme rule)",
+                          "status": "pass",
+                          "source_title": "myScheme – Stand-Up India",
+                          "source_url": "https://myscheme.gov.in/schemes/sui",
+                          "fix": ""
+                        },
+                        {
+                          "text": "For a greenfield (first-time) enterprise",
+                          "status": "fail",
+                          "source_title": "SBI – Stand-Up India",
+                          "source_url": "https://sbi.co.in/web/get-business-product-information/stand-up-india",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Loan amount from ₹10 lakh to ₹1 crore",
+                          "status": "fail",
+                          "source_title": "SBI – Stand-Up India",
+                          "source_url": "https://sbi.co.in/web/get-business-product-information/stand-up-india",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Borrower is at least 18 years old",
+                          "status": "pass",
+                          "source_title": "myScheme – Stand-Up India",
+                          "source_url": "https://myscheme.gov.in/schemes/sui",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Not in default with any bank or financial institution",
+                          "status": "pass",
+                          "source_title": "myScheme – Stand-Up India",
+                          "source_url": "https://myscheme.gov.in/schemes/sui",
+                          "fix": ""
+                        }
+                      ],
+                      "covers_amount": 300000,
+                      "indicative_rate": 10.5,
+                      "tenure_months": 84,
+                      "status_note": "",
+                      "expired": false,
+                      "pack": "national",
+                      "pack_name": "",
+                      "rules_checked_on": "2026-11-20"
+                    },
+                    {
+                      "scheme_id": "pmegp",
+                      "scheme": "PMEGP",
+                      "name": "PMEGP – new unit subsidy",
+                      "kind": "loan",
+                      "status": "not_fit",
+                      "summary": "Bank loan with a 15–35% margin-money subsidy for setting up a new non-farm micro enterprise.",
+                      "benefit": "Subsidy of 15–35% of project cost depending on category and area; project cost up to ₹50 lakh (manufacturing) or ₹20 lakh (business/service).",
+                      "apply_via": "PMEGP e-portal (KVIC)",
+                      "criteria": [
+                        {
+                          "text": "For setting up a new unit (existing businesses can't get the margin-money subsidy)",
+                          "status": "fail",
+                          "source_title": "SBI – PMEGP",
+                          "source_url": "https://sbi.co.in/web/agri-rural/pmegp",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Applicant is at least 18 years old",
+                          "status": "pass",
+                          "source_title": "myScheme – PMEGP",
+                          "source_url": "https://myscheme.gov.in/schemes/pmegp",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Project cost up to ₹50 lakh for a manufacturing unit",
+                          "status": "pass",
+                          "source_title": "myScheme – PMEGP",
+                          "source_url": "https://myscheme.gov.in/schemes/pmegp",
+                          "fix": ""
+                        },
+                        {
+                          "text": "Officially approved only until 31 March 2026. These rules have no confirmation that it continues.",
+                          "status": "unknown",
+                          "source_title": "myScheme – PMEGP",
+                          "source_url": "https://myscheme.gov.in/schemes/pmegp",
+                          "fix": "Check the official portal, or ask your bank whether the scheme is still open, before applying."
+                        }
+                      ],
+                      "covers_amount": 300000,
+                      "indicative_rate": 11.0,
+                      "tenure_months": 60,
+                      "status_note": "Verify: PMEGP was approved to 31 March 2026 and its continuation is being decided. Check the official portal before applying.",
+                      "expired": true,
+                      "pack": "national",
+                      "pack_name": "",
+                      "rules_checked_on": "2026-11-20"
+                    }
+                  ],
+                  "plan": [
+                    {
+                      "scheme_id": "pm_vishwakarma_t1",
+                      "name": "PM Vishwakarma – first loan",
+                      "amount": 100000,
+                      "rate": 5.0,
+                      "tenure_months": 18,
+                      "status": "needs_info"
+                    },
+                    {
+                      "scheme_id": "pmmy_kishore",
+                      "name": "MUDRA Kishore",
+                      "amount": 200000,
+                      "rate": 10.0,
+                      "tenure_months": 36,
+                      "status": "eligible"
+                    }
+                  ],
+                  "score": {
+                    "total": 53,
+                    "band": "Needs work first",
+                    "factors": [
+                      {
+                        "name": "Income stability",
+                        "points": 25,
+                        "max_points": 25,
+                        "measured": "Monthly income varies by about 19% around its average (busiest: December, November; slowest: October, November).",
+                        "improve": ""
+                      },
+                      {
+                        "name": "Track record",
+                        "points": 3,
+                        "max_points": 15,
+                        "measured": "3 months of statement history.",
+                        "improve": "Share a longer statement (12 months or more) if you have one."
+                      },
+                      {
+                        "name": "Repayment capacity",
+                        "points": 8,
+                        "max_points": 25,
+                        "measured": "The estimated EMI of ₹12,231 is 69% of your average monthly surplus of ₹17,833.",
+                        "improve": "A longer tenure, a smaller first loan, or a cheaper scheme (such as a 5% PM Vishwakarma loan) lowers the EMI."
+                      },
+                      {
+                        "name": "Customer base",
+                        "points": 2,
+                        "max_points": 10,
+                        "measured": "About 1 different customers pay you each month.",
+                        "improve": "Income from many customers is seen as lower risk than income from a few."
+                      },
+                      {
+                        "name": "Digital footprint",
+                        "points": 10,
+                        "max_points": 10,
+                        "measured": "100% of your income arrives by UPI or bank transfer.",
+                        "improve": ""
+                      },
+                      {
+                        "name": "Formal registration",
+                        "points": 0,
+                        "max_points": 10,
+                        "measured": "Not yet registered on Udyam.",
+                        "improve": "Register on Udyam (free, online). If you don't have a PAN or GST, a designated agency can register you on the Udyam Assist Platform."
+                      },
+                      {
+                        "name": "Clean record",
+                        "points": 5,
+                        "max_points": 5,
+                        "measured": "No default declared. 0 bounced or returned payments in the statement.",
+                        "improve": ""
+                      }
+                    ],
+                    "emi": 12231.49,
+                    "emi_to_surplus": "0.686",
+                    "calibrated": false
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/applications": {
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Submit Application",
+        "description": "Send an owner-approved file to the bank queue. Refused unless ``owner_approved`` is true.",
+        "operationId": "submit_application_v1_applications_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitRequest"
+              },
+              "examples": {
+                "sunita": {
+                  "summary": "Sunita Tailoring Works (synthetic)",
+                  "value": {
+                    "applicant": {
+                      "business_name": "Sunita Tailoring Works",
+                      "owner_name": "Sunita",
+                      "trade": "tailor",
+                      "sector": "manufacturing",
+                      "enterprise_size": "micro",
+                      "is_new_unit": false,
+                      "loan_amount": 300000,
+                      "loan_purpose": "",
+                      "age": 34,
+                      "has_default": false,
+                      "udyam_registered": false,
+                      "prior_scheme_loan": false,
+                      "gender": "female",
+                      "social_category": "obc",
+                      "area": "urban",
+                      "district": "Bhilwara",
+                      "state": "Rajasthan"
+                    },
+                    "transactions": [
+                      {
+                        "date": "2026-10-05",
+                        "description": "UPI/Boutique Order",
+                        "amount": 18500.0,
+                        "direction": "CR",
+                        "mode": "UPI",
+                        "counterparty": "Meera Boutique",
+                        "balance": 42500.0
+                      },
+                      {
+                        "date": "2026-10-12",
+                        "description": "NEFT/Fabric Supplier",
+                        "amount": 7200.0,
+                        "direction": "DR",
+                        "mode": "NEFT",
+                        "counterparty": "Jaipur Textiles",
+                        "balance": 35300.0
+                      },
+                      {
+                        "date": "2026-11-06",
+                        "description": "UPI/School Uniforms",
+                        "amount": 24000.0,
+                        "direction": "CR",
+                        "mode": "UPI",
+                        "counterparty": "Vidya Mandir",
+                        "balance": 59300.0
+                      },
+                      {
+                        "date": "2026-11-18",
+                        "description": "UPI/Shop Rent",
+                        "amount": 4500.0,
+                        "direction": "DR",
+                        "mode": "UPI",
+                        "counterparty": "Ramesh Kumar",
+                        "balance": 54800.0
+                      },
+                      {
+                        "date": "2026-12-08",
+                        "description": "UPI/Festive Stitching",
+                        "amount": 29500.0,
+                        "direction": "CR",
+                        "mode": "UPI",
+                        "counterparty": "Walk-in Sales",
+                        "balance": 84300.0
+                      },
+                      {
+                        "date": "2026-12-20",
+                        "description": "NEFT/Thread & Trim",
+                        "amount": 6800.0,
+                        "direction": "DR",
+                        "mode": "NEFT",
+                        "counterparty": "Bhilwara Traders",
+                        "balance": 77500.0
+                      }
+                    ],
+                    "documents_have": [
+                      "aadhaar",
+                      "pan",
+                      "bank_statement"
+                    ],
+                    "owner_approved": true,
+                    "statement_is_sample": false
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Submit Application V1 Applications Post"
+                },
+                "example": {
+                  "ref": "CB-2701-00001",
+                  "status": "received",
+                  "score": 53,
+                  "checklist": [
+                    {
+                      "key": "aadhaar",
+                      "label": "Aadhaar card (identity and address)",
+                      "status": "have"
+                    },
+                    {
+                      "key": "pan",
+                      "label": "PAN card",
+                      "status": "have"
+                    },
+                    {
+                      "key": "bank_statement",
+                      "label": "Bank statement for the last 6–12 months",
+                      "status": "have"
+                    },
+                    {
+                      "key": "business_proof",
+                      "label": "Proof of business address (rent agreement or utility bill)",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "photo",
+                      "label": "Recent passport-size photograph",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "udyam",
+                      "label": "Udyam registration certificate (or Udyam Assist certificate)",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "quotation",
+                      "label": "Quotation for machines or stock to be bought",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "vishwakarma_cert",
+                      "label": "PM Vishwakarma certificate and basic-training completion",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "cashflow_summary",
+                      "label": "Cash-flow summary from your statement (made by Credsbanking)",
+                      "status": "ready"
+                    },
+                    {
+                      "key": "project_report",
+                      "label": "Short project report (draft made by Credsbanking)",
+                      "status": "ready"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/applications/{ref}": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Track Application",
+        "description": "Owner-side tracking: status, officer note and timeline. The reference acts as the key.",
+        "operationId": "track_application_v1_applications__ref__get",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Track Application V1 Applications  Ref  Get"
+                },
+                "example": {
+                  "ref": "CB-2701-00001",
+                  "created_at": "2027-01-02T12:00:00",
+                  "updated_at": "2027-01-02T12:00:00",
+                  "business_name": "Sunita Tailoring Works",
+                  "amount": 300000,
+                  "score": 53,
+                  "band": "Needs work first",
+                  "status": "received",
+                  "officer_note": "",
+                  "plan": [
+                    {
+                      "scheme_id": "pm_vishwakarma_t1",
+                      "name": "PM Vishwakarma – first loan",
+                      "amount": 100000,
+                      "rate": 5.0,
+                      "tenure_months": 18,
+                      "status": "needs_info"
+                    },
+                    {
+                      "scheme_id": "pmmy_kishore",
+                      "name": "MUDRA Kishore",
+                      "amount": 200000,
+                      "rate": 10.0,
+                      "tenure_months": 36,
+                      "status": "eligible"
+                    }
+                  ],
+                  "documents": [
+                    {
+                      "key": "aadhaar",
+                      "label": "Aadhaar card (identity and address)",
+                      "status": "have"
+                    },
+                    {
+                      "key": "pan",
+                      "label": "PAN card",
+                      "status": "have"
+                    },
+                    {
+                      "key": "bank_statement",
+                      "label": "Bank statement for the last 6–12 months",
+                      "status": "have"
+                    },
+                    {
+                      "key": "business_proof",
+                      "label": "Proof of business address (rent agreement or utility bill)",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "photo",
+                      "label": "Recent passport-size photograph",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "udyam",
+                      "label": "Udyam registration certificate (or Udyam Assist certificate)",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "quotation",
+                      "label": "Quotation for machines or stock to be bought",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "vishwakarma_cert",
+                      "label": "PM Vishwakarma certificate and basic-training completion",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "cashflow_summary",
+                      "label": "Cash-flow summary from your statement (made by Credsbanking)",
+                      "status": "ready"
+                    },
+                    {
+                      "key": "project_report",
+                      "label": "Short project report (draft made by Credsbanking)",
+                      "status": "ready"
+                    }
+                  ],
+                  "events": [
+                    {
+                      "at": "2027-01-02T12:00:00",
+                      "status": "received",
+                      "note": "Owner-approved file received via Credsbanking."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/officer/applications": {
+      "get": {
+        "tags": [
+          "officer"
+        ],
+        "summary": "Officer Queue",
+        "operationId": "officer_queue_v1_officer_applications_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Officer Queue V1 Officer Applications Get"
+                },
+                "example": {
+                  "applications": [
+                    {
+                      "ref": "CB-2701-00001",
+                      "created_at": "2027-01-02T12:00:00",
+                      "updated_at": "2027-01-02T12:00:00",
+                      "business_name": "Sunita Tailoring Works",
+                      "owner_name": "Sunita",
+                      "trade": "tailor",
+                      "district": "Bhilwara",
+                      "state": "Rajasthan",
+                      "amount": 300000,
+                      "score": 53,
+                      "band": "Needs work first",
+                      "status": "received",
+                      "missing_docs": 5,
+                      "n_flags": 0,
+                      "source": "api"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/officer/applications/{ref}": {
+      "get": {
+        "tags": [
+          "officer"
+        ],
+        "summary": "Officer File",
+        "operationId": "officer_file_v1_officer_applications__ref__get",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Officer File V1 Officer Applications  Ref  Get"
+                },
+                "example": {
+                  "ref": "CB-2701-00001",
+                  "created_at": "2027-01-02T12:00:00",
+                  "updated_at": "2027-01-02T12:00:00",
+                  "business_name": "Sunita Tailoring Works",
+                  "owner_name": "Sunita",
+                  "trade": "tailor",
+                  "district": "Bhilwara",
+                  "state": "Rajasthan",
+                  "amount": 300000,
+                  "score": 53,
+                  "band": "Needs work first",
+                  "draft_md": "# Loan application draft – Sunita Tailoring Works\n\n*Prepared with Credsbanking on 02 January 2027. Draft for the owner to review. Not submitted.*\n\n## 1. Applicant and business\n- **Owner:** Sunita\n- **Business:** Sunita Tailoring Works (tailor, manufacturing)\n- **Location:** Bhilwara, Rajasthan\n- **In business for:** [ ] years · existing unit\n- **Udyam registration:** Not yet\n\n## 2. Loan request\n- **Amount needed:** ₹3,00,000\n- **Purpose:** [purpose]\n\n**Suggested financing plan** (the owner decides):\n\n| Scheme | Amount | Indicative rate | Tenure |\n|---|---|---|---|\n| PM Vishwakarma – first loan | ₹1,00,000 | ~5% a year | 18 months |\n| MUDRA Kishore | ₹2,00,000 | ~10% a year | 36 months |\n\nEstimated total EMI: **₹12,231 a month** (indicative; the lender sets the final rate).\n\n## 3. Why these schemes (with sources)\n### MUDRA Kishore – Eligible\n- ✔ Income-generating non-farm micro enterprise in manufacturing, trading or services (activities allied to agriculture allowed) — [Department of Financial Services – PMMY](https://financialservices.gov.in/index.php/pradhan-mantri-mudra-yojana-pmmy)\n- ✔ Loan amount above ₹50,000 and up to ₹5 lakh — [Department of Financial Services – PMMY](https://financialservices.gov.in/index.php/pradhan-mantri-mudra-yojana-pmmy)\n- ✔ Not in default with any bank or financial institution — [myScheme – PMMY](https://myscheme.gov.in/schemes/pmmy)\n\n### CGFMU guarantee (with MUDRA) – Eligible\n- ✔ Applies to MUDRA loans (up to ₹20 lakh) — [CGFMU continuation to March 2031](https://newsonair.gov.in/union-cabinet-approves-continuation-of-credit-guarantee-fund-for-micro-units-under-pm-mudra-yojana-till-march-2031/)\n- ✔ Non-farm micro enterprise — [CGFMU continuation to March 2031](https://newsonair.gov.in/union-cabinet-approves-continuation-of-credit-guarantee-fund-for-micro-units-under-pm-mudra-yojana-till-march-2031/)\n\n### CGTMSE guarantee (non-MUDRA loans) – Eligible\n- ✔ Micro or small enterprise — [DC-MSME – Credit Guarantee Scheme](https://dcmsme.gov.in/CLCS_TUS_Scheme/Credit_Guarantee_Scheme/Scheme_Guidelines.aspx)\n- ✔ In manufacturing, services or trading — [DC-MSME – Credit Guarantee Scheme](https://dcmsme.gov.in/CLCS_TUS_Scheme/Credit_Guarantee_Scheme/Scheme_Guidelines.aspx)\n- ✔ Credit up to ₹10 crore — [CGTMSE](https://www.cgtmse.in)\n\n### PM Vishwakarma – first loan – Likely eligible – needs confirmation\n- ✔ Works in one of the 18 listed traditional trades (for example Tailor/Darzi, Barber, Carpenter, Mason) — [myScheme – PM Vishwakarma](https://myscheme.gov.in/schemes/pmv)\n- ✔ Applicant is at least 18 years old — [myScheme – PM Vishwakarma](https://myscheme.gov.in/schemes/pmv)\n- ? Has completed the scheme's basic skill training (needed for the first loan) — [PIB factsheet, Sep 2025](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/sep/doc2025916638501.pdf)\n- ✔ Has not taken a loan under a similar self-employment credit scheme (such as PMEGP, PM SVANidhi or MUDRA) in recent years, unless the scheme's exceptions apply — [myScheme – PM Vishwakarma](https://myscheme.gov.in/schemes/pmv)\n\n## 4. Cash-flow summary (from supplied transactions, not verified)\n- **Period:** 2026-10 to 2026-12 (3 months)\n- **Average monthly income:** ₹24,000\n- **Average monthly spending:** ₹6,167\n- **Average monthly surplus:** ₹17,833\n- **Busiest months:** December, November · **Slowest:** October, November\n- **Customers paying each month:** about 1\n- **Share of income received digitally:** 100%\n- **Bounced or returned payments:** 0\n\n**Loan-readiness score:** 53/100 (Needs work first). Factors:\n\n- Income stability: 25/25 – Monthly income varies by about 19% around its average (busiest: December, November; slowest: October, November).\n- Track record: 3/15 – 3 months of statement history.\n- Repayment capacity: 8/25 – The estimated EMI of ₹12,231 is 69% of your average monthly surplus of ₹17,833.\n- Customer base: 2/10 – About 1 different customers pay you each month.\n- Digital footprint: 10/10 – 100% of your income arrives by UPI or bank transfer.\n- Formal registration: 0/10 – Not yet registered on Udyam.\n- Clean record: 5/5 – No default declared. 0 bounced or returned payments in the statement.\n\n*The score uses only cash-flow, registration and repayment information. It never uses gender, caste, religion or region. Weights are not yet calibrated on repayment data.*\n\n## 5. Documents\n- ✔ Have: Aadhaar card (identity and address)\n- ✔ Have: PAN card\n- ✔ Have: Bank statement for the last 6–12 months\n- ☐ Missing: Proof of business address (rent agreement or utility bill)\n- ☐ Missing: Recent passport-size photograph\n- ☐ Missing: Udyam registration certificate (or Udyam Assist certificate)\n- ☐ Missing: Quotation for machines or stock to be bought\n- ☐ Missing: PM Vishwakarma certificate and basic-training completion\n- ✔ Ready: Cash-flow summary from your statement (made by Credsbanking)\n- ✔ Ready: Short project report (draft made by Credsbanking)\n\n## 6. Owner's declaration\nI have reviewed this draft. The information is true to the best of my knowledge. I consented to Credsbanking reading my statement for this purpose only.\n\nSignature: ____________________    Date: ____________",
+                  "status": "received",
+                  "officer_note": "",
+                  "source": "api",
+                  "events": [
+                    {
+                      "id": 1,
+                      "ref": "CB-2701-00001",
+                      "at": "2027-01-02T12:00:00",
+                      "status": "received",
+                      "note": "Owner-approved file received via Credsbanking.",
+                      "actor": "system",
+                      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+                      "ref_prev_hash": "<hash>",
+                      "hash": "<hash>"
+                    }
+                  ],
+                  "plan": [
+                    {
+                      "scheme_id": "pm_vishwakarma_t1",
+                      "name": "PM Vishwakarma – first loan",
+                      "amount": 100000,
+                      "rate": 5.0,
+                      "tenure_months": 18,
+                      "status": "needs_info"
+                    },
+                    {
+                      "scheme_id": "pmmy_kishore",
+                      "name": "MUDRA Kishore",
+                      "amount": 200000,
+                      "rate": 10.0,
+                      "tenure_months": 36,
+                      "status": "eligible"
+                    }
+                  ],
+                  "documents": [
+                    {
+                      "key": "aadhaar",
+                      "label": "Aadhaar card (identity and address)",
+                      "status": "have"
+                    },
+                    {
+                      "key": "pan",
+                      "label": "PAN card",
+                      "status": "have"
+                    },
+                    {
+                      "key": "bank_statement",
+                      "label": "Bank statement for the last 6–12 months",
+                      "status": "have"
+                    },
+                    {
+                      "key": "business_proof",
+                      "label": "Proof of business address (rent agreement or utility bill)",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "photo",
+                      "label": "Recent passport-size photograph",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "udyam",
+                      "label": "Udyam registration certificate (or Udyam Assist certificate)",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "quotation",
+                      "label": "Quotation for machines or stock to be bought",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "vishwakarma_cert",
+                      "label": "PM Vishwakarma certificate and basic-training completion",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "cashflow_summary",
+                      "label": "Cash-flow summary from your statement (made by Credsbanking)",
+                      "status": "ready"
+                    },
+                    {
+                      "key": "project_report",
+                      "label": "Short project report (draft made by Credsbanking)",
+                      "status": "ready"
+                    }
+                  ],
+                  "file": {
+                    "generated_by": "Credsbanking prototype",
+                    "generated_on": "2027-01-02",
+                    "statement_is_sample": false,
+                    "statement_provenance": "unverified",
+                    "applicant": {
+                      "business_name": "Sunita Tailoring Works",
+                      "owner_name": "Sunita",
+                      "trade": "tailor",
+                      "sector": "manufacturing",
+                      "enterprise_size": "micro",
+                      "is_new_unit": false,
+                      "loan_amount": 300000,
+                      "loan_purpose": "",
+                      "age": 34,
+                      "has_default": false,
+                      "udyam_registered": false,
+                      "prior_scheme_loan": false,
+                      "area": "urban",
+                      "district": "Bhilwara",
+                      "state": "Rajasthan"
+                    },
+                    "cash_flow": {
+                      "months": 3,
+                      "start": "2026-10",
+                      "end": "2026-12",
+                      "avg_monthly_inflow": 24000.0,
+                      "avg_monthly_outflow": 6166.67,
+                      "avg_monthly_surplus": 17833.33,
+                      "inflow_cv": 0.187,
+                      "avg_payers_per_month": 1,
+                      "digital_share": 1.0,
+                      "bounced_count": 0,
+                      "peak_months": [
+                        "December",
+                        "November"
+                      ],
+                      "low_months": [
+                        "October",
+                        "November"
+                      ],
+                      "monthly": [
+                        {
+                          "month": "2026-10",
+                          "inflow": 18500.0,
+                          "outflow": 7200.0
+                        },
+                        {
+                          "month": "2026-11",
+                          "inflow": 24000.0,
+                          "outflow": 4500.0
+                        },
+                        {
+                          "month": "2026-12",
+                          "inflow": 29500.0,
+                          "outflow": 6800.0
+                        }
+                      ]
+                    },
+                    "readiness_score": {
+                      "total": 53,
+                      "band": "Needs work first",
+                      "factors": [
+                        {
+                          "name": "Income stability",
+                          "points": 25,
+                          "max_points": 25,
+                          "measured": "Monthly income varies by about 19% around its average (busiest: December, November; slowest: October, November).",
+                          "improve": ""
+                        },
+                        {
+                          "name": "Track record",
+                          "points": 3,
+                          "max_points": 15,
+                          "measured": "3 months of statement history.",
+                          "improve": "Share a longer statement (12 months or more) if you have one."
+                        },
+                        {
+                          "name": "Repayment capacity",
+                          "points": 8,
+                          "max_points": 25,
+                          "measured": "The estimated EMI of ₹12,231 is 69% of your average monthly surplus of ₹17,833.",
+                          "improve": "A longer tenure, a smaller first loan, or a cheaper scheme (such as a 5% PM Vishwakarma loan) lowers the EMI."
+                        },
+                        {
+                          "name": "Customer base",
+                          "points": 2,
+                          "max_points": 10,
+                          "measured": "About 1 different customers pay you each month.",
+                          "improve": "Income from many customers is seen as lower risk than income from a few."
+                        },
+                        {
+                          "name": "Digital footprint",
+                          "points": 10,
+                          "max_points": 10,
+                          "measured": "100% of your income arrives by UPI or bank transfer.",
+                          "improve": ""
+                        },
+                        {
+                          "name": "Formal registration",
+                          "points": 0,
+                          "max_points": 10,
+                          "measured": "Not yet registered on Udyam.",
+                          "improve": "Register on Udyam (free, online). If you don't have a PAN or GST, a designated agency can register you on the Udyam Assist Platform."
+                        },
+                        {
+                          "name": "Clean record",
+                          "points": 5,
+                          "max_points": 5,
+                          "measured": "No default declared. 0 bounced or returned payments in the statement.",
+                          "improve": ""
+                        }
+                      ],
+                      "emi": 12231.49,
+                      "emi_to_surplus": "0.686",
+                      "calibrated": false
+                    },
+                    "plan": [
+                      {
+                        "scheme_id": "pm_vishwakarma_t1",
+                        "name": "PM Vishwakarma – first loan",
+                        "amount": 100000,
+                        "rate": 5.0,
+                        "tenure_months": 18,
+                        "status": "needs_info"
+                      },
+                      {
+                        "scheme_id": "pmmy_kishore",
+                        "name": "MUDRA Kishore",
+                        "amount": 200000,
+                        "rate": 10.0,
+                        "tenure_months": 36,
+                        "status": "eligible"
+                      }
+                    ],
+                    "scheme_results": [
+                      {
+                        "scheme_id": "pmmy_kishore",
+                        "scheme": "PM MUDRA Yojana",
+                        "name": "MUDRA Kishore",
+                        "kind": "loan",
+                        "status": "eligible",
+                        "summary": "Collateral-free loan for non-farm micro enterprises, guaranteed through CGFMU.",
+                        "benefit": "Above ₹50,000 and up to ₹5 lakh, term loan or working capital, at the lender's rate.",
+                        "apply_via": "Any bank, NBFC or MFI branch, or online on JanSamarth / Udyamimitra",
+                        "criteria": [
+                          {
+                            "text": "Income-generating non-farm micro enterprise in manufacturing, trading or services (activities allied to agriculture allowed)",
+                            "status": "pass",
+                            "source_title": "Department of Financial Services – PMMY",
+                            "source_url": "https://financialservices.gov.in/index.php/pradhan-mantri-mudra-yojana-pmmy",
+                            "fix": ""
+                          },
+                          {
+                            "text": "Loan amount above ₹50,000 and up to ₹5 lakh",
+                            "status": "pass",
+                            "source_title": "Department of Financial Services – PMMY",
+                            "source_url": "https://financialservices.gov.in/index.php/pradhan-mantri-mudra-yojana-pmmy",
+                            "fix": ""
+                          },
+                          {
+                            "text": "Not in default with any bank or financial institution",
+                            "status": "pass",
+                            "source_title": "myScheme – PMMY",
+                            "source_url": "https://myscheme.gov.in/schemes/pmmy",
+                            "fix": ""
+                          }
+                        ],
+                        "covers_amount": 300000,
+                        "indicative_rate": 10.0,
+                        "tenure_months": 36,
+                        "status_note": "",
+                        "expired": false,
+                        "pack": "national",
+                        "pack_name": "",
+                        "rules_checked_on": "2026-11-20"
+                      },
+                      {
+                        "scheme_id": "cgfmu",
+                        "scheme": "CGFMU",
+                        "name": "CGFMU guarantee (with MUDRA)",
+                        "kind": "guarantee",
+                        "status": "eligible",
+                        "summary": "Government credit guarantee that backs MUDRA loans, so the lender doesn't need collateral. The lender applies for it.",
+                        "benefit": "Collateral-free MUDRA loan; no action needed from you beyond applying for MUDRA.",
+                        "apply_via": "Automatic through the MUDRA lender",
+                        "criteria": [
+                          {
+                            "text": "Applies to MUDRA loans (up to ₹20 lakh)",
+                            "status": "pass",
+                            "source_title": "CGFMU continuation to March 2031",
+                            "source_url": "https://newsonair.gov.in/union-cabinet-approves-continuation-of-credit-guarantee-fund-for-micro-units-under-pm-mudra-yojana-till-march-2031/",
+                            "fix": ""
+                          },
+                          {
+                            "text": "Non-farm micro enterprise",
+                            "status": "pass",
+                            "source_title": "CGFMU continuation to March 2031",
+                            "source_url": "https://newsonair.gov.in/union-cabinet-approves-continuation-of-credit-guarantee-fund-for-micro-units-under-pm-mudra-yojana-till-march-2031/",
+                            "fix": ""
+                          }
+                        ],
+                        "status_note": "",
+                        "expired": false,
+                        "pack": "national",
+                        "pack_name": "",
+                        "rules_checked_on": "2026-11-20"
+                      },
+                      {
+                        "scheme_id": "cgtmse",
+                        "scheme": "CGTMSE",
+                        "name": "CGTMSE guarantee (non-MUDRA loans)",
+                        "kind": "guarantee",
+                        "status": "eligible",
+                        "summary": "Credit guarantee to your lender for collateral-free loans to micro and small enterprises, up to ₹10 crore. Coverage is higher (90%) for women-led enterprises. The lender applies.",
+                        "benefit": "Ask your branch to sanction a non-MUDRA business loan under CGTMSE cover so no collateral is needed.",
+                        "apply_via": "Through your lender (member lending institution)",
+                        "criteria": [
+                          {
+                            "text": "Micro or small enterprise",
+                            "status": "pass",
+                            "source_title": "DC-MSME – Credit Guarantee Scheme",
+                            "source_url": "https://dcmsme.gov.in/CLCS_TUS_Scheme/Credit_Guarantee_Scheme/Scheme_Guidelines.aspx",
+                            "fix": ""
+                          },
+                          {
+                            "text": "In manufacturing, services or trading",
+                            "status": "pass",
+                            "source_title": "DC-MSME – Credit Guarantee Scheme",
+                            "source_url": "https://dcmsme.gov.in/CLCS_TUS_Scheme/Credit_Guarantee_Scheme/Scheme_Guidelines.aspx",
+                            "fix": ""
+                          },
+                          {
+                            "text": "Credit up to ₹10 crore",
+                            "status": "pass",
+                            "source_title": "CGTMSE",
+                            "source_url": "https://www.cgtmse.in",
+                            "fix": ""
+                          }
+                        ],
+                        "status_note": "",
+                        "expired": false,
+                        "pack": "national",
+                        "pack_name": "",
+                        "rules_checked_on": "2026-11-20"
+                      },
+                      {
+                        "scheme_id": "pm_vishwakarma_t1",
+                        "scheme": "PM Vishwakarma",
+                        "name": "PM Vishwakarma – first loan",
+                        "kind": "loan",
+                        "status": "needs_info",
+                        "summary": "Collateral-free Enterprise Development Loan for artisans in 18 traditional trades, at a concessional 5% a year.",
+                        "benefit": "Up to ₹1,00,000 at 5% for 18 months. A second loan of up to ₹2,00,000 for 30 months can follow after this one is repaid well.",
+                        "apply_via": "PM Vishwakarma portal (pmvishwakarma.gov.in) through a Common Service Centre",
+                        "criteria": [
+                          {
+                            "text": "Works in one of the 18 listed traditional trades (for example Tailor/Darzi, Barber, Carpenter, Mason)",
+                            "status": "pass",
+                            "source_title": "myScheme – PM Vishwakarma",
+                            "source_url": "https://myscheme.gov.in/schemes/pmv",
+                            "fix": ""
+                          },
+                          {
+                            "text": "Applicant is at least 18 years old",
+                            "status": "pass",
+                            "source_title": "myScheme – PM Vishwakarma",
+                            "source_url": "https://myscheme.gov.in/schemes/pmv",
+                            "fix": ""
+                          },
+                          {
+                            "text": "Has completed the scheme's basic skill training (needed for the first loan)",
+                            "status": "unknown",
+                            "source_title": "PIB factsheet, Sep 2025",
+                            "source_url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/sep/doc2025916638501.pdf",
+                            "fix": "Register on the PM Vishwakarma portal and complete the 5–7 day basic training, which comes with a daily stipend."
+                          },
+                          {
+                            "text": "Has not taken a loan under a similar self-employment credit scheme (such as PMEGP, PM SVANidhi or MUDRA) in recent years, unless the scheme's exceptions apply",
+                            "status": "pass",
+                            "source_title": "myScheme – PM Vishwakarma",
+                            "source_url": "https://myscheme.gov.in/schemes/pmv",
+                            "fix": "Check the exact rule and its exceptions on the PM Vishwakarma portal."
+                          }
+                        ],
+                        "covers_amount": 100000,
+                        "indicative_rate": 5.0,
+                        "tenure_months": 18,
+                        "status_note": "",
+                        "expired": false,
+                        "pack": "national",
+                        "pack_name": "",
+                        "rules_checked_on": "2026-11-20"
+                      },
+                      {
+                        "scheme_id": "stand_up_india",
+                        "scheme": "Stand-Up India",
+                        "name": "Stand-Up India",
+                        "kind": "loan",
+                        "status": "not_fit",
+                        "summary": "Bank loans for SC/ST and women entrepreneurs setting up a first (greenfield) enterprise. Eligibility is set by the scheme itself; Credsbanking never uses these details in your score.",
+                        "benefit": "Composite loan of ₹10 lakh to ₹1 crore (term loan plus working capital).",
+                        "apply_via": "Any scheduled commercial bank branch, or standupmitra.in",
+                        "criteria": [
+                          {
+                            "text": "Borrower is SC/ST and/or a woman (scheme rule)",
+                            "status": "pass",
+                            "source_title": "myScheme – Stand-Up India",
+                            "source_url": "https://myscheme.gov.in/schemes/sui",
+                            "fix": ""
+                          },
+                          {
+                            "text": "For a greenfield (first-time) enterprise",
+                            "status": "fail",
+                            "source_title": "SBI – Stand-Up India",
+                            "source_url": "https://sbi.co.in/web/get-business-product-information/stand-up-india",
+                            "fix": ""
+                          },
+                          {
+                            "text": "Loan amount from ₹10 lakh to ₹1 crore",
+                            "status": "fail",
+                            "source_title": "SBI – Stand-Up India",
+                            "source_url": "https://sbi.co.in/web/get-business-product-information/stand-up-india",
+                            "fix": ""
+                          },
+                          {
+                            "text": "Borrower is at least 18 years old",
+                            "status": "pass",
+                            "source_title": "myScheme – Stand-Up India",
+                            "source_url": "https://myscheme.gov.in/schemes/sui",
+                            "fix": ""
+                          },
+                          {
+                            "text": "Not in default with any bank or financial institution",
+                            "status": "pass",
+                            "source_title": "myScheme – Stand-Up India",
+                            "source_url": "https://myscheme.gov.in/schemes/sui",
+                            "fix": ""
+                          }
+                        ],
+                        "covers_amount": 300000,
+                        "indicative_rate": 10.5,
+                        "tenure_months": 84,
+                        "status_note": "",
+                        "expired": false,
+                        "pack": "national",
+                        "pack_name": "",
+                        "rules_checked_on": "2026-11-20"
+                      },
+                      {
+                        "scheme_id": "pmegp",
+                        "scheme": "PMEGP",
+                        "name": "PMEGP – new unit subsidy",
+                        "kind": "loan",
+                        "status": "not_fit",
+                        "summary": "Bank loan with a 15–35% margin-money subsidy for setting up a new non-farm micro enterprise.",
+                        "benefit": "Subsidy of 15–35% of project cost depending on category and area; project cost up to ₹50 lakh (manufacturing) or ₹20 lakh (business/service).",
+                        "apply_via": "PMEGP e-portal (KVIC)",
+                        "criteria": [
+                          {
+                            "text": "For setting up a new unit (existing businesses can't get the margin-money subsidy)",
+                            "status": "fail",
+                            "source_title": "SBI – PMEGP",
+                            "source_url": "https://sbi.co.in/web/agri-rural/pmegp",
+                            "fix": ""
+                          },
+                          {
+                            "text": "Applicant is at least 18 years old",
+                            "status": "pass",
+                            "source_title": "myScheme – PMEGP",
+                            "source_url": "https://myscheme.gov.in/schemes/pmegp",
+                            "fix": ""
+                          },
+                          {
+                            "text": "Project cost up to ₹50 lakh for a manufacturing unit",
+                            "status": "pass",
+                            "source_title": "myScheme – PMEGP",
+                            "source_url": "https://myscheme.gov.in/schemes/pmegp",
+                            "fix": ""
+                          },
+                          {
+                            "text": "Officially approved only until 31 March 2026. These rules have no confirmation that it continues.",
+                            "status": "unknown",
+                            "source_title": "myScheme – PMEGP",
+                            "source_url": "https://myscheme.gov.in/schemes/pmegp",
+                            "fix": "Check the official portal, or ask your bank whether the scheme is still open, before applying."
+                          }
+                        ],
+                        "covers_amount": 300000,
+                        "indicative_rate": 11.0,
+                        "tenure_months": 60,
+                        "status_note": "Verify: PMEGP was approved to 31 March 2026 and its continuation is being decided. Check the official portal before applying.",
+                        "expired": true,
+                        "pack": "national",
+                        "pack_name": "",
+                        "rules_checked_on": "2026-11-20"
+                      }
+                    ],
+                    "owner_approved": true
+                  },
+                  "review_flags": [],
+                  "history_verified": true
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "officer"
+        ],
+        "summary": "Officer Update",
+        "operationId": "officer_update_v1_officer_applications__ref__patch",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusUpdate"
+              },
+              "examples": {
+                "sunita": {
+                  "summary": "Sunita Tailoring Works (synthetic)",
+                  "value": {
+                    "status": "under_review",
+                    "note": "Initial documents verified; sent for branch appraisal."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Officer Update V1 Officer Applications  Ref  Patch"
+                },
+                "example": {
+                  "ref": "CB-2701-00001",
+                  "created_at": "2027-01-02T12:00:00",
+                  "updated_at": "2027-01-02T12:00:00",
+                  "business_name": "Sunita Tailoring Works",
+                  "amount": 300000,
+                  "score": 53,
+                  "band": "Needs work first",
+                  "status": "under_review",
+                  "officer_note": "Initial documents verified; sent for branch appraisal.",
+                  "plan": [
+                    {
+                      "scheme_id": "pm_vishwakarma_t1",
+                      "name": "PM Vishwakarma – first loan",
+                      "amount": 100000,
+                      "rate": 5.0,
+                      "tenure_months": 18,
+                      "status": "needs_info"
+                    },
+                    {
+                      "scheme_id": "pmmy_kishore",
+                      "name": "MUDRA Kishore",
+                      "amount": 200000,
+                      "rate": 10.0,
+                      "tenure_months": 36,
+                      "status": "eligible"
+                    }
+                  ],
+                  "documents": [
+                    {
+                      "key": "aadhaar",
+                      "label": "Aadhaar card (identity and address)",
+                      "status": "have"
+                    },
+                    {
+                      "key": "pan",
+                      "label": "PAN card",
+                      "status": "have"
+                    },
+                    {
+                      "key": "bank_statement",
+                      "label": "Bank statement for the last 6–12 months",
+                      "status": "have"
+                    },
+                    {
+                      "key": "business_proof",
+                      "label": "Proof of business address (rent agreement or utility bill)",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "photo",
+                      "label": "Recent passport-size photograph",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "udyam",
+                      "label": "Udyam registration certificate (or Udyam Assist certificate)",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "quotation",
+                      "label": "Quotation for machines or stock to be bought",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "vishwakarma_cert",
+                      "label": "PM Vishwakarma certificate and basic-training completion",
+                      "status": "missing"
+                    },
+                    {
+                      "key": "cashflow_summary",
+                      "label": "Cash-flow summary from your statement (made by Credsbanking)",
+                      "status": "ready"
+                    },
+                    {
+                      "key": "project_report",
+                      "label": "Short project report (draft made by Credsbanking)",
+                      "status": "ready"
+                    }
+                  ],
+                  "events": [
+                    {
+                      "at": "2027-01-02T12:00:00",
+                      "status": "received",
+                      "note": "Owner-approved file received via Credsbanking."
+                    },
+                    {
+                      "at": "2027-01-02T12:00:00",
+                      "status": "under_review",
+                      "note": "Initial documents verified; sent for branch appraisal."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnalyzeRequest": {
+        "properties": {
+          "applicant": {
+            "$ref": "#/components/schemas/ApplicantIn"
+          },
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/TransactionIn"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Transactions"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "bn",
+              "mr",
+              "gu",
+              "pa",
+              "ta",
+              "te",
+              "kn",
+              "ml",
+              "or",
+              "as",
+              "ur",
+              "ne",
+              "sd"
+            ],
+            "title": "Lang",
+            "default": "en"
+          }
+        },
+        "type": "object",
+        "required": [
+          "applicant",
+          "transactions"
+        ],
+        "title": "AnalyzeRequest",
+        "example": {
+          "applicant": {
+            "age": 34,
+            "area": "urban",
+            "business_name": "Sunita Tailoring Works",
+            "district": "Bhilwara",
+            "enterprise_size": "micro",
+            "gender": "female",
+            "has_default": false,
+            "is_new_unit": false,
+            "loan_amount": 300000,
+            "loan_purpose": "",
+            "owner_name": "Sunita",
+            "prior_scheme_loan": false,
+            "sector": "manufacturing",
+            "social_category": "obc",
+            "state": "Rajasthan",
+            "trade": "tailor",
+            "udyam_registered": false
+          },
+          "lang": "en",
+          "transactions": [
+            {
+              "amount": 18500.0,
+              "balance": 42500.0,
+              "counterparty": "Meera Boutique",
+              "date": "2026-10-05",
+              "description": "UPI/Boutique Order",
+              "direction": "CR",
+              "mode": "UPI"
+            },
+            {
+              "amount": 7200.0,
+              "balance": 35300.0,
+              "counterparty": "Jaipur Textiles",
+              "date": "2026-10-12",
+              "description": "NEFT/Fabric Supplier",
+              "direction": "DR",
+              "mode": "NEFT"
+            },
+            {
+              "amount": 24000.0,
+              "balance": 59300.0,
+              "counterparty": "Vidya Mandir",
+              "date": "2026-11-06",
+              "description": "UPI/School Uniforms",
+              "direction": "CR",
+              "mode": "UPI"
+            },
+            {
+              "amount": 4500.0,
+              "balance": 54800.0,
+              "counterparty": "Ramesh Kumar",
+              "date": "2026-11-18",
+              "description": "UPI/Shop Rent",
+              "direction": "DR",
+              "mode": "UPI"
+            },
+            {
+              "amount": 29500.0,
+              "balance": 84300.0,
+              "counterparty": "Walk-in Sales",
+              "date": "2026-12-08",
+              "description": "UPI/Festive Stitching",
+              "direction": "CR",
+              "mode": "UPI"
+            },
+            {
+              "amount": 6800.0,
+              "balance": 77500.0,
+              "counterparty": "Bhilwara Traders",
+              "date": "2026-12-20",
+              "description": "NEFT/Thread & Trim",
+              "direction": "DR",
+              "mode": "NEFT"
+            }
+          ]
+        }
+      },
+      "ApplicantIn": {
+        "properties": {
+          "business_name": {
+            "type": "string",
+            "title": "Business Name",
+            "default": ""
+          },
+          "owner_name": {
+            "type": "string",
+            "title": "Owner Name",
+            "default": ""
+          },
+          "trade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trade",
+            "examples": [
+              "tailor"
+            ]
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "manufacturing",
+                  "trading",
+                  "services",
+                  "allied_agriculture"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
+          "enterprise_size": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "micro",
+                  "small",
+                  "medium"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enterprise Size",
+            "default": "micro"
+          },
+          "is_new_unit": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is New Unit"
+          },
+          "years_in_business": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years In Business"
+          },
+          "loan_amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loan Amount",
+            "examples": [
+              300000
+            ]
+          },
+          "loan_purpose": {
+            "type": "string",
+            "title": "Loan Purpose",
+            "default": ""
+          },
+          "age": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "has_default": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Default"
+          },
+          "udyam_registered": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Udyam Registered"
+          },
+          "prior_tarun_repaid": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prior Tarun Repaid"
+          },
+          "vishwakarma_trained": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vishwakarma Trained"
+          },
+          "prior_scheme_loan": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prior Scheme Loan"
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "female",
+                  "male",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender"
+          },
+          "social_category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "general",
+                  "obc",
+                  "sc",
+                  "st"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Social Category"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "urban",
+                  "rural"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "district": {
+            "type": "string",
+            "title": "District",
+            "default": ""
+          },
+          "state": {
+            "type": "string",
+            "title": "State",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ApplicantIn",
+        "description": "What the owner has told us. Leave a field out (or null) if it isn't known yet:\nthe engine answers \"needs info\" instead of guessing.",
+        "example": {
+          "age": 34,
+          "area": "urban",
+          "business_name": "Sunita Tailoring Works",
+          "district": "Bhilwara",
+          "enterprise_size": "micro",
+          "gender": "female",
+          "has_default": false,
+          "is_new_unit": false,
+          "loan_amount": 300000,
+          "loan_purpose": "",
+          "owner_name": "Sunita",
+          "prior_scheme_loan": false,
+          "sector": "manufacturing",
+          "social_category": "obc",
+          "state": "Rajasthan",
+          "trade": "tailor",
+          "udyam_registered": false
+        }
+      },
+      "Body_parse_statement_v1_statements_parse_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_parse_statement_v1_statements_parse_post"
+      },
+      "EligibilityRequest": {
+        "properties": {
+          "applicant": {
+            "$ref": "#/components/schemas/ApplicantIn"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "bn",
+              "mr",
+              "gu",
+              "pa",
+              "ta",
+              "te",
+              "kn",
+              "ml",
+              "or",
+              "as",
+              "ur",
+              "ne",
+              "sd"
+            ],
+            "title": "Lang",
+            "default": "en"
+          }
+        },
+        "type": "object",
+        "required": [
+          "applicant"
+        ],
+        "title": "EligibilityRequest",
+        "example": {
+          "applicant": {
+            "age": 34,
+            "area": "urban",
+            "business_name": "Sunita Tailoring Works",
+            "district": "Bhilwara",
+            "enterprise_size": "micro",
+            "gender": "female",
+            "has_default": false,
+            "is_new_unit": false,
+            "loan_amount": 300000,
+            "loan_purpose": "",
+            "owner_name": "Sunita",
+            "prior_scheme_loan": false,
+            "sector": "manufacturing",
+            "social_category": "obc",
+            "state": "Rajasthan",
+            "trade": "tailor",
+            "udyam_registered": false
+          },
+          "lang": "en"
+        }
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "StatusUpdate": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "received",
+              "under_review",
+              "documents_requested",
+              "sanctioned",
+              "not_sanctioned"
+            ],
+            "title": "Status"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "StatusUpdate",
+        "example": {
+          "note": "Initial documents verified; sent for branch appraisal.",
+          "status": "under_review"
+        }
+      },
+      "SubmitRequest": {
+        "properties": {
+          "applicant": {
+            "$ref": "#/components/schemas/ApplicantIn"
+          },
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/TransactionIn"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Transactions"
+          },
+          "documents_have": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Documents Have",
+            "examples": [
+              [
+                "aadhaar",
+                "pan",
+                "bank_statement"
+              ]
+            ]
+          },
+          "owner_approved": {
+            "type": "boolean",
+            "title": "Owner Approved",
+            "description": "Must be true. Set only after the owner has read the draft and pressed approve in your channel."
+          },
+          "statement_is_sample": {
+            "type": "boolean",
+            "title": "Statement Is Sample",
+            "description": "True when transactions come from synthetic demo data. Sample-data applications cannot be submitted."
+          }
+        },
+        "type": "object",
+        "required": [
+          "applicant",
+          "transactions",
+          "owner_approved",
+          "statement_is_sample"
+        ],
+        "title": "SubmitRequest",
+        "example": {
+          "applicant": {
+            "age": 34,
+            "area": "urban",
+            "business_name": "Sunita Tailoring Works",
+            "district": "Bhilwara",
+            "enterprise_size": "micro",
+            "gender": "female",
+            "has_default": false,
+            "is_new_unit": false,
+            "loan_amount": 300000,
+            "loan_purpose": "",
+            "owner_name": "Sunita",
+            "prior_scheme_loan": false,
+            "sector": "manufacturing",
+            "social_category": "obc",
+            "state": "Rajasthan",
+            "trade": "tailor",
+            "udyam_registered": false
+          },
+          "documents_have": [
+            "aadhaar",
+            "pan",
+            "bank_statement"
+          ],
+          "owner_approved": true,
+          "statement_is_sample": false,
+          "transactions": [
+            {
+              "amount": 18500.0,
+              "balance": 42500.0,
+              "counterparty": "Meera Boutique",
+              "date": "2026-10-05",
+              "description": "UPI/Boutique Order",
+              "direction": "CR",
+              "mode": "UPI"
+            },
+            {
+              "amount": 7200.0,
+              "balance": 35300.0,
+              "counterparty": "Jaipur Textiles",
+              "date": "2026-10-12",
+              "description": "NEFT/Fabric Supplier",
+              "direction": "DR",
+              "mode": "NEFT"
+            },
+            {
+              "amount": 24000.0,
+              "balance": 59300.0,
+              "counterparty": "Vidya Mandir",
+              "date": "2026-11-06",
+              "description": "UPI/School Uniforms",
+              "direction": "CR",
+              "mode": "UPI"
+            },
+            {
+              "amount": 4500.0,
+              "balance": 54800.0,
+              "counterparty": "Ramesh Kumar",
+              "date": "2026-11-18",
+              "description": "UPI/Shop Rent",
+              "direction": "DR",
+              "mode": "UPI"
+            },
+            {
+              "amount": 29500.0,
+              "balance": 84300.0,
+              "counterparty": "Walk-in Sales",
+              "date": "2026-12-08",
+              "description": "UPI/Festive Stitching",
+              "direction": "CR",
+              "mode": "UPI"
+            },
+            {
+              "amount": 6800.0,
+              "balance": 77500.0,
+              "counterparty": "Bhilwara Traders",
+              "date": "2026-12-20",
+              "description": "NEFT/Thread & Trim",
+              "direction": "DR",
+              "mode": "NEFT"
+            }
+          ]
+        }
+      },
+      "TransactionIn": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Amount"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "CR",
+              "DR"
+            ],
+            "title": "Direction"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode",
+            "default": "OTHER"
+          },
+          "counterparty": {
+            "type": "string",
+            "title": "Counterparty",
+            "default": ""
+          },
+          "balance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "amount",
+          "direction"
+        ],
+        "title": "TransactionIn",
+        "example": {
+          "age": 34,
+          "area": "urban",
+          "business_name": "Sunita Tailoring Works",
+          "district": "Bhilwara",
+          "enterprise_size": "micro",
+          "gender": "female",
+          "has_default": false,
+          "is_new_unit": false,
+          "loan_amount": 300000,
+          "loan_purpose": "",
+          "owner_name": "Sunita",
+          "prior_scheme_loan": false,
+          "sector": "manufacturing",
+          "social_category": "obc",
+          "state": "Rajasthan",
+          "trade": "tailor",
+          "udyam_registered": false
+        }
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
