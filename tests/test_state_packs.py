@@ -227,6 +227,28 @@ def test_cli_validates_every_pack(tmp_path, monkeypatch):
     assert code == 1 and "duplicate id, already used in goa" in out
 
 
+def test_cli_validates_packs_as_json(tmp_path, monkeypatch):
+    data = json.loads(run("rules", "validate", "--json")[1])
+    assert data["schemes"] == 10 and data["errors"] == []                            # nine national and Gujarat's
+
+    shutil.copy(DEFAULT_RULES, tmp_path / "schemes.json")
+    gujarat = tmp_path / "packs" / "gujarat.json"
+    gujarat.parent.mkdir()
+    bad = json.loads((DEFAULT_RULES.parent / "packs" / "gujarat.json").read_text(encoding="utf-8"))
+    gujarat.write_text(json.dumps({**bad, "state": "Goa"}), encoding="utf-8")
+    (gujarat.parent / "goa.json").write_text("{", encoding="utf-8")
+    monkeypatch.setenv("CREDSBANKING_RULES", str(tmp_path / "schemes.json"))
+    code, out = run("rules", "validate", "--json")
+    data = json.loads(out)
+    assert code == 2 and data["schemes"] == 10 and data["path"] == str(tmp_path / "schemes.json")
+    assert len(data["errors"]) == 2 and "couldn't read" in data["errors"][0]
+    assert data["errors"][1] == "gujarat.json: 'state' must be 'Gujarat', got 'Goa'"
+
+    code, out = run("rules", "validate", str(gujarat), "--json")
+    assert code == 1 and json.loads(out) == {
+        "path": str(gujarat), "schemes": 1, "errors": ["'state' must be 'Gujarat', got 'Goa'"], "warnings": []}
+
+
 def test_cli_shows_where_a_result_comes_from():
     args = ("check", "--sector", "manufacturing", "--amount", "800000", "--age", "30", "--new", "--years", "2")
     _, out = run(*args, "--state", "gujarat")

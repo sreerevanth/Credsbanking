@@ -7,6 +7,7 @@ Examples::
     credsbanking check --trade tailor --amount 300000 --existing --statement data/sample_statement_sunita.csv
     credsbanking check ... --lang hi --json
     credsbanking rules validate [path/to/schemes.json]
+    credsbanking rules validate --json [path/to/schemes.json]
     credsbanking api --port 8000
 """
 
@@ -81,6 +82,7 @@ def _build_parser() -> argparse.ArgumentParser:
     v = rsub.add_parser("validate", help="Check the rules for errors and missing translations")
     v.add_argument("path", nargs="?", type=Path, help="One file (default: the national rules and every state pack)")
     v.add_argument("--strict", action="store_true", help="Treat warnings as errors")
+    v.add_argument("--json", action="store_true", help="Machine-readable output")
 
     au = sub.add_parser("audit", help="Check that the status history has not been edited")
     ausub = au.add_subparsers(dest="audit_cmd", required=True)
@@ -199,13 +201,22 @@ def cmd_rules_validate(args: argparse.Namespace, out) -> int:
     packs = {} if args.path else pack_paths()
     if args.path and args.path.resolve().parent == (rules_path().parent / "packs").resolve():
         packs, path = {args.path.stem: args.path}, None
+    found = {"path": str(args.path or path), "schemes": 0, "errors": [], "warnings": []}
     taken: dict[str, str] = {}
     worst = 0
+
+    def say(text: str) -> None:
+        if not args.json:
+            out.write(text + "\n")
+
     for name, file in [(None, path)] * (path is not None) + list(packs.items()):
+        # With several files in one list, a pack's problems need to say which pack they are in.
+        where = f"{file.name}: " if name and not args.path else ""
         try:
             rules = load_rules(file)
         except (OSError, ValueError) as exc:
-            out.write(f"✗ couldn't read {file}: {exc}\n")
+            found["errors"].append(f"couldn't read {file}: {exc}")
+            say(f"✗ couldn't read {file}: {exc}")
             worst = 2
             continue
         if name is None:
@@ -215,14 +226,19 @@ def cmd_rules_validate(args: argparse.Namespace, out) -> int:
         else:
             report = validate_pack(rules, name, taken=taken)
         for e in report.errors:
-            out.write(f"ERROR   {e}\n")
+            say(f"ERROR   {e}")
         for w in report.warnings:
-            out.write(f"warning {w}\n")
+            say(f"warning {w}")
         failed = bool(report.errors) or (args.strict and bool(report.warnings))
-        n = len(rules.get("schemes", [])) if isinstance(rules, dict) else 0
-        out.write(f"{'✗' if failed else '✓'} {file}: {n} schemes, {len(report.errors)} errors, "
-                  f"{len(report.warnings)} warnings\n")
+        n = len(rules["schemes"]) if isinstance(rules, dict) and isinstance(rules.get("schemes"), list) else 0
+        say(f"{'✗' if failed else '✓'} {file}: {n} schemes, {len(report.errors)} errors, "
+            f"{len(report.warnings)} warnings")
+        found["schemes"] += n
+        found["errors"] += [where + e for e in report.errors]
+        found["warnings"] += [where + w for w in report.warnings]
         worst = max(worst, int(failed))
+    if args.json:
+        out.write(json.dumps(found, ensure_ascii=False) + "\n")
     return worst
 
 

@@ -249,6 +249,7 @@ credsbanking schemes                                   # every scheme and its so
 credsbanking check --trade tailor --amount 300000 --existing --age 34 --no-default \
                  --statement data/sample_statement_sunita.csv          # add --state Gujarat, --lang hi or --json
 credsbanking rules validate                            # check data/schemes.json and every state pack (CI runs this too)
+credsbanking rules validate --json                     # the same check as machine-readable JSON
 credsbanking audit verify                              # check that no status change was edited afterwards
 ```
 
