@@ -14,8 +14,9 @@ Run it::
 
 Interactive docs are at http://localhost:8000/docs.
 
-Officer endpoints are off unless ``CREDSBANKING_OFFICER_TOKEN`` is set; callers then send
-``Authorization: Bearer <token>``.
+Officer endpoints support optional OpenID Connect authentication (``CREDSBANKING_OIDC_*``)
+with role-based and branch-scoped access control. When OIDC is not configured, legacy demo
+mode uses ``CREDSBANKING_OFFICER_TOKEN`` with ``Authorization: Bearer <token>``.
 """
 
 from __future__ import annotations
@@ -26,11 +27,11 @@ from dataclasses import asdict
 from datetime import date as Date
 from typing import Literal, Optional
 
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import __version__, audit, i18n, store
+from . import __version__, audit, auth, i18n, oidc, store
 from .case import analyze, build_package, submission_kwargs
 from .documents import read_statement_file
 from .models import Applicant, Transaction
@@ -112,9 +113,15 @@ class SubmitRequest(BaseModel):
         description="True when transactions come from synthetic demo data. "
                     "Sample-data applications cannot be submitted."
     )
+    branch_id: Optional[str] = Field(
+        None,
+        description="Optional branch identifier assigned to the application for branch-scoped access.",
+    )
 
 
 class StatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     status: Literal["received", "under_review", "documents_requested", "sanctioned", "not_sanctioned"]
     note: str = Field("", max_length=2000)
 
@@ -135,14 +142,49 @@ def _public_application(app: dict) -> dict:
     return out
 
 
-def require_officer(authorization: Optional[str] = Header(None)) -> str:
+def _raise_http_auth_error(exc: auth.AuthError) -> None:
+    if isinstance(exc, auth.AuthenticationError):
+        raise HTTPException(401, str(exc), headers={"WWW-Authenticate": "Bearer"}) from exc
+    if isinstance(exc, auth.AuthorizationError):
+        raise HTTPException(403, str(exc)) from exc
+    raise HTTPException(503, str(exc)) from exc
+
+
+def require_principal(authorization: Optional[str] = Header(None)) -> auth.Principal:
+    """Authenticate an officer API caller using OIDC (preferred) or demo bearer token.
+
+    Never falls back to demo authentication when OIDC is configured or partially configured.
+    """
+    try:
+        mode = auth.resolve_auth_mode("api")
+    except auth.AuthConfigError as exc:
+        _raise_http_auth_error(exc)
+
+    if mode == "oidc":
+        scheme, _, given = (authorization or "").partition(" ")
+        if scheme.lower() != "bearer" or not given.strip():
+            raise HTTPException(401, "Missing bearer token.", headers={"WWW-Authenticate": "Bearer"})
+        try:
+            verifier = oidc.get_oidc_client("api")
+            return verifier.authenticate_bearer(given.strip())
+        except auth.AuthError as exc:
+            _raise_http_auth_error(exc)
+
+    if mode == "disabled":
+        raise HTTPException(
+            503,
+            "Officer API is disabled. Configure OIDC (CREDSBANKING_OIDC_*) or demo CREDSBANKING_OFFICER_TOKEN.",
+        )
+
     token = os.environ.get("CREDSBANKING_OFFICER_TOKEN", "")
-    if not token:
-        raise HTTPException(503, "Officer API is disabled. Set CREDSBANKING_OFFICER_TOKEN to enable it.")
     scheme, _, given = (authorization or "").partition(" ")
     if scheme.lower() != "bearer" or not hmac.compare_digest(given.strip(), token):
         raise HTTPException(401, "Missing or wrong officer token.", headers={"WWW-Authenticate": "Bearer"})
-    return "officer"
+    return auth.demo_principal("demo_token")
+
+
+def require_officer(principal: auth.Principal = Depends(require_principal)) -> str:
+    return principal.role
 
 
 # ---------------------------------------------------------------- app
@@ -230,8 +272,17 @@ def create_app() -> FastAPI:
                 "Sample bank transactions cannot be submitted. "
                 "Upload the applicant's real bank statement."
             )
+        branch_id: Optional[str] = None
+        if req.branch_id is not None:
+            try:
+                branch_id = auth.validate_branch_id(req.branch_id)
+            except auth.AuthorizationError as exc:
+                raise HTTPException(422, str(exc)) from exc
         pkg = build_package(req.applicant.to_applicant(), _txns(req.transactions), set(req.documents_have))
-        ref = store.submit(**submission_kwargs(pkg), source="api")
+        try:
+            ref = store.submit(**submission_kwargs(pkg), source="api", branch_id=branch_id)
+        except store.BranchRoutingError as exc:
+            raise HTTPException(422, str(exc)) from exc
         return {"ref": ref, "status": "received", "score": pkg.analysis.score.total,
                 "checklist": pkg.checklist}
 
@@ -243,18 +294,35 @@ def create_app() -> FastAPI:
             raise HTTPException(404, "No application with that reference.")
         return _public_application(app_)
 
+    @api.get("/v1/officer/me", tags=["officer"])
+    def officer_me(principal: auth.Principal = Depends(require_principal)) -> dict:
+        """Return the authenticated caller's verified identity summary and permissions."""
+        return principal.public_dict()
+
     @api.get("/v1/officer/applications", tags=["officer"])
-    def officer_queue(status: Optional[str] = None, _: str = Depends(require_officer)) -> dict:
-        rows = store.list_all()
+    def officer_queue(
+        status: Optional[str] = None,
+        branch_id: Optional[str] = Query(None, description="Optional branch filter (must match caller's branch)."),
+        principal: auth.Principal = Depends(require_principal),
+    ) -> dict:
+        try:
+            effective_branch = principal.enforce_branch(branch_id)
+        except auth.AuthError as exc:
+            _raise_http_auth_error(exc)
+        rows = store.list_all(branch_id=effective_branch)
         if status:
             rows = [r for r in rows if r["status"] == status]
         keep = ("ref", "created_at", "updated_at", "business_name", "owner_name", "trade", "district", "state",
-                "amount", "score", "band", "status", "missing_docs", "n_flags", "source")
+                "amount", "score", "band", "status", "missing_docs", "n_flags", "source", "branch_id")
         return {"applications": [{k: r.get(k) for k in keep} for r in rows]}
 
     @api.get("/v1/officer/applications/{ref}", tags=["officer"])
-    def officer_file(ref: str, _: str = Depends(require_officer)) -> dict:
-        app_ = store.get(ref)
+    def officer_file(ref: str, principal: auth.Principal = Depends(require_principal)) -> dict:
+        try:
+            effective_branch = principal.enforce_branch(None)
+        except auth.AuthError as exc:
+            _raise_http_auth_error(exc)
+        app_ = store.get(ref, branch_id=effective_branch)
         if not app_:
             raise HTTPException(404, "No application with that reference.")
         for k in ("plan_json", "file_json", "documents_json"):
@@ -265,11 +333,61 @@ def create_app() -> FastAPI:
         return app_
 
     @api.patch("/v1/officer/applications/{ref}", tags=["officer"])
-    def officer_update(ref: str, upd: StatusUpdate, _: str = Depends(require_officer)) -> dict:
-        if not store.get(ref):
+    def officer_update(ref: str, upd: StatusUpdate, principal: auth.Principal = Depends(require_principal)) -> dict:
+        try:
+            principal.require_update_status()
+            effective_branch = principal.enforce_branch(None)
+        except auth.AuthError as exc:
+            _raise_http_auth_error(exc)
+        normalized = ref.strip().upper()
+        if not store.get(normalized, branch_id=effective_branch):
             raise HTTPException(404, "No application with that reference.")
-        store.update_status(ref.strip().upper(), upd.status, upd.note, actor="officer-api")
-        return _public_application(store.get(ref))
+        try:
+            store.update_status(
+                normalized,
+                upd.status,
+                upd.note,
+                actor=principal.actor_id,
+                branch_id=effective_branch,
+            )
+        except LookupError as exc:
+            raise HTTPException(404, "No application with that reference.") from exc
+        updated = store.get(normalized, branch_id=effective_branch)
+        if not updated:
+            raise HTTPException(404, "No application with that reference.")
+        return _public_application(updated)
+
+    @api.get("/v1/officer/audit/verify", tags=["officer"])
+    def officer_audit_verify(
+        branch_id: Optional[str] = Query(None),
+        principal: auth.Principal = Depends(require_principal),
+    ) -> dict:
+        try:
+            principal.require_view_audit()
+            effective_branch = principal.enforce_branch(branch_id)
+        except auth.AuthError as exc:
+            _raise_http_auth_error(exc)
+        if effective_branch is not None:
+            return store.verify_branch_audit(effective_branch)
+        with store.connect() as con:
+            return audit.verify(con).as_dict()
+
+    @api.get("/v1/officer/audit/export", tags=["officer"])
+    def officer_audit_export(
+        branch_id: Optional[str] = Query(None),
+        principal: auth.Principal = Depends(require_principal),
+    ) -> Response:
+        try:
+            principal.require_export_audit()
+            effective_branch = principal.enforce_branch(branch_id)
+        except auth.AuthError as exc:
+            _raise_http_auth_error(exc)
+        if effective_branch is not None:
+            body = store.export_branch_audit(effective_branch)
+        else:
+            with store.connect() as con:
+                body = audit.export(con)
+        return Response(content=body, media_type="application/x-ndjson")
 
     return api
 

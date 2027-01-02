@@ -34,6 +34,13 @@ SPEC = (
 )
 
 
+BRANCH_SPEC = (
+    "Per-application chains only. prev_hash is the original global predecessor and may refer to "
+    "an omitted event. Check each ref_prev_hash and recompute every event hash with its stored links. "
+    "The last included hash is not a global anchor."
+)
+
+
 def event_hash(row: dict, prev_hash: str, ref_prev_hash: str) -> str:
     payload = [ALGORITHM, int(row["id"]), row["ref"], row["at"], row["status"], row["note"] or "",
                row["actor"] or "", prev_hash, ref_prev_hash]
@@ -94,7 +101,8 @@ class Report:
         return {"ok": self.ok, "events": self.events, "head": self.head, "problems": self.problems}
 
 
-def verify_rows(rows: Iterable[dict], anchor: Optional[str] = None, ref: Optional[str] = None) -> Report:
+def verify_rows(rows: Iterable[dict], anchor: Optional[str] = None, ref: Optional[str] = None,
+                *, per_file: bool = False) -> Report:
     """Check a sequence of event rows (id order). With ``ref``, only that file's chain is required."""
     rows = sorted(rows, key=lambda r: int(r["id"]))
     problems: list[str] = []
@@ -107,7 +115,7 @@ def verify_rows(rows: Iterable[dict], anchor: Optional[str] = None, ref: Optiona
             problems.append(f"event {rid}: id out of order")
         last_id = rid
         expect_ref_prev = last_by_ref.get(r["ref"], GENESIS)
-        if ref is None and r.get("prev_hash") != last:
+        if not per_file and ref is None and r.get("prev_hash") != last:
             problems.append(f"event {rid} ({r['ref']}): previous-event link is broken (an event before it was "
                             "edited, removed or moved)")
         if r.get("ref_prev_hash") != expect_ref_prev:

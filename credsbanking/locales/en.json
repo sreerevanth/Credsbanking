@@ -6,6 +6,7 @@
   "dir": "ltr"
  },
  "ui": {
+  "branch_required": "Submission paused. Contact the bank to configure a receiving branch.",
   "blocked_sample": "Submission blocked: this application uses synthetic sample bank transactions. Upload the applicant's real bank statement and prepare a new application before submitting.",
   "blocked_changed": "Submission blocked: your details or statement changed after this application card was made. Generate a new application card.",
   "nav_home": "Home",
@@ -336,6 +337,27 @@
   "bad_pin": "That PIN isn't right.",
   "lock_out": "Lock workspace",
   "branch_locked": "Demo Co-operative Bank · Bhilwara branch (fictional) · PIN protected",
+  "oidc_prompt": "Sign in with your bank OpenID Connect (SSO) account to open your branch workspace.",
+  "oidc_sign_in": "Sign in with SSO",
+  "provider_logout": "Finish signing out at the identity provider",
+  "oidc_sign_out": "Sign out",
+  "oidc_note": "OIDC mode is active. Demo PIN sign-in is disabled.",
+  "oidc_failed": "Sign-in could not be verified. Please try again.",
+  "oidc_forbidden": "Your account does not have a valid role and branch assignment for Credsbanking.",
+  "oidc_unavailable": "The identity provider is currently unavailable. Access is blocked until sign-in succeeds.",
+  "oidc_config_error": "Authentication is misconfigured and access is blocked: {error}",
+  "oidc_session_expired": "Your session has expired. Please sign in again with SSO.",
+  "oidc_browser_binding_error": "Secure browser binding cookie is missing or invalid. Ensure cookies and Streamlit XSRF protection are enabled, then reload this page.",
+  "oidc_branch_banner": "OIDC SSO · Branch: {branch} · Role: {role} · Signed in as: {user}",
+  "auditor_readonly": "Read-only auditor mode: you can inspect branch files and verify audit history, but you cannot update application statuses.",
+  "audit_panel": "Branch audit integrity",
+  "audit_panel_ok": "Branch '{branch}' verified: {apps} files, {n} chained events.",
+  "audit_export": "Download branch audit log (JSONL)",
+  "roles": {
+   "officer": "Officer",
+   "branch_admin": "Branch admin",
+   "auditor": "Auditor (read-only)"
+  },
   "today": "Today %H:%M",
   "days_ago": "{n}d ago"
  },

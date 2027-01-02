@@ -1,6 +1,8 @@
 streamlit>=1.46
 pandas>=2.0
-cryptography>=42         # encryption at rest (CREDSBANKING_KEY)
+cryptography>=42         # encryption at rest (CREDSBANKING_KEY) and OIDC JWT verification
+PyJWT>=2.9               # optional OIDC token signature and claim validation
+httpx>=0.27              # optional OIDC HTTP client (also used by FastAPI TestClient)
 pdfplumber>=0.11          # PDF bank statements
 rapidocr_onnxruntime>=1.2 # on-device OCR for quotation / invoice photos
 pillow>=10

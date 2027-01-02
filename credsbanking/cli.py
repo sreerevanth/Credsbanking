@@ -87,6 +87,7 @@ def _build_parser() -> argparse.ArgumentParser:
     au = sub.add_parser("audit", help="Check that the status history has not been edited")
     ausub = au.add_subparsers(dest="audit_cmd", required=True)
     av = ausub.add_parser("verify", help="Verify the hash chain over every status change")
+    av.add_argument("--branch", help="Verify per-file chains in a branch export with this branch ID")
     av.add_argument("--anchor", help="A head hash saved earlier; fails if history up to it changed")
     av.add_argument("--file", type=Path, help="Verify an exported .jsonl file instead of the database")
     av.add_argument("--db", type=Path, help="Database path (default: CREDSBANKING_DB)")
@@ -257,17 +258,35 @@ def cmd_audit(args: argparse.Namespace, out) -> int:
     if args.audit_cmd == "verify":
         if args.file:
             header, rows = audit.read_export(args.file.read_text(encoding="utf-8"))
-            report = audit.verify_rows(rows, anchor=args.anchor)
+            if args.branch is not None:
+                if (args.anchor or header.get("scope") != "branch" or header.get("branch_id") != args.branch
+                        or header.get("spec") != audit.BRANCH_SPEC):
+                    print("Expected a matching branch export without a global anchor.", file=out)
+                    return 1
+            elif "branch_id" in header or "scope" in header:
+                print("Branch exports require --branch ID for per-file verification.", file=out)
+                return 1
+            report = audit.verify_rows(rows, anchor=args.anchor, per_file=args.branch is not None)
+            if header.get("events") != report.events:
+                report.problems.append("the header event count does not match the export")
+                report.ok = False
             if header.get("head") != report.head:
                 report.problems.append("the export's header head does not match its last event")
                 report.ok = False
         else:
+            if args.branch is not None:
+                print("--branch requires --file.", file=out)
+                return 1
             with store.connect(args.db) as con:
                 report = audit.verify(con, anchor=args.anchor)
         if args.json:
-            print(json.dumps(report.as_dict(), indent=2), file=out)
+            result = report.as_dict()
+            if args.branch is not None:
+                result.update(scope="per-file", branch_id=args.branch)
+            print(json.dumps(result, indent=2), file=out)
         elif report.ok:
-            print(f"History verified: {report.events} events, chain intact. Head {report.head}", file=out)
+            label = "Per-file chains verified" if args.branch is not None else "History verified"
+            print(f"{label}: {report.events} events, chain intact. Head {report.head}", file=out)
         else:
             print(f"History check FAILED ({len(report.problems)} problems in {report.events} events):", file=out)
             for line in report.problems:

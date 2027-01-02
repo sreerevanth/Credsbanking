@@ -21,7 +21,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from . import audit, crypto, i18n
+from . import audit, auth, crypto, i18n
 
 STATUSES = ["received", "under_review", "documents_requested", "sanctioned", "not_sanctioned"]
 
@@ -50,7 +50,8 @@ CREATE TABLE IF NOT EXISTS applications (
     officer_note TEXT DEFAULT '',
     source TEXT DEFAULT 'owner',
     dek TEXT,
-    review_json TEXT
+    review_json TEXT,
+    branch_id TEXT
 );
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -75,15 +76,22 @@ def connect(path: Optional[Path] = None):
     p = Path(path or db_path())
     p.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(p)
-    con.row_factory = sqlite3.Row
-    con.execute("PRAGMA secure_delete=ON")  # overwrite freed pages, so replaced plaintext doesn't linger
-    con.executescript(SCHEMA)
-    cols = {r[1] for r in con.execute("PRAGMA table_info(applications)")}
-    for col in ("dek", "review_json"):  # databases from before encryption / officer review flags
-        if col not in cols:
-            con.execute(f"ALTER TABLE applications ADD COLUMN {col} TEXT")
-    audit.migrate(con)
     try:
+        con.row_factory = sqlite3.Row
+        con.execute("PRAGMA secure_delete=ON")  # overwrite freed pages, so replaced plaintext doesn't linger
+        con.executescript(SCHEMA)
+        required = ("dek", "review_json", "branch_id")
+        cols = {r[1] for r in con.execute("PRAGMA table_info(applications)")}
+        if not cols.issuperset(required):
+            # Recheck under the write lock in case another connection migrated first.
+            con.execute("BEGIN IMMEDIATE")
+            cols = {r[1] for r in con.execute("PRAGMA table_info(applications)")}
+            for col in required:
+                if col not in cols:
+                    con.execute(f"ALTER TABLE applications ADD COLUMN {col} TEXT")
+        con.execute("CREATE INDEX IF NOT EXISTS idx_applications_branch_id ON applications(branch_id)")
+        audit.migrate(con)
+        con.commit()
         yield con
         con.commit()
     finally:
@@ -102,11 +110,28 @@ def new_ref(rng: Optional[random.Random] = None) -> str:
 MAX_REF_RETRIES = 5
 
 
+class BranchRoutingError(ValueError):
+    """The deployment has no valid receiving branch."""
+
+
+def receiving_branch(branch_id: Optional[str]) -> Optional[str]:
+    try:
+        if branch_id is None:
+            if auth.resolve_auth_mode("ui") != "oidc":
+                return None
+            branch_id = os.environ.get("CREDSBANKING_OIDC_DEFAULT_BRANCH")
+        return auth.validate_branch_id(branch_id)
+    except (auth.AuthorizationError, auth.AuthConfigError) as exc:
+        raise BranchRoutingError("A valid receiving branch is required.") from exc
+
+
 def submit(*, business_name: str, owner_name: str, trade: str, district: str, state: str, amount: int,
            score: int, band: str, plan: list, file_json: str, draft_md: str, documents: list,
            source: str = "owner", created_at: Optional[str] = None, path: Optional[Path] = None,
            ref: Optional[str] = None, review: Optional[list] = None,
+           branch_id: Optional[str] = None,
            rng: Optional[random.Random] = None) -> str:
+    branch_id = receiving_branch(branch_id)
     at = created_at or _now()
     docs_json = json.dumps(documents, ensure_ascii=False)
     review_json = json.dumps(review or [], ensure_ascii=False)
@@ -130,11 +155,11 @@ def submit(*, business_name: str, owner_name: str, trade: str, district: str, st
                 con.execute(
                     "INSERT INTO applications (ref, created_at, updated_at, business_name, owner_name, trade,"
                     " district, state, amount, score, band, plan_json, file_json, draft_md, documents_json,"
-                    " status, source, dek, review_json)"
-                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    " status, source, dek, review_json, branch_id)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (candidate, at, at, business_name, owner_name, trade, district, state, amount, score, band,
                      plan_json, secret["file_json"], secret["draft_md"], secret["documents_json"],
-                     "received", source, secret["dek"], secret["review_json"]),
+                     "received", source, secret["dek"], secret["review_json"], branch_id),
                 )
                 audit.append(con, candidate, at, "received",
                              "Owner-approved file received via Credsbanking.", "system")
@@ -150,19 +175,31 @@ def submit(*, business_name: str, owner_name: str, trade: str, district: str, st
 
 
 def update_status(ref: str, status: str, note: str = "", actor: str = "officer", path: Optional[Path] = None,
-                  at: Optional[str] = None) -> None:
+                  at: Optional[str] = None, *, branch_id: Optional[str] = None) -> None:
     if status not in STATUSES:
         raise ValueError(f"Unknown status {status}")
+    normalized = ref.strip().upper()
     at = at or _now()
     with connect(path) as con:
-        con.execute("UPDATE applications SET status=?, officer_note=?, updated_at=? WHERE ref=?",
-                    (status, note, at, ref))
-        audit.append(con, ref, at, status, note, actor)
+        query = "UPDATE applications SET status=?, officer_note=?, updated_at=? WHERE ref=?"
+        args: tuple = (status, note, at, normalized)
+        if branch_id is not None:
+            query += " AND branch_id=?"
+            args += (branch_id,)
+        updated = con.execute(query, args).rowcount
+        if branch_id is not None and updated != 1:
+            raise LookupError("No application with that reference.")
+        audit.append(con, normalized, at, status, note, actor)
 
 
-def get(ref: str, path: Optional[Path] = None) -> Optional[dict]:
+def get(ref: str, path: Optional[Path] = None, *, branch_id: Optional[str] = None) -> Optional[dict]:
     with connect(path) as con:
-        row = con.execute("SELECT * FROM applications WHERE ref=?", (ref.strip().upper(),)).fetchone()
+        query = "SELECT * FROM applications WHERE ref=?"
+        args: tuple = (ref.strip().upper(),)
+        if branch_id is not None:
+            query += " AND branch_id=?"
+            args += (branch_id,)
+        row = con.execute(query, args).fetchone()
         if not row:
             return None
         app = crypto.open_row(dict(row))
@@ -176,15 +213,66 @@ def get(ref: str, path: Optional[Path] = None) -> Optional[dict]:
     return app
 
 
-def list_all(path: Optional[Path] = None) -> list[dict]:
+def list_all(path: Optional[Path] = None, *, branch_id: Optional[str] = None) -> list[dict]:
     with connect(path) as con:
-        rows = [crypto.open_row(dict(r)) for r in con.execute("SELECT * FROM applications ORDER BY created_at DESC")]
+        query = "SELECT * FROM applications"
+        args: tuple = ()
+        if branch_id is not None:
+            query += " WHERE branch_id=?"
+            args = (branch_id,)
+        rows = [crypto.open_row(dict(r)) for r in con.execute(query + " ORDER BY created_at DESC", args)]
     for r in rows:
         r.pop("dek", None)
         r["n_flags"] = len(json.loads(r.pop("review_json", None) or "[]"))
         docs = json.loads(r.get("documents_json") or "[]")
         r["missing_docs"] = sum(1 for d in docs if d.get("status") == "missing")
     return rows
+
+
+def verify_branch_audit(branch_id: str, path: Optional[Path] = None) -> dict:
+    """Verify the per-application audit hash chains for every file in ``branch_id``."""
+    with connect(path) as con:
+        refs = [r[0] for r in con.execute("SELECT ref FROM applications WHERE branch_id=? ORDER BY ref", (branch_id,))]
+        problems: list[str] = []
+        total_events = 0
+        for ref in refs:
+            rep = audit.verify_ref(con, ref)
+            total_events += rep.events
+            if not rep.ok:
+                problems.extend(rep.problems)
+    return {
+        "ok": not problems,
+        "branch_id": branch_id,
+        "applications_checked": len(refs),
+        "events": total_events,
+        "problems": problems,
+    }
+
+
+def export_branch_audit(branch_id: str, path: Optional[Path] = None) -> str:
+    """Export audit events for ``branch_id`` as JSON Lines without leaking other branches."""
+    with connect(path) as con:
+        rows = [
+            dict(r)
+            for r in con.execute(
+                "SELECT e.id, e.ref, e.at, e.status, e.note, e.actor, e.prev_hash, e.ref_prev_hash, e.hash"
+                " FROM events e"
+                " INNER JOIN applications a ON a.ref = e.ref"
+                " WHERE a.branch_id = ?"
+                " ORDER BY e.id",
+                (branch_id,),
+            )
+        ]
+    header = {
+        "algorithm": audit.ALGORITHM,
+        "spec": audit.BRANCH_SPEC,
+        "scope": "branch",
+        "branch_id": branch_id,
+        "events": len(rows),
+        "head": rows[-1]["hash"] if rows else audit.GENESIS,
+    }
+    lines = [json.dumps(header, ensure_ascii=False)] + [json.dumps(r, ensure_ascii=False) for r in rows]
+    return "\n".join(lines) + "\n"
 
 
 def count(path: Optional[Path] = None) -> int:

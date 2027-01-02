@@ -164,7 +164,11 @@ def render() -> None:
             if c.statement_is_sample:
                 st.error(u("blocked_sample"))
                 return None
-            ref = store.submit(**submission_kwargs(pkg))
+            try:
+                ref = store.submit(**submission_kwargs(pkg))
+            except store.BranchRoutingError:
+                st.error(u("branch_required"))
+                return None
             c.submitted_ref = ref
             return ref
         render_application(pkg, key="guided", on_submit=submit)

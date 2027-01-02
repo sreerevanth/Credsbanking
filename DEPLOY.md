@@ -123,8 +123,106 @@ docker run -p 8000:8000 -e CREDSBANKING_OFFICER_TOKEN=change-me credsbanking \
   uvicorn credsbanking.api:app --host 0.0.0.0 --port 8000
 ```
 
-## Locking the bank workspace
+## Locking the bank workspace (demo mode)
 
-Set `CREDSBANKING_OFFICER_PIN` (an environment variable, or a Streamlit Cloud secret exposed as one)
-to require a PIN before the bank-officer page opens. This is demo-grade protection; use real
-authentication before handling real applications. See [SECURITY.md](SECURITY.md).
+For quick demos without an identity provider, set `CREDSBANKING_OFFICER_PIN` (Streamlit UI) and/or
+`CREDSBANKING_OFFICER_TOKEN` (REST API). These are demo-grade only; use OpenID Connect below for
+user accounts and role-based branch isolation. See [SECURITY.md](SECURITY.md).
+
+## Optional OpenID Connect (Keycloak dev setup)
+
+Credsbanking includes a development-only Docker Compose stack with Keycloak 26 and a pre-imported
+realm (`deploy/keycloak/credsbanking-realm.json`).
+
+### 1. Start Keycloak
+
+```bash
+docker compose -f docker-compose.keycloak.yml up -d
+```
+
+Wait for the health check to report healthy (Keycloak runs at `http://localhost:8080`, realm
+`credsbanking`). Admin console credentials are **development-only**: `admin` / `dev-only-change-me`.
+
+### 2. Configure environment variables
+
+Copy `.env.oidc.example` to `.env` (never commit `.env`) and load it into your shell:
+
+```bash
+cp .env.oidc.example .env
+set -a; source .env; set +a
+```
+
+### 3. Run the Streamlit app and REST API
+
+```bash
+streamlit run app.py
+# In a second terminal (with the same .env loaded):
+credsbanking api --port 8000
+```
+
+Open `http://localhost:8501/bank` and click **Sign in with SSO**.
+
+### 4. Synthetic development accounts
+
+All accounts below are fictional and strictly for local testing:
+
+| Username | Password (dev only) | Role | `branch_id` | Expected behavior |
+|---|---|---|---|---|
+| `officer_bhilwara` | `dev-officer-only` | `officer` | `bhilwara` | Sees/updates `bhilwara` files only (3 demo files); audit endpoints return `403` |
+| `admin_bhilwara` | `dev-admin-only` | `branch_admin` | `bhilwara` | Sees/updates `bhilwara` files + verifies/exports `bhilwara` audit log |
+| `auditor_bhilwara` | `dev-auditor-only` | `auditor` | `bhilwara` | Read-only `bhilwara` files + verifies/exports `bhilwara` audit log (`PATCH` returns `403`) |
+| `officer_jaipur` | `dev-jaipur-only` | `officer` | `jaipur` | Sees/updates `jaipur` files only (other 3 demo files) |
+| `unassigned_user` | `dev-unassigned-only` | `officer` | *(missing)* | Denied (`403`) — missing branch assignment |
+
+### 5. Stop Keycloak
+
+```bash
+docker compose -f docker-compose.keycloak.yml down
+```
+
+### Production deployment requirements
+
+- Serve the app, API, and identity provider over **HTTPS** and leave
+  `CREDSBANKING_OIDC_ALLOW_INSECURE_HTTP` unset (`false`).
+- Keep Streamlit's `server.enableXsrfProtection = true` (the default) and ensure any reverse
+  proxy forwards the `_streamlit_xsrf` cookie; OIDC browser sign-in fails closed if that cookie
+  is missing.
+- Tune `CREDSBANKING_OIDC_SESSION_MAX_SECONDS` (default `1800`) to match your branch security
+  policy; UI sessions always expire at the earlier of this cap or the ID token's `exp` claim.
+- Do **not** import `deploy/keycloak/credsbanking-realm.json` or reuse dev-only passwords.
+- Keep Streamlit on one worker or configure session affinity across authorization,
+  callback and WebSocket connections. A proxy alone does not share the application's
+  pending login records or the per-process browser-binding key.
+- Use a shared database (or Postgres migration) instead of ephemeral local SQLite disks, and enable
+  `CREDSBANKING_KEY` for encryption at rest.
+- Never configure both `CREDSBANKING_AUTH_MODE=demo` and `CREDSBANKING_OIDC_*` variables together.
+
+### Receiving branch and audit verification
+
+Set `CREDSBANKING_OIDC_DEFAULT_BRANCH` on every owner-facing process to a branch
+served by your officers (the local example uses `bhilwara`). Guided and chat
+submissions and API requests without a branch require this setting in OIDC mode.
+A missing or invalid destination stops submission before a reference is issued.
+The API also accepts an explicit branch ID. Verify those destinations operationally
+because there is no branch registry.
+
+For legacy rows, back up the database, stop writers and have an authorized operator
+confirm each destination independently. Open the migrated database in SQLite.
+List unassigned references, then bind the approved branch and reference individually
+to the parameters below. Use the same branch ID as the officer claim.
+
+```sql
+SELECT ref FROM applications WHERE branch_id IS NULL;
+BEGIN IMMEDIATE;
+UPDATE applications SET branch_id = :branch WHERE ref = :ref AND branch_id IS NULL;
+SELECT changes();
+```
+
+Commit only if exactly one row changed and its mapping is correct. Otherwise roll back.
+Record the mapping in the operator change log. Never assign all old files automatically.
+
+Verify a filtered export with `credsbanking audit verify --file branch.jsonl --branch bhilwara`.
+This checks per-file chains only. Use the full export for global anchors.
+
+Sign out clears the local session first. With a configured post-logout redirect and
+a discovered end-session endpoint, follow the provider sign-out link to end SSO too.

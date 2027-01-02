@@ -263,7 +263,10 @@ class OfflineAgent:
             return [self._reply(i18n.section(i18n.supported(self.s.lang), "ui")["blocked_sample"])]
         pkg = build_package(self.s.applicant, self.s.txns, self.s.have_docs,
                             statement_is_sample=self.s.statement_is_sample)
-        ref = store.submit(**submission_kwargs(pkg))
+        try:
+            ref = store.submit(**submission_kwargs(pkg))
+        except store.BranchRoutingError:
+            return [self._reply(i18n.section(i18n.supported(self.s.lang), "ui")["branch_required"])]
         self.s.submitted_ref = ref
         self.s.stage = "submitted"
         return [self._reply(self.t["submitted"].format(ref=ref), kind="submitted")]
