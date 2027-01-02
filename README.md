@@ -204,7 +204,7 @@ credsbanking rules validate
 
 **Optional settings** (see [`.env.example`](.env.example)): `CREDSBANKING_OFFICER_PIN` locks the bank workspace behind a PIN, `CREDSBANKING_OFFICER_TOKEN` turns on the officer API, `CREDSBANKING_RULES` points at a different rules file, `CREDSBANKING_DB` sets where applications are stored, and `CREDSBANKING_KEY` encrypts loan files at rest (see below). Full list: [docs/configuration.md](docs/configuration.md).
 
-**Deploy a free public link:** see [DEPLOY.md](DEPLOY.md) (Streamlit Community Cloud in about 5 minutes; Docker and Hugging Face Spaces also covered).
+**Deploy a free public link:** see [DEPLOY.md](DEPLOY.md) (Streamlit Community Cloud in about 5 minutes; Docker and Hugging Face Spaces also covered). Install, OCR or port error? See [Troubleshooting](DEPLOY.md#troubleshooting).
 
 ### Money and EMI precision
 
