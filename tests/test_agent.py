@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from credsbanking.agent.claude_agent import ClaudeAgent
-from credsbanking.agent.nlu import extract_facts, parse_amount
+from credsbanking.agent.nlu import extract_facts, find_trade, parse_amount
 from credsbanking.agent.offline import CaseState, OfflineAgent
 
 
@@ -30,6 +30,15 @@ def test_facts_from_hinglish():
     f = extract_facts("mera naam Sunita hai, silai ka kaam 4 saal se, 3 lakh chahiye")
     assert f["trade"] == "tailor" and f["loan_amount"] == 300000 and f["is_new_unit"] is False
     assert f["owner_name"] == "Sunita"
+
+@pytest.mark.parametrize("text,expected", [
+    ("मैं चाय की दुकान चलाता हूँ", "food_stall"),
+    ("chai ki dukaan", "food_stall"),
+    ("किराना की दुकान", "kirana"),
+])
+def test_find_trade_food_stall_vs_kirana(text, expected):
+    assert find_trade(text) == expected
+
 
 
 def run(agent, messages):

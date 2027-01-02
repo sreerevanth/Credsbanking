@@ -59,10 +59,10 @@ TRADES = {
     "basket_mat_broom_maker": ["basket", "broom", "jhadu", "mat weaving", "टोकरी", "झाड़ू"],
     "doll_toy_maker": ["toy", "doll", "khilona", "खिलौने", "खिलौना"],
     "fishing_net_maker": ["fishing net", "jaal", "जाल"],
-    "kirana": ["kirana", "grocery", "general store", "shop", "dukan", "किराना", "दुकान"],
     "fabrication": ["fabrication", "welding", "fabricator", "वेल्डिंग", "फैब्रिकेशन"],
     "dairy": ["dairy", "milk", "cow", "buffalo", "doodh", "डेयरी", "दूध", "भैंस", "गाय"],
     "food_stall": ["food", "dhaba", "catering", "tiffin", "stall", "chai", "ढाबा", "खाना", "चाय"],
+    "kirana": ["kirana", "grocery", "general store", "shop", "dukan", "किराना", "दुकान"],
     "beauty_parlour": ["beauty", "parlour", "parlor", "ब्यूटी", "पार्लर"],
     "repair_shop": ["repair", "mobile", "electronics", "मरम्मत", "रिपेयर", "मोबाइल"],
 }
