@@ -1,0 +1,31 @@
+# Development-only Keycloak OpenID Connect stack for Credsbanking (#52).
+#
+# WARNING: All credentials, HTTP URLs, and synthetic users in this file and the
+# imported realm are strictly for LOCAL DEVELOPMENT AND TESTING.
+# Never deploy this configuration or these passwords to production.
+#
+# Start:
+#   docker compose -f docker-compose.keycloak.yml up -d
+# Stop:
+#   docker compose -f docker-compose.keycloak.yml down
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: ["start-dev", "--import-realm"]
+    environment:
+      # Development-only bootstrap admin credentials (change in any shared environment)
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: dev-only-change-me
+      KC_HEALTH_ENABLED: "true"
+      KC_HTTP_PORT: "8080"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./deploy/keycloak/credsbanking-realm.json:/opt/keycloak/data/import/credsbanking-realm.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"status\": \"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 25s

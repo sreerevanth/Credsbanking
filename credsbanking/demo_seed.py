@@ -67,6 +67,9 @@ DEMO_CASES = [
 ]
 
 
+DEMO_BRANCHES = ("bhilwara", "jaipur", "jaipur", "bhilwara", "jaipur", "bhilwara")
+
+
 def seed(path: Optional[Path] = None, force: bool = False) -> int:
     """Insert the demo files if the store is empty (or ``force``). Returns files added."""
     if store.count(path) and not force:
@@ -87,7 +90,15 @@ def seed(path: Optional[Path] = None, force: bool = False) -> int:
             statement_is_sample=True,
         )
         arrived = (datetime.now() - timedelta(days=days)).isoformat(timespec="seconds")
-        ref = store.submit(**submission_kwargs(pkg), source="demo", path=path, ref=store.new_ref(rng), created_at=arrived)
+        branch_id = DEMO_BRANCHES[i] if i < len(DEMO_BRANCHES) else "bhilwara"
+        ref = store.submit(
+            **submission_kwargs(pkg),
+            source="demo",
+            path=path,
+            ref=store.new_ref(rng),
+            created_at=arrived,
+            branch_id=branch_id,
+        )
         if status != "received":
             if status != "under_review":
                 store.update_status(ref, "under_review", "Picked up for review.", path=path)

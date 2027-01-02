@@ -123,8 +123,70 @@ docker run -p 8000:8000 -e CREDSBANKING_OFFICER_TOKEN=change-me credsbanking \
   uvicorn credsbanking.api:app --host 0.0.0.0 --port 8000
 ```
 
-## Locking the bank workspace
+## Locking the bank workspace (demo mode)
 
-Set `CREDSBANKING_OFFICER_PIN` (an environment variable, or a Streamlit Cloud secret exposed as one)
-to require a PIN before the bank-officer page opens. This is demo-grade protection; use real
-authentication before handling real applications. See [SECURITY.md](SECURITY.md).
+For quick demos without an identity provider, set `CREDSBANKING_OFFICER_PIN` (Streamlit UI) and/or
+`CREDSBANKING_OFFICER_TOKEN` (REST API). These are demo-grade only; use OpenID Connect below for
+user accounts and role-based branch isolation. See [SECURITY.md](SECURITY.md).
+
+## Optional OpenID Connect (Keycloak dev setup)
+
+Credsbanking includes a development-only Docker Compose stack with Keycloak 26 and a pre-imported
+realm (`deploy/keycloak/credsbanking-realm.json`).
+
+### 1. Start Keycloak
+
+```bash
+docker compose -f docker-compose.keycloak.yml up -d
+```
+
+Wait for the health check to report healthy (Keycloak runs at `http://localhost:8080`, realm
+`credsbanking`). Admin console credentials are **development-only**: `admin` / `dev-only-change-me`.
+
+### 2. Configure environment variables
+
+Copy `.env.oidc.example` to `.env` (never commit `.env`) and load it into your shell:
+
+```bash
+cp .env.oidc.example .env
+set -a; source .env; set +a
+```
+
+### 3. Run the Streamlit app and REST API
+
+```bash
+streamlit run app.py
+# In a second terminal (with the same .env loaded):
+credsbanking api --port 8000
+```
+
+Open `http://localhost:8501/bank` and click **Sign in with SSO**.
+
+### 4. Synthetic development accounts
+
+All accounts below are fictional and strictly for local testing:
+
+| Username | Password (dev only) | Role | `branch_id` | Expected behavior |
+|---|---|---|---|---|
+| `officer_bhilwara` | `dev-officer-only` | `officer` | `bhilwara` | Sees/updates `bhilwara` files only (3 demo files); audit endpoints return `403` |
+| `admin_bhilwara` | `dev-admin-only` | `branch_admin` | `bhilwara` | Sees/updates `bhilwara` files + verifies/exports `bhilwara` audit log |
+| `auditor_bhilwara` | `dev-auditor-only` | `auditor` | `bhilwara` | Read-only `bhilwara` files + verifies/exports `bhilwara` audit log (`PATCH` returns `403`) |
+| `officer_jaipur` | `dev-jaipur-only` | `officer` | `jaipur` | Sees/updates `jaipur` files only (other 3 demo files) |
+| `unassigned_user` | `dev-unassigned-only` | `officer` | *(missing)* | Denied (`403`) — missing branch assignment |
+
+### 5. Stop Keycloak
+
+```bash
+docker compose -f docker-compose.keycloak.yml down
+```
+
+### Production deployment requirements
+
+- Serve the app, API, and identity provider over **HTTPS** and leave
+  `CREDSBANKING_OIDC_ALLOW_INSECURE_HTTP` unset (`false`).
+- Do **not** import `deploy/keycloak/credsbanking-realm.json` or reuse dev-only passwords.
+- Place Streamlit behind an OIDC-aware reverse proxy (for example `oauth2-proxy`) if running
+  multiple workers or exposing the workspace on the public Internet.
+- Use a shared database (or Postgres migration) instead of ephemeral local SQLite disks, and enable
+  `CREDSBANKING_KEY` for encryption at rest.
+- Never configure both `CREDSBANKING_AUTH_MODE=demo` and `CREDSBANKING_OIDC_*` variables together.

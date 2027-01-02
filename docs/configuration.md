@@ -9,8 +9,25 @@ Every setting is an environment variable, and all of them are optional.
 | `ANTHROPIC_API_KEY` | empty (the offline agent runs) | App | `sk-ant-...` |
 | `CREDSBANKING_DB` | `.data/credsbanking.db` | Both | `/var/lib/credsbanking/app.db` |
 | `CREDSBANKING_RULES` | bundled `data/schemes.json` | Both | `/etc/credsbanking/schemes.json` |
-| `CREDSBANKING_OFFICER_PIN` | empty (bank page is not locked) | App | `2468` |
-| `CREDSBANKING_OFFICER_TOKEN` | empty (officer API is off) | API | a long random string |
+| `CREDSBANKING_OFFICER_PIN` | empty (bank page is not locked) | App | `2468` (demo mode only; ignored in OIDC mode) |
+| `CREDSBANKING_OFFICER_TOKEN` | empty (officer API is off) | API | a long random string (demo mode only; ignored in OIDC mode) |
+| `CREDSBANKING_AUTH_MODE` | empty (auto-detect) | Both | `oidc` or `demo` |
+| `CREDSBANKING_OIDC_ISSUER` | empty | Both | `https://idp.example.org/realms/bank` |
+| `CREDSBANKING_OIDC_CLIENT_ID` | empty | Both | `credsbanking-ui` |
+| `CREDSBANKING_OIDC_CLIENT_SECRET` | empty (public client) | App | confidential client secret (never commit) |
+| `CREDSBANKING_OIDC_AUDIENCE` | `CREDSBANKING_OIDC_CLIENT_ID` | API | `credsbanking-api` |
+| `CREDSBANKING_OIDC_REDIRECT_URI` | empty | App | `https://app.example.org/bank` |
+| `CREDSBANKING_OIDC_POST_LOGOUT_REDIRECT_URI` | empty | App | `https://app.example.org/` |
+| `CREDSBANKING_OIDC_SCOPES` | `openid profile` | App | `openid profile` |
+| `CREDSBANKING_OIDC_ROLE_CLAIM` | empty (checks client, `realm_access.roles`, `roles`) | Both | `realm_access.roles` |
+| `CREDSBANKING_OIDC_BRANCH_CLAIM` | `branch_id` | Both | `branch_id` |
+| `CREDSBANKING_OIDC_ALGORITHMS` | `RS256,ES256` | Both | `RS256` (asymmetric only) |
+| `CREDSBANKING_OIDC_JWKS_URL` | discovery `jwks_uri` | Both | `https://idp.example.org/.../certs` |
+| `CREDSBANKING_OIDC_JWKS_CACHE_SECONDS` | `300` | Both | `300` |
+| `CREDSBANKING_OIDC_JWKS_MIN_REFRESH_SECONDS` | `5` | Both | `5` |
+| `CREDSBANKING_OIDC_CLOCK_SKEW_SECONDS` | `30` | Both | `30` |
+| `CREDSBANKING_OIDC_TIMEOUT_SECONDS` | `5` | Both | `5` |
+| `CREDSBANKING_OIDC_ALLOW_INSECURE_HTTP` | `false` | Both | `true` (local dev/tests only) |
 | `CREDSBANKING_CORS_ORIGINS` | empty (no CORS headers) | API | `http://localhost:3000,https://example.org` |
 | `CREDSBANKING_KEY` | empty (new loan files are stored unencrypted) | Both | output of `credsbanking keys generate` |
 | `CREDSBANKING_OLD_KEYS` | empty | Both | previous key(s), comma-separated |

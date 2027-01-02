@@ -1,0 +1,275 @@
+{
+  "realm": "credsbanking",
+  "displayName": "Credsbanking (Dev Only)",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      {
+        "name": "officer",
+        "description": "Branch loan officer (read/write own branch only)"
+      },
+      {
+        "name": "branch_admin",
+        "description": "Branch administrator (own branch queue, updates, and branch audit verification/export)"
+      },
+      {
+        "name": "auditor",
+        "description": "Read-only branch auditor (view own branch queue, files, and audit logs)"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "credsbanking-ui",
+      "name": "Credsbanking Streamlit Officer UI (Dev)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8501/*"
+      ],
+      "webOrigins": [
+        "http://localhost:8501"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:8501/*"
+      },
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "basic"
+      ],
+      "protocolMappers": [
+        {
+          "name": "branch_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "branch_id",
+            "claim.name": "branch_id",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "multivalued": "false"
+          }
+        },
+        {
+          "name": "realm-roles-id-token",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "credsbanking-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "credsbanking-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "credsbanking-api",
+      "name": "Credsbanking REST API Audience (Dev)",
+      "enabled": true,
+      "bearerOnly": true,
+      "publicClient": false,
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "credsbanking-dev-cli",
+      "name": "Credsbanking Local Smoke Test Client (DEV ONLY)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "defaultClientScopes": [
+        "profile",
+        "roles",
+        "basic"
+      ],
+      "protocolMappers": [
+        {
+          "name": "branch_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "branch_id",
+            "claim.name": "branch_id",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "multivalued": "false"
+          }
+        },
+        {
+          "name": "realm-roles-id-token",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "credsbanking-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "credsbanking-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "name": "declarative-user-profile",
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"branch_id\",\"displayName\":\"Branch ID\",\"validations\":{\"length\":{\"min\":1,\"max\":64}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}]}"
+          ]
+        }
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "officer_bhilwara",
+      "enabled": true,
+      "firstName": "Asha",
+      "lastName": "Officer",
+      "email": "officer.bhilwara@example.invalid",
+      "emailVerified": true,
+      "attributes": {
+        "branch_id": ["bhilwara"]
+      },
+      "realmRoles": ["officer"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-officer-only",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "admin_bhilwara",
+      "enabled": true,
+      "firstName": "Vikram",
+      "lastName": "Admin",
+      "email": "admin.bhilwara@example.invalid",
+      "emailVerified": true,
+      "attributes": {
+        "branch_id": ["bhilwara"]
+      },
+      "realmRoles": ["branch_admin"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-admin-only",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "auditor_bhilwara",
+      "enabled": true,
+      "firstName": "Meera",
+      "lastName": "Auditor",
+      "email": "auditor.bhilwara@example.invalid",
+      "emailVerified": true,
+      "attributes": {
+        "branch_id": ["bhilwara"]
+      },
+      "realmRoles": ["auditor"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-auditor-only",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "officer_jaipur",
+      "enabled": true,
+      "firstName": "Rohan",
+      "lastName": "Officer",
+      "email": "officer.jaipur@example.invalid",
+      "emailVerified": true,
+      "attributes": {
+        "branch_id": ["jaipur"]
+      },
+      "realmRoles": ["officer"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-jaipur-only",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "unassigned_user",
+      "enabled": true,
+      "firstName": "NoBranch",
+      "lastName": "Test",
+      "email": "unassigned@example.invalid",
+      "emailVerified": true,
+      "realmRoles": ["officer"],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-unassigned-only",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

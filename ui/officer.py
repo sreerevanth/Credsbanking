@@ -12,7 +12,7 @@ from html import escape
 import pandas as pd
 import streamlit as st
 
-from credsbanking import audit, demo_seed, store
+from credsbanking import audit, auth, demo_seed, oidc, store
 from credsbanking.score import _inr
 from ui.common import lang
 from ui.common import t as texts
@@ -89,26 +89,129 @@ def _unlocked(t: dict) -> bool:
     return False
 
 
+def _authenticate_oidc(t: dict) -> auth.Principal | None:
+    """Handle OIDC sign-in, callback validation, and session state without ever falling back to demo mode."""
+    existing = st.session_state.get("oidc_principal")
+    if isinstance(existing, auth.Principal) and existing.auth_mode == "oidc":
+        return existing
+
+    try:
+        client = oidc.get_oidc_client("ui")
+    except auth.AuthError as exc:
+        st.markdown(f"## 🏦 {t['title']}")
+        st.error(t["oidc_config_error"].format(error=str(exc)))
+        return None
+
+    qp = st.query_params
+    if "error" in qp:
+        qp.clear()
+        st.session_state["oidc_error"] = t["oidc_failed"]
+    elif "code" in qp or "state" in qp:
+        code = str(qp.get("code") or "")
+        state = str(qp.get("state") or "")
+        qp.clear()
+        try:
+            principal = client.complete_login(code, state)
+        except auth.AuthorizationError:
+            st.session_state["oidc_error"] = t["oidc_forbidden"]
+        except auth.IdPUnavailableError:
+            st.session_state["oidc_error"] = t["oidc_unavailable"]
+        except auth.AuthError:
+            st.session_state["oidc_error"] = t["oidc_failed"]
+        else:
+            st.session_state.pop("oidc_error", None)
+            st.session_state["oidc_principal"] = principal
+            st.session_state.pop("officer_sel", None)
+            st.rerun()
+
+    st.markdown(f"## 🏦 {t['title']}")
+    st.info(t["oidc_prompt"])
+    err = st.session_state.get("oidc_error")
+    if err:
+        st.error(err)
+    try:
+        auth_url, _ = client.begin_login()
+    except auth.AuthError:
+        st.error(t["oidc_unavailable"])
+        return None
+    st.link_button(t["oidc_sign_in"], url=auth_url, type="primary")
+    st.caption(t["oidc_note"])
+    return None
+
+
+def _authenticate(t: dict) -> auth.Principal | None:
+    try:
+        mode = auth.resolve_auth_mode("ui")
+    except auth.AuthConfigError as exc:
+        st.markdown(f"## 🏦 {t['title']}")
+        st.error(t["oidc_config_error"].format(error=str(exc)))
+        return None
+
+    if mode == "oidc":
+        return _authenticate_oidc(t)
+
+    if mode == "demo_pin":
+        if not _unlocked(t):
+            return None
+        return auth.demo_principal("demo_pin")
+
+    return auth.demo_principal("demo_open")
+
+
+def _role_label(t: dict, role: str) -> str:
+    return t.get("roles", {}).get(role, role)
+
+
 def render() -> None:
     t = texts("officer")
-    if not _unlocked(t):
+    principal = _authenticate(t)
+    if principal is None:
         return
     labels = store.STATUS_LABELS[lang()]
     demo_seed.seed()
     head, btn = st.columns([4, 1])
     head.markdown(f"## 🏦 {t['title']}")
-    head.caption(t["branch_locked"] if officer_pin() else t["branch"])
-    if officer_pin() and head.button(t["lock_out"]):
-        st.session_state.pop("officer_ok", None)
-        st.rerun()
-    if btn.button(t["reset"], width="stretch"):
-        demo_seed.seed(force=True)
-        st.session_state.pop("officer_sel", None)
-        st.toast(t["reset_done"])
-        st.rerun()
+    if principal.auth_mode == "oidc":
+        head.caption(
+            t["oidc_branch_banner"].format(
+                branch=principal.branch_id,
+                role=_role_label(t, principal.role),
+                user=principal.display_name or principal.subject,
+            )
+        )
+        if btn.button(t["oidc_sign_out"], width="stretch"):
+            st.session_state.pop("oidc_principal", None)
+            st.session_state.pop("officer_sel", None)
+            st.session_state.pop("oidc_error", None)
+            st.rerun()
+        if principal.role == "auditor":
+            st.info(t["auditor_readonly"])
+    else:
+        head.caption(t["branch_locked"] if officer_pin() else t["branch"])
+        if officer_pin() and head.button(t["lock_out"]):
+            st.session_state.pop("officer_ok", None)
+            st.rerun()
+        if btn.button(t["reset"], width="stretch"):
+            demo_seed.seed(force=True)
+            st.session_state.pop("officer_sel", None)
+            st.toast(t["reset_done"])
+            st.rerun()
 
-    apps = store.list_all()
+    apps = store.list_all(branch_id=principal.branch_id)
     today = datetime.now().date().isoformat()
+    if principal.auth_mode == "oidc" and principal.can_view_audit and principal.branch_id:
+        with st.expander(t["audit_panel"]):
+            rep = store.verify_branch_audit(principal.branch_id)
+            if rep["ok"]:
+                st.success(t["audit_panel_ok"].format(n=rep["events"], apps=rep["applications_checked"], branch=principal.branch_id))
+            else:
+                st.error(t["history_bad"] + "\n\n" + "\n".join(f"- {p}" for p in rep["problems"]))
+            st.download_button(
+                t["audit_export"],
+                store.export_branch_audit(principal.branch_id),
+                file_name=f"credsbanking_audit_{principal.branch_id}_{today}.jsonl",
+                mime="application/x-ndjson",
+            )
     k = st.columns(5)
     kpis = [(len(apps), t["k_files"]), (sum(a["created_at"][:10] == today for a in apps), t["k_new"]),
             (_inr(sum(a["amount"] or 0 for a in apps)), t["k_amount"]),
@@ -150,7 +253,10 @@ def render() -> None:
         st.caption(t["pick"])
         return
 
-    app = store.get(ref)
+    app = store.get(ref, branch_id=principal.branch_id)
+    if not app:
+        st.caption(t["pick"])
+        return
     f = app["file"]
     cf, sc = f.get("cash_flow", {}), f.get("readiness_score", {})
     st.markdown(f"<div class='cs-band'><h3>{app['business_name']} · {app['owner_name']} · {app['ref']}</h3>"
@@ -214,12 +320,26 @@ def render() -> None:
             if fl.get("transactions"):
                 st.dataframe(pd.DataFrame(fl["transactions"]), hide_index=True, width="stretch")
 
+    if not principal.can_update_status:
+        st.caption(t["auditor_readonly"])
+        return
+
     st.markdown(f"#### {t['action']}")
     with st.form(f"act_{ref}"):
         c1, c2 = st.columns([1, 2])
         new_status = c1.selectbox(t["status"], store.STATUSES, index=store.STATUSES.index(app["status"]), format_func=labels.get)
         note = c2.text_input(t["note"], app.get("officer_note") or "")
         if st.form_submit_button(t["save"], type="primary"):
-            store.update_status(ref, new_status, note)
-            st.toast(t["saved"])
-            st.rerun()
+            try:
+                store.update_status(
+                    ref,
+                    new_status,
+                    note,
+                    actor=principal.actor_id,
+                    branch_id=principal.branch_id,
+                )
+            except LookupError:
+                st.error(t["no_match"])
+            else:
+                st.toast(t["saved"])
+                st.rerun()
