@@ -194,3 +194,26 @@ def test_submit_track_and_officer_flow(client, monkeypatch):
     assert seen["status"] == "documents_requested"
     assert seen["officer_note"].startswith("Please share")
     assert client.patch(f"/v1/officer/applications/{ref}", headers=auth, json={"status": "paid"}).status_code == 422
+
+
+def test_trades_endpoint(client):
+    response = client.get("/v1/trades")
+    assert response.status_code == 200
+    trades = response.json()
+    assert isinstance(trades, list)
+    assert trades
+
+    by_key = {trade["key"]: trade for trade in trades}
+
+    assert "tailor" in by_key
+    assert by_key["tailor"]["sector"] == "manufacturing"
+    assert by_key["tailor"]["vishwakarma"] is True
+
+    assert "kirana" in by_key
+    assert by_key["kirana"]["sector"] == "trading"
+    assert by_key["kirana"]["vishwakarma"] is False
+
+    assert all(
+        set(trade) == {"key", "sector", "vishwakarma"}
+        for trade in trades
+    )
