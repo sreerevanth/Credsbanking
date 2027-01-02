@@ -248,7 +248,8 @@ The **CLI** gives the same answers in a terminal:
 credsbanking schemes                                   # every scheme and its sources
 credsbanking check --trade tailor --amount 300000 --existing --age 34 --no-default \
                  --statement data/sample_statement_sunita.csv          # add --lang hi or --json
-credsbanking rules validate                            # check data/schemes.json (CI runs this too)
+credsbanking rules validate                            # human-readable check of data/schemes.json
+credsbanking rules validate --json                     # same validation as machine-readable JSON
 credsbanking audit verify                              # check that no status change was edited afterwards
 ```
 

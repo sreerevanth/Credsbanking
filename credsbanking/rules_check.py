@@ -96,8 +96,10 @@ def validate_rules(rules: Any, *, today: date | None = None) -> Report:
         return report
 
     checked_on = rules.get("checked_on")
-    if not checked_on:
+    if checked_on is None or checked_on == "":
         report.warnings.append("missing 'checked_on' date (when the rules were last verified)")
+    elif not isinstance(checked_on, str):
+        report.errors.append(f"'checked_on' must be YYYY-MM-DD, got {checked_on!r}")
     else:
         try:
             age = ((today or date.today()) - date.fromisoformat(checked_on)).days

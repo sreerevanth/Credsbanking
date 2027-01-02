@@ -7,6 +7,7 @@ Examples::
     credsbanking check --trade tailor --amount 300000 --existing --statement data/sample_statement_sunita.csv
     credsbanking check ... --lang hi --json
     credsbanking rules validate [path/to/schemes.json]
+    credsbanking rules validate --json [path/to/schemes.json]
     credsbanking api --port 8000
 """
 
@@ -69,6 +70,7 @@ def _build_parser() -> argparse.ArgumentParser:
     v = rsub.add_parser("validate", help="Check a rules file for errors and missing translations")
     v.add_argument("path", nargs="?", type=Path)
     v.add_argument("--strict", action="store_true", help="Treat warnings as errors")
+    v.add_argument("--json", action="store_true", help="Machine-readable output")
 
     au = sub.add_parser("audit", help="Check that the status history has not been edited")
     ausub = au.add_subparsers(dest="audit_cmd", required=True)
@@ -178,16 +180,32 @@ def cmd_rules_validate(args: argparse.Namespace, out) -> int:
     path = args.path or rules_path()
     try:
         rules = load_rules(path)
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        if args.json:
+            out.write(json.dumps({
+                "path": str(path),
+                "schemes": 0,
+                "errors": [f"couldn't read {path}: {exc}"],
+                "warnings": [],
+            }, ensure_ascii=False) + "\n")
+            return 2
         out.write(f"✗ couldn't read {path}: {exc}\n")
         return 2
     report = validate_rules(rules)
+    failed = bool(report.errors) or (args.strict and bool(report.warnings))
+    n = len(rules["schemes"]) if isinstance(rules, dict) and isinstance(rules.get("schemes"), list) else 0
+    if args.json:
+        out.write(json.dumps({
+            "path": str(path),
+            "schemes": n,
+            "errors": report.errors,
+            "warnings": report.warnings,
+        }, ensure_ascii=False) + "\n")
+        return 1 if failed else 0
     for e in report.errors:
         out.write(f"ERROR   {e}\n")
     for w in report.warnings:
         out.write(f"warning {w}\n")
-    failed = bool(report.errors) or (args.strict and bool(report.warnings))
-    n = len(rules.get("schemes", [])) if isinstance(rules, dict) else 0
     out.write(f"{'✗' if failed else '✓'} {path}: {n} schemes, {len(report.errors)} errors, "
               f"{len(report.warnings)} warnings\n")
     return 1 if failed else 0
