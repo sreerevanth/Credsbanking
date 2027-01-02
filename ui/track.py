@@ -6,7 +6,7 @@ from datetime import datetime
 
 import streamlit as st
 
-from credsbanking import store
+from credsbanking import lenders, store
 from credsbanking.score import _inr
 from ui.common import case, lang
 from ui.common import t as texts
@@ -32,7 +32,7 @@ def render() -> None:
     if not ref:
         st.caption(t["hint"])
         try:
-            demo = [r["ref"] for r in store.list_all()][:3]
+            demo = [r["ref"] for r in store.list_all(lender_id=lenders.DEMO_LENDER) if r["source"] == "demo"][:3]
         except Exception:
             demo = []
         if demo:
@@ -46,6 +46,8 @@ def render() -> None:
     status = app["status"]
     st.markdown(f"<div class='cs-band'><h3>{app['business_name']} · {app['ref']}</h3>"
                 f"<p>{t['amount']}: {_inr(app['amount'])} · {t['score']}: {app['score']}/100</p></div>", unsafe_allow_html=True)
+    if app["lender"]:
+        st.caption(lenders.label(app["lender"]))
     # progress
     reached = {e["status"] for e in app["events"]}
     current = STEPS.index(status) if status in STEPS else len(STEPS) - 1

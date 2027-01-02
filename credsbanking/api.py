@@ -20,7 +20,6 @@ Officer endpoints are off unless ``CREDSBANKING_OFFICER_TOKEN`` is set; callers 
 
 from __future__ import annotations
 
-import hmac
 import os
 from dataclasses import asdict
 from datetime import date as Date
@@ -30,7 +29,7 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Upload
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import __version__, audit, i18n, store
+from . import __version__, audit, i18n, lenders, store
 from .case import analyze, build_package, submission_kwargs
 from .documents import read_statement_file
 from .models import Applicant, Transaction
@@ -104,6 +103,7 @@ class SubmitRequest(BaseModel):
     applicant: ApplicantIn
     transactions: list[TransactionIn] = Field(..., min_length=1)
     documents_have: list[str] = Field(default_factory=list, examples=[["aadhaar", "pan", "bank_statement"]])
+    lender_id: Optional[str] = Field(None, description="Branch selected by the owner before approval.")
     owner_approved: bool = Field(..., description="Must be true. Set only after the owner has read the draft "
                                                   "and pressed approve in your channel.")
 
@@ -121,7 +121,7 @@ def _txns(items: list[TransactionIn]) -> list[Transaction]:
 
 def _public_application(app: dict) -> dict:
     """What an owner's channel may see when tracking a file."""
-    keep = ("ref", "created_at", "updated_at", "business_name", "amount", "score", "band", "status", "officer_note")
+    keep = ("ref", "created_at", "updated_at", "business_name", "amount", "score", "band", "status", "officer_note", "lender_id", "lender")
     out = {k: app.get(k) for k in keep}
     out["plan"] = app.get("plan", [])
     out["documents"] = app.get("documents", [])
@@ -130,13 +130,17 @@ def _public_application(app: dict) -> dict:
 
 
 def require_officer(authorization: Optional[str] = Header(None)) -> str:
-    token = os.environ.get("CREDSBANKING_OFFICER_TOKEN", "")
-    if not token:
-        raise HTTPException(503, "Officer API is disabled. Set CREDSBANKING_OFFICER_TOKEN to enable it.")
+    try:
+        tokens = lenders.credentials("TOKEN", {lender["id"] for lender in store.list_lenders()})
+    except ValueError as exc:
+        raise HTTPException(503, "Officer API configuration is invalid.") from exc
+    if not tokens:
+        raise HTTPException(503, "Officer API is disabled. Configure an officer token to enable it.")
     scheme, _, given = (authorization or "").partition(" ")
-    if scheme.lower() != "bearer" or not hmac.compare_digest(given.strip(), token):
+    branch = lenders.authenticate(given, tokens) if scheme.lower() == "bearer" else None
+    if not branch:
         raise HTTPException(401, "Missing or wrong officer token.", headers={"WWW-Authenticate": "Bearer"})
-    return "officer"
+    return branch
 
 
 # ---------------------------------------------------------------- app
@@ -186,7 +190,8 @@ def create_app() -> FastAPI:
         applicant = req.applicant.to_applicant()
         results = match_schemes(applicant, lang=req.lang)
         plan = suggest_plan(applicant, results, lang=req.lang)
-        return {"results": [asdict(r) for r in results], "plan": plan}
+        return {"results": [asdict(r) for r in results], "plan": plan,
+                "eligible_lenders": store.eligible_lenders(plan)}
 
     @api.post("/v1/statements/parse", tags=["statements"])
     async def parse_statement(file: UploadFile = File(...)) -> dict:
@@ -207,7 +212,8 @@ def create_app() -> FastAPI:
         score_data = asdict(a.score)
         score_data["emi"] = score_data["emi"] / 100
 
-        return {"profile": asdict(a.profile),"results": [asdict(r) for r in a.results],"plan": a.plan,"score": score_data,}
+        return {"profile": asdict(a.profile), "results": [asdict(r) for r in a.results],
+                "plan": a.plan, "score": score_data, "eligible_lenders": store.eligible_lenders(a.plan)}
 
     @api.post("/v1/applications", status_code=201, tags=["applications"])
     def submit_application(req: SubmitRequest) -> dict:
@@ -215,9 +221,14 @@ def create_app() -> FastAPI:
         if req.owner_approved is not True:
             raise HTTPException(403, "The owner must approve the application before it is sent.")
         pkg = build_package(req.applicant.to_applicant(), _txns(req.transactions), set(req.documents_have))
-        ref = store.submit(**submission_kwargs(pkg), source="api")
+        if not req.lender_id:
+            raise HTTPException(422, "Select a lender before approving the application.")
+        try:
+            ref = store.submit(**submission_kwargs(pkg), source="api", lender_id=req.lender_id)
+        except ValueError as exc:
+            raise HTTPException(422, "Selected lender does not accept every planned scheme.") from exc
         return {"ref": ref, "status": "received", "score": pkg.analysis.score.total,
-                "checklist": pkg.checklist}
+                "lender_id": req.lender_id, "checklist": pkg.checklist}
 
     @api.get("/v1/applications/{ref}", tags=["applications"])
     def track_application(ref: str) -> dict:
@@ -228,17 +239,17 @@ def create_app() -> FastAPI:
         return _public_application(app_)
 
     @api.get("/v1/officer/applications", tags=["officer"])
-    def officer_queue(status: Optional[str] = None, _: str = Depends(require_officer)) -> dict:
-        rows = store.list_all()
+    def officer_queue(status: Optional[str] = None, branch: str = Depends(require_officer)) -> dict:
+        rows = store.list_all(lender_id=branch)
         if status:
             rows = [r for r in rows if r["status"] == status]
         keep = ("ref", "created_at", "updated_at", "business_name", "owner_name", "trade", "district", "state",
-                "amount", "score", "band", "status", "missing_docs", "n_flags", "source")
+                "amount", "score", "band", "status", "missing_docs", "n_flags", "source", "lender_id")
         return {"applications": [{k: r.get(k) for k in keep} for r in rows]}
 
     @api.get("/v1/officer/applications/{ref}", tags=["officer"])
-    def officer_file(ref: str, _: str = Depends(require_officer)) -> dict:
-        app_ = store.get(ref)
+    def officer_file(ref: str, branch: str = Depends(require_officer)) -> dict:
+        app_ = store.get(ref, lender_id=branch)
         if not app_:
             raise HTTPException(404, "No application with that reference.")
         for k in ("plan_json", "file_json", "documents_json"):
@@ -249,11 +260,12 @@ def create_app() -> FastAPI:
         return app_
 
     @api.patch("/v1/officer/applications/{ref}", tags=["officer"])
-    def officer_update(ref: str, upd: StatusUpdate, _: str = Depends(require_officer)) -> dict:
-        if not store.get(ref):
-            raise HTTPException(404, "No application with that reference.")
-        store.update_status(ref.strip().upper(), upd.status, upd.note, actor="officer-api")
-        return _public_application(store.get(ref))
+    def officer_update(ref: str, upd: StatusUpdate, branch: str = Depends(require_officer)) -> dict:
+        try:
+            store.update_status(ref, upd.status, upd.note, actor="officer-api", lender_id=branch)
+        except LookupError as exc:
+            raise HTTPException(404, "No application with that reference.") from exc
+        return _public_application(store.get(ref, lender_id=branch))
 
     return api
 

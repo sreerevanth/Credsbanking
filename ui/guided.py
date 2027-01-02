@@ -152,8 +152,8 @@ def render() -> None:
         c.have_docs = have | ({"quotation"} if c.quotation else set())
         pkg = build_package(c.applicant, c.txns, c.have_docs)
 
-        def submit():
-            ref = store.submit(**submission_kwargs(pkg))
+        def submit(lender_id):
+            ref = store.submit(**submission_kwargs(pkg), lender_id=lender_id)
             c.submitted_ref = ref
             return ref
         render_application(pkg, key="guided", on_submit=submit)

@@ -51,8 +51,9 @@ def _render_reply(i: int, r: dict, agent) -> None:
         if st.button("📦 " + u("nav_track"), key=f"trk{i}"):
             st.switch_page(st.session_state["_pages"]["track"])
     elif kind == "application" and r.get("package"):
-        def submit():
-            replies = agent.offline.approve_and_submit() if hasattr(agent, "offline") else agent.approve_and_submit()
+        def submit(lender_id):
+            base = agent.offline if hasattr(agent, "offline") else agent
+            replies = base.approve_and_submit(lender_id, package=r["package"])
             _push(replies)
             return case().submitted_ref
         render_application(r["package"], key=f"chat{i}", on_submit=submit)
