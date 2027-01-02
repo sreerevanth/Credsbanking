@@ -3,6 +3,7 @@ both the chat and the guided flow."""
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 from decimal import Decimal
@@ -10,7 +11,7 @@ from decimal import Decimal
 import pandas as pd
 import streamlit as st
 
-from credsbanking import i18n
+from credsbanking import i18n, lenders, store
 from credsbanking.agent.offline import CaseState
 from credsbanking.case import analyze
 from credsbanking.schemes import load_rules, localized
@@ -207,20 +208,43 @@ def render_checklist(checklist: list) -> None:
 
 
 def render_application(pkg, key: str, on_submit) -> None:
-    """Checklist, draft, approval gate and submit button. ``on_submit()`` returns a reference."""
+    """Show the exact destination before approval; on_submit(lender_id) returns a reference."""
     st.markdown(f"#### {u('docs_title')}")
     render_checklist(pkg.checklist)
     with st.expander(u("draft_title")):
         st.markdown(pkg.draft_md)
     sent_key = f"sent_{key}"
     if st.session_state.get(sent_key):
-        st.success(u("sent").format(ref=st.session_state[sent_key]))
-        c1, c2 = st.columns(2)
-        c1.download_button(u("dl_md"), pkg.draft_md, file_name="credsbanking_application.md", key=f"dlm_{key}", width="stretch")
-        c2.download_button(u("dl_json"), pkg.file_json, file_name="credsbanking_loan_file.json", key=f"dlj_{key}", width="stretch")
+        ref = st.session_state[sent_key]
+        st.success(u("sent").format(ref=ref))
+        app = store.get(ref)
+        if app:
+            if app["lender"]:
+                st.caption(lenders.label(app["lender"]))
+            c1, c2 = st.columns(2)
+            c1.download_button(u("dl_md"), app["draft_md"], file_name="credsbanking_application.md", key=f"dlm_{key}", width="stretch")
+            c2.download_button(u("dl_json"), app["file_json"], file_name="credsbanking_loan_file.json", key=f"dlj_{key}", width="stretch")
         return
-    ok = st.checkbox(u("approve_box"), key=f"ok_{key}")
+    choices = {lender["id"]: lender for lender in store.eligible_lenders(pkg.analysis.plan)}
+    if not choices:
+        st.warning("No lender accepts every planned scheme." if lang() != "hi" else "कोई बैंक सभी प्रस्तावित योजनाएँ स्वीकार नहीं करता।")
+        return
+    fingerprint = hashlib.sha256((pkg.file_json + pkg.draft_md).encode()).hexdigest()[:16]
+    destination = st.selectbox(
+        "Choose lender and branch" if lang() != "hi" else "बैंक और शाखा चुनें",
+        list(choices), index=None, format_func=lambda id_: lenders.label(choices[id_]),
+        key=f"lender_{key}_{fingerprint}",
+    )
+    if destination is None:
+        st.button(u("approve_btn"), type="primary", disabled=True, key=f"send_{key}")
+        return
+    ok = st.checkbox(f"{u('approve_box')} ({lenders.label(choices[destination])})",
+                     key=f"ok_{key}_{fingerprint}_{destination}")
     if st.button(u("approve_btn"), type="primary", disabled=not ok, key=f"send_{key}"):
-        ref = on_submit()
+        try:
+            ref = on_submit(destination)
+        except ValueError:
+            st.error("The selected branch is no longer eligible. Please choose again." if lang() != "hi" else "चुनी हुई शाखा अब पात्र नहीं है। दोबारा चुनें।")
+            return
         st.session_state[sent_key] = ref
         st.rerun()

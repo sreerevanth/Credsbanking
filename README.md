@@ -100,7 +100,7 @@ Credsbanking is a **borrower-side agent** with a **lender-side workspace**. One 
 
 > All demo data is **synthetic**: a 14-month statement for Sunita, a PDF version of it, a quotation photo, and six fictional businesses in the bank queue.
 
-**Try it in 60 seconds:** open the app → **⚡ See the 60-second demo** → **Prepare my application** → tick the approval box → **Approve and send to bank** → open **🏦 Bank officer** to see it arrive → update its status → check **📦 Track application**.
+**Try it in 60 seconds:** open the app → **⚡ See the 60-second demo** → **Prepare my application** → choose a lender and branch → tick the approval box → **Approve and send to bank** → open **🏦 Bank officer** to see it arrive → update its status → check **📦 Track application**.
 
 ## 🗣️ 15 assistants, one per language
 
@@ -230,12 +230,12 @@ credsbanking api --reload          # interactive docs at http://localhost:8000/d
 | `GET /health` | Version, scheme count, when the rules were last checked |
 | `GET /v1/statuses` | Application status keys and localized English or Hindi labels (defaults to English) |
 | `GET /v1/schemes?lang=hi` | Every scheme with its official sources |
-| `POST /v1/eligibility` | Cited scheme results and a cheapest-first plan for an applicant |
+| `POST /v1/eligibility` | Cited scheme results, a cheapest-first plan and eligible lenders for an applicant |
 | `POST /v1/statements/parse` | Read a CSV/PDF statement (in memory, not stored) into transactions and a cash-flow profile |
-| `POST /v1/analyze` | Profile + scheme results + plan + explainable readiness score |
-| `POST /v1/applications` | Send a file to the bank queue. **Refused unless `owner_approved: true`** |
-| `GET /v1/applications/{ref}` | Owner-side tracking: status, officer note, timeline |
-| `GET/PATCH /v1/officer/applications…` | Officer queue and status updates. Off unless `CREDSBANKING_OFFICER_TOKEN` is set; send `Authorization: Bearer <token>` |
+| `POST /v1/analyze` | Profile + scheme results + plan + explainable readiness score + eligible lenders |
+| `POST /v1/applications` | Send a file to the bank queue. **Requires an eligible `lender_id` and `owner_approved: true`** |
+| `GET /v1/applications/{ref}` | Owner-side tracking: destination branch, status, officer note, timeline |
+| `GET/PATCH /v1/officer/applications…` | Branch-specific officer queue and status updates. Set `CREDSBANKING_OFFICER_TOKENS` (or the legacy demo token); send `Authorization: Bearer <token>` |
 
 ```bash
 curl -s localhost:8000/v1/eligibility -H 'content-type: application/json' \

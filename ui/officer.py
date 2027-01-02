@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-import hmac
-import os
+import hashlib
 from datetime import datetime
 from html import escape
 
 import pandas as pd
 import streamlit as st
 
-from credsbanking import audit, demo_seed, store
+from credsbanking import audit, demo_seed, lenders, store
 from credsbanking.score import _inr
 from ui.common import lang
 from ui.common import t as texts
@@ -27,46 +26,65 @@ def _ago(iso: str) -> str:
     return texts("officer")["days_ago"].format(n=days)
 
 
-def officer_pin() -> str:
-    """The PIN that guards this page, from ``CREDSBANKING_OFFICER_PIN``. Empty means demo mode (no lock)."""
-    return os.environ.get("CREDSBANKING_OFFICER_PIN", "").strip()
-
-
-def _unlocked(t: dict) -> bool:
-    pin = officer_pin()
-    if not pin or st.session_state.get("officer_ok"):
-        return True
+def _unlocked(t: dict) -> tuple[str | None, bool]:
+    """Return the authenticated branch and whether credentials are configured."""
+    try:
+        pins = lenders.credentials("PIN", {lender["id"] for lender in store.list_lenders()})
+    except ValueError:
+        st.error("Officer PIN configuration is invalid." if lang() != "hi" else "अधिकारी का पिन कॉन्फ़िगरेशन अमान्य है।")
+        return None, True
+    if not pins:
+        return lenders.DEMO_LENDER, False
+    current = st.session_state.get("officer_branch")
+    if current in pins:
+        digest = hashlib.sha256(pins[current].encode()).hexdigest()
+        if (st.session_state.get("officer_pin_digest") == digest
+                and lenders.authenticate(pins[current], pins) == current):
+            return current, True
+    st.session_state.pop("officer_branch", None)
+    st.session_state.pop("officer_sel", None)
     st.markdown(f"## 🏦 {t['title']}")
     st.info(t["lock"])
     with st.form("officer_lock"):
         given = st.text_input(t["pin"], type="password")
         if st.form_submit_button(t["unlock"]):
-            if hmac.compare_digest(given.strip(), pin):
-                st.session_state.officer_ok = True
+            branch = lenders.authenticate(given, pins)
+            if branch:
+                st.session_state.officer_branch = branch
+                st.session_state.officer_pin_digest = hashlib.sha256(pins[branch].encode()).hexdigest()
                 st.rerun()
             st.error(t["bad_pin"])
-    return False
+    return None, True
 
 
 def render() -> None:
     t = texts("officer")
-    if not _unlocked(t):
+    branch, locked = _unlocked(t)
+    if branch is None:
         return
     labels = store.STATUS_LABELS[lang()]
-    demo_seed.seed()
+    if branch == lenders.DEMO_LENDER:
+        demo_seed.seed()
     head, btn = st.columns([4, 1])
     head.markdown(f"## 🏦 {t['title']}")
-    head.caption(t["branch_locked"] if officer_pin() else t["branch"])
-    if officer_pin() and head.button(t["lock_out"]):
-        st.session_state.pop("officer_ok", None)
-        st.rerun()
-    if btn.button(t["reset"], width="stretch"):
-        demo_seed.seed(force=True)
+    destination = next(lender for lender in store.list_lenders() if lender["id"] == branch)
+    head.caption(lenders.label(destination))
+    if locked and head.button(t["lock_out"]):
+        st.session_state.pop("officer_branch", None)
+        st.session_state.pop("officer_pin_digest", None)
         st.session_state.pop("officer_sel", None)
-        st.toast(t["reset_done"])
         st.rerun()
+    if branch == lenders.DEMO_LENDER and btn.button(t["reset"], width="stretch"):
+        try:
+            demo_seed.seed(force=True)
+        except ValueError:
+            st.error("Demo reset is unavailable when the store contains non-demo files." if lang() != "hi" else "वास्तविक फ़ाइलें होने पर डेमो रीसेट नहीं हो सकता।")
+        else:
+            st.session_state.pop("officer_sel", None)
+            st.toast(t["reset_done"])
+            st.rerun()
 
-    apps = store.list_all()
+    apps = store.list_all(lender_id=branch)
     today = datetime.now().date().isoformat()
     k = st.columns(5)
     kpis = [(len(apps), t["k_files"]), (sum(a["created_at"][:10] == today for a in apps), t["k_new"]),
@@ -92,14 +110,16 @@ def render() -> None:
                          column_config={t["cols"]["score"]: st.column_config.ProgressColumn(t["cols"]["score"], min_value=0, max_value=100, format="%d")},
                          key="queue_table")
     rows = event.selection.rows if event and event.selection else []
-    if rows:
+    if rows and 0 <= rows[0] < len(apps):
         st.session_state.officer_sel = apps[rows[0]]["ref"]
     ref = st.session_state.get("officer_sel")
     if not ref or not any(a["ref"] == ref for a in apps):
         st.caption(t["pick"])
         return
 
-    app = store.get(ref)
+    app = store.get(ref, lender_id=branch)
+    if app is None:
+        return
     f = app["file"]
     cf, sc = f.get("cash_flow", {}), f.get("readiness_score", {})
     st.markdown(f"<div class='cs-band'><h3>{app['business_name']} · {app['owner_name']} · {app['ref']}</h3>"
@@ -169,6 +189,6 @@ def render() -> None:
         new_status = c1.selectbox(t["status"], store.STATUSES, index=store.STATUSES.index(app["status"]), format_func=labels.get)
         note = c2.text_input(t["note"], app.get("officer_note") or "")
         if st.form_submit_button(t["save"], type="primary"):
-            store.update_status(ref, new_status, note)
+            store.update_status(ref, new_status, note, lender_id=branch)
             st.toast(t["saved"])
             st.rerun()

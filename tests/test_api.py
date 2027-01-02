@@ -21,6 +21,7 @@ SUNITA = dict(business_name="Sunita Tailoring Works", owner_name="Sunita", trade
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("CREDSBANKING_DB", str(tmp_path / "api.db"))
     monkeypatch.delenv("CREDSBANKING_OFFICER_TOKEN", raising=False)
+    monkeypatch.delenv("CREDSBANKING_OFFICER_TOKENS", raising=False)
     return TestClient(create_app())
 
 
@@ -112,7 +113,8 @@ def test_submit_requires_owner_approval(client, txns):
 
 def test_submit_track_and_officer_flow(client, txns, monkeypatch):
     r = client.post("/v1/applications", json={"applicant": SUNITA, "transactions": txns,
-                                              "documents_have": ["aadhaar", "pan"], "owner_approved": True})
+                                              "documents_have": ["aadhaar", "pan"], "owner_approved": True,
+                                              "lender_id": "demo-bhilwara"})
     assert r.status_code == 201
     ref = r.json()["ref"]
 
@@ -141,3 +143,49 @@ def test_submit_track_and_officer_flow(client, txns, monkeypatch):
     assert seen["status"] == "documents_requested"
     assert seen["officer_note"].startswith("Please share")
     assert client.patch(f"/v1/officer/applications/{ref}", headers=auth, json={"status": "paid"}).status_code == 422
+
+
+def test_lender_selection_and_officer_isolation(client, txns, monkeypatch):
+    data = {"applicant": SUNITA, "transactions": txns, "owner_approved": True}
+    eligible = client.post("/v1/analyze", json=data).json()["eligible_lenders"]
+    assert {l["id"] for l in eligible} == {"demo-bhilwara", "demo-ajmer"}
+    for invalid in (None, "unknown", "demo-jaipur"):
+        assert client.post("/v1/applications", json={**data, "lender_id": invalid}).status_code == 422
+    assert store.count() == 0
+    ref_a = client.post("/v1/applications", json={**data, "lender_id": "demo-ajmer"}).json()["ref"]
+    ref_b = client.post("/v1/applications", json={**data, "lender_id": "demo-bhilwara"}).json()["ref"]
+    assert store.get(ref_a)["file"]["lender"]["id"] == "demo-ajmer"
+    assert "Ajmer" in store.get(ref_a)["draft_md"]
+    assert "Ajmer" in store.get(ref_a)["events"][0]["note"]
+    assert client.get(f"/v1/applications/{ref_a}").json()["lender_id"] == "demo-ajmer"
+
+    monkeypatch.setenv("CREDSBANKING_OFFICER_TOKENS", '{"demo-ajmer":"token-a","demo-bhilwara":"token-b"}')
+    for token, own, foreign in (("token-a", ref_a, ref_b), ("token-b", ref_b, ref_a)):
+        auth = {"Authorization": f"Bearer {token}"}
+        queue = client.get("/v1/officer/applications", headers=auth).json()["applications"]
+        assert [r["ref"] for r in queue] == [own]
+        assert client.get(f"/v1/officer/applications/{own}", headers=auth).status_code == 200
+        assert client.get(f"/v1/officer/applications/{foreign}", headers=auth).status_code == 404
+        assert client.patch(f"/v1/officer/applications/{foreign}", headers=auth,
+                            json={"status": "sanctioned"}).status_code == 404
+        assert store.get(foreign)["status"] == "received"
+
+    assert client.patch(f"/v1/officer/applications/{ref_a}", headers={"Authorization": "Bearer token-a"},
+                        json={"status": "under_review"}).status_code == 200
+    assert store.get(ref_a)["status"] == "under_review"
+    assert store.get(ref_b)["status"] == "received"
+    monkeypatch.delenv("CREDSBANKING_OFFICER_TOKENS")
+    monkeypatch.setenv("CREDSBANKING_OFFICER_TOKEN", "old-token")
+    legacy = {"Authorization": "Bearer old-token"}
+    assert client.get(f"/v1/officer/applications/{ref_a}", headers=legacy).status_code == 404
+    assert client.get(f"/v1/officer/applications/{ref_b}", headers=legacy).status_code == 200
+
+
+@pytest.mark.parametrize("config, expected", [
+    ("not-json", 503), ('{"invalid":"token"}', 503),
+    ('{"demo-ajmer":"token","demo-bhilwara":"token"}', 401),
+])
+def test_branch_credentials_fail_closed(client, monkeypatch, config, expected):
+    monkeypatch.setenv("CREDSBANKING_OFFICER_TOKENS", config)
+    assert client.get("/v1/officer/applications",
+                      headers={"Authorization": "Bearer token"}).status_code == expected

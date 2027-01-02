@@ -52,7 +52,7 @@ def test_english_conversation_end_to_end():
     assert results["stand_up_india"] == "not_fit"
     replies = run(agent, ["Prepare my application", "Sunita", "Sunita Tailoring Works"])
     assert replies[-1]["kind"] == "application"
-    submitted = agent.approve_and_submit()
+    submitted = agent.approve_and_submit("demo-bhilwara")
     assert submitted[0]["kind"] == "submitted" and agent.s.submitted_ref.startswith("CB-")
 
 

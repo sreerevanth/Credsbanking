@@ -250,11 +250,11 @@ class OfflineAgent:
             return out + self._prepare_application()
         return out
 
-    def approve_and_submit(self) -> list[dict]:
+    def approve_and_submit(self, lender_id: str, package=None) -> list[dict]:
         from .. import store
         from ..case import submission_kwargs
-        pkg = build_package(self.s.applicant, self.s.txns, self.s.have_docs)
-        ref = store.submit(**submission_kwargs(pkg))
+        pkg = package if package is not None else build_package(self.s.applicant, self.s.txns, self.s.have_docs)
+        ref = store.submit(**submission_kwargs(pkg), lender_id=lender_id)
         self.s.submitted_ref = ref
         self.s.stage = "submitted"
         return [self._reply(self.t["submitted"].format(ref=ref), kind="submitted")]

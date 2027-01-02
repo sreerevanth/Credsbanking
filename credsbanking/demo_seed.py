@@ -72,7 +72,7 @@ def seed(path: Optional[Path] = None, force: bool = False) -> int:
     if store.count(path) and not force:
         return 0
     if force:
-        store.reset(path)
+        store.reset_demo(path)
     rng = random.Random(42)
     added = 0
     for i, (applicant, rhythm, have, status, note, days) in enumerate(DEMO_CASES):
