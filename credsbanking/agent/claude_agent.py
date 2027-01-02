@@ -23,7 +23,7 @@ from typing import Optional
 from .. import i18n
 from ..assistants import assistant_for
 from ..case import analyze, build_package
-from ..schemes import load_rules
+from ..schemes import find_scheme
 from ..statement import read_statement
 from .offline import CaseState, OfflineAgent
 
@@ -55,9 +55,9 @@ TOOLS = [
     {"name": "analyze_case", "description": "Run the cash-flow profile, scheme rule engine and readiness score. Needs trade, loan_amount, is_new_unit and a statement. Shows result cards to the owner.",
      "input_schema": {"type": "object", "properties": {}}},
     {"name": "explain_scheme", "description": "Get the official rules, benefits and sources for one scheme.",
-     "input_schema": {"type": "object", "properties": {"scheme_id": {"type": "string", "enum": [
-         "pm_vishwakarma_t1", "pmmy_shishu", "pmmy_kishore", "pmmy_tarun", "pmmy_tarun_plus", "pmegp",
-         "stand_up_india", "cgfmu", "cgtmse"]}}, "required": ["scheme_id"]}},
+     "input_schema": {"type": "object", "properties": {"scheme_id": {"type": "string",
+         "description": "An id from analyze_case, which also has the owner's state schemes, or one of: pm_vishwakarma_t1, "
+                        "pmmy_shishu, pmmy_kishore, pmmy_tarun, pmmy_tarun_plus, pmegp, stand_up_india, cgfmu, cgtmse"}}, "required": ["scheme_id"]}},
     {"name": "prepare_application", "description": "Draft the loan application and document checklist for the owner to review. Needs owner_name and business_name.",
      "input_schema": {"type": "object", "properties": {}}},
 ]
@@ -138,7 +138,7 @@ class ClaudeAgent:
                      {"kind": "score", "text": "", "quick": []}]
             payload = {
                 "profile": {k: v for k, v in asdict(a.profile).items() if k != "monthly"},
-                "schemes": [{"id": r.scheme_id, "name": r.name, "status": r.status, "covers": r.covers_amount,
+                "schemes": [{"id": r.scheme_id, "name": r.name, "status": r.status, "covers": r.covers_amount, "rules": r.pack,
                              "criteria": [{"text": c.text, "status": c.status, "source": c.source_url} for c in r.criteria],
                              "note": r.status_note} for r in a.results],
                 "plan": a.plan,
@@ -147,7 +147,7 @@ class ClaudeAgent:
             }
             return json.dumps(payload, ensure_ascii=False, default=str), cards
         if name == "explain_scheme":
-            rule = next((r for r in load_rules()["schemes"] if r["id"] == args.get("scheme_id")), None)
+            rule = find_scheme(args.get("scheme_id") or "")
             return json.dumps(rule or {"error": "unknown scheme"}, ensure_ascii=False), cards
         if name == "prepare_application":
             if s.analysis is None:

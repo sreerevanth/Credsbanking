@@ -21,7 +21,7 @@ from typing import Optional
 from .. import i18n
 from ..case import Analysis, analyze, build_package
 from ..models import Applicant
-from ..schemes import load_rules, localized
+from ..schemes import find_scheme, localized, rules_for
 from ..score import _inr
 from .nlu import (
     TRADE_SECTOR,
@@ -288,7 +288,7 @@ class OfflineAgent:
             return [self._reply(t["privacy"])] + self._continue()
         if (re.search(r"which schemes|what schemes|schemes exist|kaun.?si yojana|कौन-सी योजना|कौन सी योजना", low)
                 or intent(text, "schemes")):
-            rules = load_rules()
+            rules = rules_for(self.s.applicant.state)
             rows = "\n".join(f"- **{localized(r, 'name', self.s.lang)}**: {localized(r, 'summary', self.s.lang)}"
                              for r in rules["schemes"] if r["id"] not in ("pmmy_shishu", "pmmy_tarun", "pmmy_tarun_plus"))
             return [self._reply(t["schemes_list"].format(rows=rows))] + self._continue()
@@ -308,14 +308,16 @@ class OfflineAgent:
             return self._prepare_application()
         return None
 
-    @staticmethod
-    def _scheme_in(text: str) -> Optional[str]:
+    def _scheme_in(self, text: str) -> Optional[str]:
         low = normalize(text).lower()
-        return next((sid for sid, pat in SCHEME_WORDS.items() if re.search(pat, low) or has_text(text, scheme_words(sid))),
-                    None)
+        for sid, pat in SCHEME_WORDS.items():
+            if re.search(pat, low) or has_text(text, scheme_words(sid)):
+                return sid
+        state_schemes = (r for r in rules_for(self.s.applicant.state)["schemes"] if r.get("pack"))
+        return next((r["id"] for r in state_schemes if has_text(text, r.get("also_called", []))), None)
 
     def _scheme_info(self, sid: str) -> dict:
-        rule = next(r for r in load_rules()["schemes"] if r["id"] == sid)
+        rule = find_scheme(sid)
         lang = self.s.lang
         src = " · ".join(f"[{s['title']}]({s['url']})" for s in rule["sources"])
         return self._reply(f"**{localized(rule, 'name', lang)}**: {localized(rule, 'summary', lang)}\n\n"

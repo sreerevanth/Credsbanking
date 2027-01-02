@@ -150,13 +150,14 @@ def _scheme_card(r) -> str:
     covers = f" · {u('covers')} {_inr(r.covers_amount)}" if r.covers_amount and r.status != "not_fit" else ""
     rate = f" · ~{r.indicative_rate:g}% {u('a_year')}" if r.indicative_rate else ""
     kind = f" · {u('guarantee')}" if r.kind == "guarantee" else ""
+    state = f" · 📍 {r.pack_name} ({r.rules_checked_on})" if r.pack_name else ""
     crit = "".join(
         f"<div class='crit {c.status}'>{c.text} <a href='{c.source_url}' target='_blank'>[{c.source_title}]</a>"
         + (f"<br><span class='small'>→ {c.fix}</span>" if c.fix and c.status != "pass" else "") + "</div>"
         for c in r.criteria)
     note = f"<div class='small' style='margin-top:6px'>⚠️ {r.status_note}</div>" if r.status_note else ""
     return (f"<div class='cs-card'><span class='pill {r.status}'>{u('status')[r.status]}</span>"
-            f"<h4 style='margin:8px 0 2px'>{r.name}</h4><div class='small'>{r.scheme}{kind}{rate}{covers}</div>"
+            f"<h4 style='margin:8px 0 2px'>{r.name}</h4><div class='small'>{r.scheme}{kind}{rate}{covers}{state}</div>"
             f"<p style='margin:8px 0'>{r.benefit}</p>{crit}{note}"
             f"<div class='small' style='margin-top:8px'>{u('apply_via')}: {r.apply_via}</div></div>")
 

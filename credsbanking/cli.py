@@ -22,9 +22,18 @@ from typing import Optional
 
 from . import __version__, i18n
 from .models import Applicant
-from .rules_check import validate_rules
-from .schemes import load_rules, localized, match_schemes, rules_path, suggest_plan
+from .rules_check import validate_pack, validate_rules
+from .schemes import (
+    load_rules,
+    localized,
+    match_schemes,
+    pack_paths,
+    rules_for,
+    rules_path,
+    suggest_plan,
+)
 from .score import _inr
+from .states import state_key
 
 STATUS_MARK = {"eligible": "✅", "needs_info": "❔", "not_fit": "✖"}
 CRIT_MARK = {"pass": "✓", "fail": "✗", "unknown": "?"}
@@ -44,6 +53,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("schemes", help="List the schemes Credsbanking knows, with their sources")
+    s.add_argument("--state", default="", help="Add the schemes of this state, e.g. Gujarat")
     s.add_argument("--lang", choices=i18n.languages(), default="en")
     s.add_argument("--json", action="store_true")
 
@@ -55,6 +65,8 @@ def _build_parser() -> argparse.ArgumentParser:
     c.add_argument("--gender", choices=["female", "male", "other"])
     c.add_argument("--category", dest="social_category", choices=["general", "obc", "sc", "st"])
     c.add_argument("--area", choices=["urban", "rural"])
+    c.add_argument("--state", default="", help="e.g. Gujarat. Also checks that state's own schemes, if there is a pack")
+    c.add_argument("--years", dest="years_in_business", type=float, help="Years in this line of work")
     unit = c.add_mutually_exclusive_group()
     unit.add_argument("--new", dest="is_new_unit", action="store_true", default=None, help="A new business")
     unit.add_argument("--existing", dest="is_new_unit", action="store_false", help="An existing business")
@@ -67,8 +79,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
     r = sub.add_parser("rules", help="Work with the scheme rules file")
     rsub = r.add_subparsers(dest="rules_cmd", required=True)
-    v = rsub.add_parser("validate", help="Check a rules file for errors and missing translations")
-    v.add_argument("path", nargs="?", type=Path)
+    v = rsub.add_parser("validate", help="Check the rules for errors and missing translations")
+    v.add_argument("path", nargs="?", type=Path, help="One file (default: the national rules and every state pack)")
     v.add_argument("--strict", action="store_true", help="Treat warnings as errors")
     v.add_argument("--json", action="store_true", help="Machine-readable output")
 
@@ -105,13 +117,18 @@ def _applicant(args: argparse.Namespace) -> Applicant:
     return Applicant(trade=args.trade, sector=args.sector, loan_amount=args.amount, age=args.age, gender=args.gender,
                      social_category=args.social_category, area=args.area, is_new_unit=args.is_new_unit,
                      udyam_registered=args.udyam, has_default=args.default,
-                     vishwakarma_trained=args.vishwakarma_trained)
+                     vishwakarma_trained=args.vishwakarma_trained, state=args.state,
+                     years_in_business=args.years_in_business)
 
 
 def cmd_schemes(args: argparse.Namespace, out) -> int:
-    rules = load_rules()
+    rules = rules_for(args.state)
     if args.json:
-        items = rules["schemes"]
+        items = [
+            {**s, "pack": state_key(s["pack"]["state"]) if s.get("pack") else "national",
+             "rules_checked_on": (s.get("pack") or rules).get("checked_on", "")}
+            for s in rules["schemes"]
+        ]
         if args.lang != "en":
             items = [
                 {**s, **{k: localized(s, k, args.lang) for k in ("name", "summary", "benefit") if k in s}}
@@ -126,6 +143,8 @@ def cmd_schemes(args: argparse.Namespace, out) -> int:
         rate = f"~{s['indicative_rate']}%" if s.get("indicative_rate") else ""
         out.write(f"• {localized(s, 'name', args.lang)}  [{s['kind']}] {cap} {rate}\n"
                   f"  {localized(s, 'summary', args.lang)}\n")
+        if s.get("pack"):
+            out.write(f"  rules: {s['pack']['state']} pack, checked on {s['pack']['checked_on']}\n")
         for src in s.get("sources", []):
             out.write(f"  ↳ {src['title']}: {src['url']}\n")
         out.write("\n")
@@ -163,6 +182,7 @@ def cmd_check(args: argparse.Namespace, out) -> int:
                 out.write(f"      → {c.fix}\n")
         if r.criteria:
             out.write(f"    source: {r.criteria[0].source_url}\n")
+        out.write(f"    rules: {r.pack_name + ' pack' if r.pack_name else 'national'}, checked on {r.rules_checked_on}\n")
     if plan:
         out.write("\nCheapest-first plan:\n")
         for p in plan:
@@ -178,37 +198,48 @@ def cmd_check(args: argparse.Namespace, out) -> int:
 
 def cmd_rules_validate(args: argparse.Namespace, out) -> int:
     path = args.path or rules_path()
-    try:
-        rules = load_rules(path)
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        if args.json:
-            out.write(json.dumps({
-                "path": str(path),
-                "schemes": 0,
-                "errors": [f"couldn't read {path}: {exc}"],
-                "warnings": [],
-            }, ensure_ascii=False) + "\n")
-            return 2
-        out.write(f"✗ couldn't read {path}: {exc}\n")
-        return 2
-    report = validate_rules(rules)
-    failed = bool(report.errors) or (args.strict and bool(report.warnings))
-    n = len(rules["schemes"]) if isinstance(rules, dict) and isinstance(rules.get("schemes"), list) else 0
+    packs = {} if args.path else pack_paths()
+    if args.path and args.path.resolve().parent == (rules_path().parent / "packs").resolve():
+        packs, path = {args.path.stem: args.path}, None
+    found = {"path": str(args.path or path), "schemes": 0, "errors": [], "warnings": []}
+    taken: dict[str, str] = {}
+    worst = 0
+
+    def say(text: str) -> None:
+        if not args.json:
+            out.write(text + "\n")
+
+    for name, file in [(None, path)] * (path is not None) + list(packs.items()):
+        # With several files in one list, a pack's problems need to say which pack they are in.
+        where = f"{file.name}: " if name and not args.path else ""
+        try:
+            rules = load_rules(file)
+        except (OSError, ValueError) as exc:
+            found["errors"].append(f"couldn't read {file}: {exc}")
+            say(f"✗ couldn't read {file}: {exc}")
+            worst = 2
+            continue
+        if name is None:
+            report = validate_rules(rules)
+            if report.ok:
+                taken.update({f"id {s['id']}": file.name for s in rules["schemes"]})
+        else:
+            report = validate_pack(rules, name, taken=taken)
+        for e in report.errors:
+            say(f"ERROR   {e}")
+        for w in report.warnings:
+            say(f"warning {w}")
+        failed = bool(report.errors) or (args.strict and bool(report.warnings))
+        n = len(rules["schemes"]) if isinstance(rules, dict) and isinstance(rules.get("schemes"), list) else 0
+        say(f"{'✗' if failed else '✓'} {file}: {n} schemes, {len(report.errors)} errors, "
+            f"{len(report.warnings)} warnings")
+        found["schemes"] += n
+        found["errors"] += [where + e for e in report.errors]
+        found["warnings"] += [where + w for w in report.warnings]
+        worst = max(worst, int(failed))
     if args.json:
-        out.write(json.dumps({
-            "path": str(path),
-            "schemes": n,
-            "errors": report.errors,
-            "warnings": report.warnings,
-        }, ensure_ascii=False) + "\n")
-        return 1 if failed else 0
-    for e in report.errors:
-        out.write(f"ERROR   {e}\n")
-    for w in report.warnings:
-        out.write(f"warning {w}\n")
-    out.write(f"{'✗' if failed else '✓'} {path}: {n} schemes, {len(report.errors)} errors, "
-              f"{len(report.warnings)} warnings\n")
-    return 1 if failed else 0
+        out.write(json.dumps(found, ensure_ascii=False) + "\n")
+    return worst
 
 
 def cmd_api(args: argparse.Namespace, out) -> int:

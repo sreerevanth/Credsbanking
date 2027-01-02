@@ -35,7 +35,8 @@ from .case import analyze, build_package, submission_kwargs
 from .documents import read_statement_file
 from .models import Applicant, Transaction
 from .profile import build_profile
-from .schemes import load_rules, localized, match_schemes, suggest_plan
+from .schemes import load_rules, localized, match_schemes, pack_paths, rules_for, suggest_plan
+from .states import state_key
 
 Lang = Literal[tuple(i18n.languages())]  # every language with a locale file
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -161,7 +162,7 @@ def create_app() -> FastAPI:
     def health() -> dict:
         rules = load_rules()
         return {"status": "ok", "version": __version__, "rules_checked_on": rules.get("checked_on"),
-                "schemes": len(rules["schemes"])}
+                "schemes": len(rules["schemes"]), "state_packs": list(pack_paths())}
 
     @api.get("/v1/statuses", tags=["meta"])
     def statuses(lang: Literal["en", "hi"] = Query("en")) -> list[dict[str, str]]:
@@ -173,14 +174,18 @@ def create_app() -> FastAPI:
         ]
 
     @api.get("/v1/schemes", tags=["schemes"])
-    def schemes(lang: Lang = Query("en")) -> dict:
-        rules = load_rules()
+    def schemes(lang: Lang = Query("en"),
+                state: str = Query("", description="Add this state's own schemes, e.g. Gujarat")) -> dict:
+        """The national schemes, and those of a state if there is a pack for it."""
+        rules = rules_for(state)
         def pick(s: dict, k: str) -> str:
             return localized(s, k, lang)
         items = [{"id": s["id"], "scheme": s["scheme"], "name": pick(s, "name"), "kind": s["kind"],
                   "summary": pick(s, "summary"), "benefit": pick(s, "benefit"),
                   "max_amount": s.get("max_amount"), "indicative_rate": s.get("indicative_rate"),
-                  "tenure_months": s.get("tenure_months"), "sources": s.get("sources", [])}
+                  "tenure_months": s.get("tenure_months"), "sources": s.get("sources", []),
+                  "pack": state_key(s["pack"]["state"]) if s.get("pack") else "national",
+                  "checked_on": (s.get("pack") or rules).get("checked_on")}
                  for s in rules["schemes"]]
         return {"checked_on": rules.get("checked_on"), "disclaimer": localized(rules, "disclaimer", lang),
                 "schemes": items}

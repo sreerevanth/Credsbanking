@@ -1,10 +1,10 @@
-"""Validate ``data/schemes.json`` so a bad edit can never reach users.
+"""Validate ``data/schemes.json`` and the state packs so a bad edit can never reach users.
 
 Every scheme rule Credsbanking shows must be well-formed and cite an official source.
 This module checks the structure; ``tests/test_rules_check.py`` and CI run it on
 every pull request, and contributors can run it locally::
 
-    credsbanking rules validate            # checks the bundled data/schemes.json
+    credsbanking rules validate            # checks data/schemes.json and every pack in data/packs
     credsbanking rules validate my.json    # checks another file
 
 ``validate_rules`` returns two lists: **errors** (the file is unsafe to use) and
@@ -19,6 +19,7 @@ from typing import Any
 
 from . import i18n
 from .models import Applicant
+from .states import STATES, state_key
 
 OPERATORS = {"eq", "in", "gte", "lte", "between"}
 KINDS = {"loan", "guarantee"}
@@ -88,8 +89,12 @@ def _check_sources(scheme: dict, where: str, report: Report) -> int:
     return len(sources)
 
 
-def validate_rules(rules: Any, *, today: date | None = None) -> Report:
-    """Check a loaded rules document. Never raises on bad data; reports instead."""
+def validate_rules(rules: Any, *, today: date | None = None, languages: tuple[str, ...] = LANGUAGES,
+                   state_pack: bool = False) -> Report:
+    """Check a loaded rules document. Never raises on bad data; reports instead.
+
+    A missing translation is a warning for each of ``languages``.
+    """
     report = Report()
     if not isinstance(rules, dict) or not isinstance(rules.get("schemes"), list):
         report.errors.append("top level must be an object with a 'schemes' list")
@@ -105,11 +110,11 @@ def validate_rules(rules: Any, *, today: date | None = None) -> Report:
             age = ((today or date.today()) - date.fromisoformat(checked_on)).days
             if age > MAX_AGE_DAYS:
                 report.warnings.append(f"rules were last checked {age} days ago ({checked_on}); please re-verify")
-        except ValueError:
+        except (ValueError, TypeError):
             report.errors.append(f"'checked_on' must be YYYY-MM-DD, got {checked_on!r}")
 
     for key in ("c_expired", "c_expired_fix"):
-        for lang in LANGUAGES:
+        for lang in languages:
             if rules.get(key) and not rules.get(f"{key}_{lang}"):
                 report.warnings.append(f"no '{key}_{lang}' translation")
     if any("valid_until" in s for s in rules["schemes"] if isinstance(s, dict)) and "{date}" not in rules.get("c_expired", ""):
@@ -134,6 +139,8 @@ def validate_rules(rules: Any, *, today: date | None = None) -> Report:
         if scheme.get("kind") == "loan":
             for num in ("max_amount", "indicative_rate", "tenure_months"):
                 val = scheme.get(num)
+                if val is None and state_pack and num != "max_amount":
+                    continue  # many states publish no rate; such a loan is shown but never put in a plan
                 if val is None:
                     report.warnings.append(f"{where}: loan has no '{num}' (plans and EMIs use a default)")
                 elif not isinstance(val, (int, float)) or val <= 0:
@@ -153,7 +160,7 @@ def validate_rules(rules: Any, *, today: date | None = None) -> Report:
             if when < (today or date.today()):
                 report.warnings.append(f"{where}: {key} {when.isoformat()} has passed; {why}")
 
-        for lang in LANGUAGES:
+        for lang in languages:
             for key in TRANSLATED_SCHEME_KEYS:
                 if scheme.get(key) and not scheme.get(f"{key}_{lang}"):
                     report.warnings.append(f"{where}: no '{key}_{lang}' translation")
@@ -178,12 +185,61 @@ def validate_rules(rules: Any, *, today: date | None = None) -> Report:
                 _check_condition(crit["check"], f"{cwhere}.check", report)
             if "when" in crit:
                 _check_condition(crit["when"], f"{cwhere}.when", report)
+            if crit.get("otherwise", "needs_info") != "needs_info":
+                report.errors.append(f"{cwhere}: 'otherwise' can only be \"needs_info\", got {crit['otherwise']!r}")
             src = crit.get("source", 0)
             if not isinstance(src, int) or not (0 <= src < max(n_sources, 1)):
                 report.errors.append(f"{cwhere}: 'source' {src!r} doesn't point at one of the scheme's sources")
-            for lang in LANGUAGES:
+            for lang in languages:
                 for key in ("text", "fix"):
                     if crit.get(key) and not crit.get(f"{key}_{lang}"):
                         report.warnings.append(f"{cwhere}: no '{key}_{lang}' translation")
 
+    return report
+
+
+def validate_pack(pack: Any, name: str, *, taken: dict[str, str] | None = None, today: date | None = None) -> Report:
+    """Check a state pack: the same rules, and that it is clear which state it is for.
+
+    ``name`` is its file name without ``.json``. ``taken`` maps the scheme and spelling ids of the files
+    checked before it to those files; this pack's own are added to it.
+    """
+    wanted = pack.get("languages") if isinstance(pack, dict) else None
+    known = isinstance(wanted, list) and all(lang in LANGUAGES for lang in wanted)
+    report = validate_rules(pack, today=today, languages=tuple(wanted) if known else (), state_pack=True)
+    if not isinstance(pack, dict) or not isinstance(pack.get("schemes"), list):
+        return report
+
+    if not pack.get("checked_on"):
+        report.errors.append("a pack needs its own 'checked_on' date")
+    if name not in STATES:
+        report.errors.append(f"'{name}.json' is not named after a state, such as 'tamil-nadu.json'")
+    elif pack.get("state") != STATES[name]:
+        report.errors.append(f"'state' must be {STATES[name]!r}, got {pack.get('state')!r}")
+    if not known or "hi" not in wanted:
+        report.errors.append("'languages' must list the languages this pack is translated into, with at least \"hi\"")
+    else:
+        report.warnings.extend(f"no 'state_{lang}' translation" for lang in wanted if not pack.get(f"state_{lang}"))
+
+    for s in pack["schemes"]:
+        words = s.get("also_called", []) if isinstance(s, dict) else []
+        if not isinstance(words, list) or not all(isinstance(w, str) and w.strip() for w in words):
+            report.errors.append(f"schemes[{s.get('id')}]: 'also_called' must be a list of words")
+
+    spellings = pack.get("also_written", [])
+    if not isinstance(spellings, list) or not all(isinstance(s, str) and state_key(s) for s in spellings):
+        report.errors.append("'also_written' must be a list of other ways to write the state")
+        spellings = []
+    for spelling in spellings:
+        if state_key(spelling) in STATES and state_key(spelling) != name:
+            report.errors.append(f"'also_written' has {spelling!r}, which is another state")
+
+    taken = {} if taken is None else taken
+    ids = [(f"schemes[{s['id']}]: duplicate id", f"id {s['id']}") for s in pack["schemes"]
+           if isinstance(s, dict) and s.get("id")]
+    ids += [(f"'also_written' has {s!r}", f"spelling {state_key(s)}") for s in spellings]
+    for problem, key in ids:
+        if taken.get(key, name) != name:
+            report.errors.append(f"{problem}, already used in {taken[key]}")
+        taken.setdefault(key, name)
     return report
