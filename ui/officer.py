@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import csv
 import hmac
+import io
 import os
 from datetime import datetime
 from html import escape
@@ -15,6 +17,14 @@ from credsbanking.score import _inr
 from ui.common import lang
 from ui.common import t as texts
 
+SEARCH_FIELDS = ("ref", "business_name", "district")
+# Sort menu: option -> (column, highest first). The labels are in the locale files, under officer.sorts.
+SORTS = {"newest": ("created_at", True), "oldest": ("created_at", False),
+         "score_high": ("score", True), "score_low": ("score", False),
+         "amount_high": ("amount", True), "amount_low": ("amount", False)}
+# The only columns that go in the CSV. Gender and social category must never be added here.
+CSV_FIELDS = ("ref", "business_name", "trade", "district", "amount", "score", "status", "missing_docs", "created_at")
+
 
 def _ago(iso: str) -> str:
     try:
@@ -25,6 +35,37 @@ def _ago(iso: str) -> str:
     if days <= 0:
         return d.strftime(texts("officer")["today"])
     return texts("officer")["days_ago"].format(n=days)
+
+
+def search_queue(apps: list[dict], query: str) -> list[dict]:
+    """Files whose reference, business name or district contains ``query``, ignoring case."""
+    q = query.strip().casefold()
+    return [a for a in apps if any(q in (a[f] or "").casefold() for f in SEARCH_FIELDS)]
+
+
+def sort_queue(apps: list[dict], order: str) -> list[dict]:
+    """Files in the chosen order. A file with no value in that column always goes last."""
+    field, highest_first = SORTS[order]
+    known = sorted((a for a in apps if a[field] is not None), key=lambda a: a[field], reverse=highest_first)
+    return known + [a for a in apps if a[field] is None]
+
+
+def _csv_safe(value):
+    """Stop a spreadsheet from running text an owner typed, such as ``=HYPERLINK(...)``, as a formula."""
+    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
+def queue_csv(apps: list[dict], headers: dict, labels: dict) -> bytes:
+    """The given files as CSV: ``CSV_FIELDS`` only, with plain numbers and full dates."""
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow([headers[f] for f in CSV_FIELDS])
+    for a in apps:
+        row = {**a, "status": labels[a["status"]], "trade": (a["trade"] or "").replace("_", " ")}
+        writer.writerow([_csv_safe(row[f]) for f in CSV_FIELDS])
+    return out.getvalue().encode("utf-8-sig")  # the BOM makes Excel read Hindi correctly
 
 
 def officer_pin() -> str:
@@ -82,15 +123,25 @@ def render() -> None:
     if status_filter and status_filter != t["all"]:
         key = next(s for s in store.STATUSES if labels[s] == status_filter)
         apps = [a for a in apps if a["status"] == key]
+    find, order, export = st.columns([3, 2, 2], vertical_alignment="bottom")
+    query = find.text_input(t["search"], placeholder=t["search_hint"], key="queue_search")
+    # No key here: with one, the menu keeps showing the old language's label after a language switch.
+    sort_by = order.selectbox(t["sort"], list(SORTS), format_func=t["sorts"].get)
+    apps = sort_queue(search_queue(apps, query), sort_by)
+    export.download_button(t["csv"], queue_csv(apps, t["cols"], labels), file_name=f"credsbanking_queue_{today}.csv",
+                           mime="text/csv", disabled=not apps, width="stretch")
     df = pd.DataFrame([{**{c: a[c] for c in t["cols"]}, "status": labels[a["status"]], "amount": _inr(a["amount"] or 0),
                         "created_at": _ago(a["created_at"]), "trade": (a["trade"] or "").replace("_", " ")} for a in apps])
     if df.empty:
-        st.info("—")
+        st.info(t["no_match"])
         return
     df = df.rename(columns=t["cols"])
+    # Streamlit remembers the selected row by its number, so a new order needs a new key.
+    # Otherwise, sorting the table would open whichever file moved into that row.
+    table_key = f"queue_table_{hash(tuple(a['ref'] for a in apps))}"
     event = st.dataframe(df, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row",
                          column_config={t["cols"]["score"]: st.column_config.ProgressColumn(t["cols"]["score"], min_value=0, max_value=100, format="%d")},
-                         key="queue_table")
+                         key=table_key)
     rows = event.selection.rows if event and event.selection else []
     if rows:
         st.session_state.officer_sel = apps[rows[0]]["ref"]

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict
 from datetime import date
+from decimal import Decimal
 
 from .models import Applicant, CashFlowProfile, ReadinessScore, SchemeResult
 from .score import _inr
@@ -41,7 +42,8 @@ def document_checklist(applicant: Applicant, have: set[str], plan: list[dict]) -
 
 
 def draft_application(applicant: Applicant, profile: CashFlowProfile, score: ReadinessScore,
-                      plan: list[dict], results: list[SchemeResult], checklist: list[dict]) -> str:
+                      plan: list[dict], results: list[SchemeResult], checklist: list[dict],
+                      statement_is_sample: bool = False) -> str:
     """Markdown loan file: business summary, request, scheme fit with sources, cash flow, documents."""
     a = applicant
     today = date.today().strftime("%d %B %Y")
@@ -66,11 +68,19 @@ def draft_application(applicant: Applicant, profile: CashFlowProfile, score: Rea
         "| Scheme | Amount | Indicative rate | Tenure |",
         "|---|---|---|---|",
     ]
+    if statement_is_sample:
+        lines[3:3] = [
+            "**DEMO ONLY: This draft uses synthetic sample bank transactions. "
+            "These figures do not belong to the applicant. Do not submit this "
+            "draft to a lender as an actual loan application.**",
+            "",
+        ]
+
     for p in plan:
         lines.append(f"| {p['name']} | {_inr(p['amount'])} | ~{p['rate']:g}% a year | {p['tenure_months']} months |")
     lines += [
         "",
-        f"Estimated total EMI: **{_inr(score.emi)} a month** (indicative; the lender sets the final rate).",
+        f"Estimated total EMI: **{_inr(Decimal(score.emi) / Decimal(100))} a month** (indicative; the lender sets the final rate).",
         "",
         "## 3. Why these schemes (with sources)",
     ]
@@ -86,7 +96,11 @@ def draft_application(applicant: Applicant, profile: CashFlowProfile, score: Rea
             lines.append(f"- Note: {r.status_note}")
         lines.append("")
     lines += [
-        "## 4. Cash-flow summary (from bank statement)",
+        (
+            "## 4. Cash-flow summary (ILLUSTRATIVE SAMPLE DATA)"
+            if statement_is_sample
+            else "## 4. Cash-flow summary (from supplied transactions, not verified)"
+        ),
         f"- **Period:** {profile.start} to {profile.end} ({profile.months} months)",
         f"- **Average monthly income:** {_inr(profile.avg_monthly_inflow)}",
         f"- **Average monthly spending:** {_inr(profile.avg_monthly_outflow)}",
@@ -122,15 +136,20 @@ def draft_application(applicant: Applicant, profile: CashFlowProfile, score: Rea
 
 
 def loan_file_json(applicant: Applicant, profile: CashFlowProfile, score: ReadinessScore,
-                   plan: list[dict], results: list[SchemeResult]) -> str:
+                   plan: list[dict], results: list[SchemeResult],
+                   statement_is_sample: bool = False) -> str:
     """Machine-readable loan file a lender's system could ingest."""
+    score_data = asdict(score)
+    score_data["emi"] = score_data["emi"] / 100
     payload = {
         "generated_by": "Credsbanking prototype",
         "generated_on": date.today().isoformat(),
+        "statement_is_sample": statement_is_sample,
+        "statement_provenance": "sample" if statement_is_sample else "unverified",
         "applicant": {k: v for k, v in asdict(applicant).items()
                       if k not in {"gender", "social_category"}},  # shared only where a scheme needs it
         "cash_flow": asdict(profile),
-        "readiness_score": asdict(score),
+        "readiness_score": score_data,
         "plan": plan,
         "scheme_results": [asdict(r) for r in results],
         "owner_approved": True,

@@ -18,7 +18,7 @@ Closes #<!-- issue number -->
 - [ ] 📚 Documentation
 - [ ] 🧪 Tests
 - [ ] ♻️ Refactor
-- [ ] 🏛️ Scheme data (`data/schemes.json`)
+- [ ] 🏛️ Scheme data (`data/schemes.json`, `data/packs/`)
 
 ## How did you test it?
 
@@ -28,7 +28,7 @@ Closes #<!-- issue number -->
 
 - [ ] `pytest -q` passes
 - [ ] `ruff check .` passes
-- [ ] `credsbanking rules validate` passes (if I touched `data/schemes.json`)
+- [ ] `credsbanking rules validate` passes (if I touched `data/schemes.json` or `data/packs/`)
 - [ ] New user-facing text is in English **and** Hindi (or I've said which is missing)
 - [ ] Every new eligibility rule cites an official source
 - [ ] No real personal or financial data in code, fixtures or screenshots

@@ -10,6 +10,7 @@ the result says so (``calibrated=False``).
 
 from __future__ import annotations
 
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Optional
 
 from . import i18n
@@ -20,27 +21,28 @@ def _texts(lang: str) -> dict:
     return i18n.section(lang, "score")
 
 
-def emi(principal: float, annual_rate_pct: float, months: int) -> float:
-    """Equated monthly instalment for a reducing-balance loan.
+def emi(principal: int | Decimal, annual_rate_pct: int | Decimal, months: int) -> int:
+    """Calculate monthly EMI and return the amount in whole paise.
 
-    Args:
-        principal: Loan amount in Indian Rupees (INR).
-        annual_rate_pct: Annual interest rate in percentage (e.g., 12.0 for 12% p.a.).
-            If 0, computes interest-free instalment (principal / months).
-        months: Loan tenure in months.
-
-    Returns:
-        Monthly instalment amount in Indian Rupees (INR). Returns 0.0 if principal <= 0
-        or months <= 0.
+    Inputs are in rupees and percentage. Output is integer paise.
+    Rounding is done once, using ROUND_HALF_UP.
     """
-    if principal <= 0 or months <= 0:
-        return 0.0
-    r = annual_rate_pct / 12 / 100
-    if r == 0:
-        return principal / months
-    growth = (1 + r) ** months
-    return principal * r * growth / (growth - 1)
+    principal_rupees = Decimal(str(principal))
+    annual_rate = Decimal(str(annual_rate_pct))
 
+    if principal_rupees <= 0 or months <= 0:
+        return 0
+
+    principal_paise = principal_rupees * 100
+    monthly_rate = annual_rate / Decimal(1200)
+
+    if monthly_rate == 0:
+        exact_emi = principal_paise / Decimal(months)
+    else:
+        growth = (Decimal(1) + monthly_rate) ** months
+        exact_emi = principal_paise * monthly_rate * growth / (growth - 1)
+
+    return int(exact_emi.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 def _inr(x: float) -> str:
     """Indian digit grouping: 1234567 -> ₹12,34,567."""
@@ -60,7 +62,7 @@ def _inr(x: float) -> str:
 
 
 def readiness_score(profile: CashFlowProfile, *, udyam_registered: Optional[bool],
-                    has_default: Optional[bool], monthly_emi: float, lang: str = "en") -> ReadinessScore:
+                    has_default: Optional[bool], monthly_emi: int, lang: str = "en") -> ReadinessScore:
     t = _texts(lang)
 
     def months(names):
@@ -83,12 +85,16 @@ def readiness_score(profile: CashFlowProfile, *, udyam_registered: Optional[bool
 
     # 3. Repayment capacity (25)
     surplus = profile.avg_monthly_surplus
-    ratio = (monthly_emi / surplus) if surplus > 0 else None
+    ratio = (
+    Decimal(monthly_emi) / Decimal(100) / Decimal(str(surplus))
+    if surplus > 0
+    else None
+)
     if ratio is None:
         pts, measured = 0, t["repay_none"]
     else:
         pts = 25 if ratio <= 0.35 else 15 if ratio <= 0.50 else 8 if ratio <= 0.70 else 2
-        measured = t["repay_m"].format(emi=_inr(monthly_emi), pct=round(ratio * 100), surplus=_inr(surplus))
+        measured = t["repay_m"].format(emi=_inr(Decimal(monthly_emi) / Decimal(100)), pct=round(ratio * 100),surplus=_inr(surplus),)
     factors.append(ScoreFactor(t["repay"], pts, 25, measured, "" if pts == 25 else t["repay_i"]))
 
     # 4. Customer base (10)
@@ -119,9 +125,16 @@ def readiness_score(profile: CashFlowProfile, *, udyam_registered: Optional[bool
 
     total = int(max(0, min(100, round(sum(f.points for f in factors)))))
     band = t["band_hi"] if total >= 75 else t["band_mid"] if total >= 55 else t["band_lo"]
-    return ReadinessScore(total=total, band=band, factors=factors, emi=round(monthly_emi, 2),
+    return ReadinessScore(total=total, band=band, factors=factors, emi=monthly_emi,
                           emi_to_surplus=round(ratio, 3) if ratio is not None else None, calibrated=False)
 
 
-def plan_emi(plan: list[dict]) -> float:
-    return sum(emi(p["amount"], p["rate"] or 10.0, p["tenure_months"] or 36) for p in plan)
+def plan_emi(plan: list[dict]) -> int:
+    return sum(
+        emi(
+            p["amount"],
+            p["rate"] or 10,
+            p["tenure_months"] or 36,
+        )
+        for p in plan
+    )

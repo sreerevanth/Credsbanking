@@ -23,7 +23,7 @@ from typing import Optional
 from .. import i18n
 from ..assistants import assistant_for
 from ..case import analyze, build_package
-from ..schemes import load_rules
+from ..schemes import find_scheme
 from ..statement import read_statement
 from .offline import CaseState, OfflineAgent
 
@@ -55,9 +55,9 @@ TOOLS = [
     {"name": "analyze_case", "description": "Run the cash-flow profile, scheme rule engine and readiness score. Needs trade, loan_amount, is_new_unit and a statement. Shows result cards to the owner.",
      "input_schema": {"type": "object", "properties": {}}},
     {"name": "explain_scheme", "description": "Get the official rules, benefits and sources for one scheme.",
-     "input_schema": {"type": "object", "properties": {"scheme_id": {"type": "string", "enum": [
-         "pm_vishwakarma_t1", "pmmy_shishu", "pmmy_kishore", "pmmy_tarun", "pmmy_tarun_plus", "pmegp",
-         "stand_up_india", "cgfmu", "cgtmse"]}}, "required": ["scheme_id"]}},
+     "input_schema": {"type": "object", "properties": {"scheme_id": {"type": "string",
+         "description": "An id from analyze_case, which also has the owner's state schemes, or one of: pm_vishwakarma_t1, "
+                        "pmmy_shishu, pmmy_kishore, pmmy_tarun, pmmy_tarun_plus, pmegp, stand_up_india, cgfmu, cgtmse"}}, "required": ["scheme_id"]}},
     {"name": "prepare_application", "description": "Draft the loan application and document checklist for the owner to review. Needs owner_name and business_name.",
      "input_schema": {"type": "object", "properties": {}}},
 ]
@@ -122,7 +122,8 @@ class ClaudeAgent:
         if name == "use_sample_statement":
             s.txns = read_statement(SAMPLE)
             s.statement_name = "sample statement"
-            s.have_docs.add("bank_statement")
+            s.statement_is_sample = True
+            s.have_docs.discard("bank_statement")
             return json.dumps({"ok": True, "transactions": len(s.txns)}), cards
         if name == "analyze_case":
             missing = [k for k in ("trade", "loan_amount", "is_new_unit") if getattr(s.applicant, k) in (None, "")]
@@ -137,16 +138,16 @@ class ClaudeAgent:
                      {"kind": "score", "text": "", "quick": []}]
             payload = {
                 "profile": {k: v for k, v in asdict(a.profile).items() if k != "monthly"},
-                "schemes": [{"id": r.scheme_id, "name": r.name, "status": r.status, "covers": r.covers_amount,
+                "schemes": [{"id": r.scheme_id, "name": r.name, "status": r.status, "covers": r.covers_amount, "rules": r.pack,
                              "criteria": [{"text": c.text, "status": c.status, "source": c.source_url} for c in r.criteria],
                              "note": r.status_note} for r in a.results],
                 "plan": a.plan,
-                "score": {"total": a.score.total, "band": a.score.band, "emi": a.score.emi,
+                "score": {"total": a.score.total, "band": a.score.band, "emi": a.score.emi / 100,
                           "factors": [asdict(f) for f in a.score.factors], "calibrated": False},
             }
             return json.dumps(payload, ensure_ascii=False, default=str), cards
         if name == "explain_scheme":
-            rule = next((r for r in load_rules()["schemes"] if r["id"] == args.get("scheme_id")), None)
+            rule = find_scheme(args.get("scheme_id") or "")
             return json.dumps(rule or {"error": "unknown scheme"}, ensure_ascii=False), cards
         if name == "prepare_application":
             if s.analysis is None:
@@ -154,7 +155,12 @@ class ClaudeAgent:
             missing = [k for k in ("owner_name", "business_name") if not getattr(s.applicant, k)]
             if missing:
                 return json.dumps({"ok": False, "missing": missing}), cards
-            s.package = build_package(s.applicant, s.txns, s.have_docs)
+            s.package = build_package(
+                s.applicant,
+                s.txns,
+                s.have_docs,
+                statement_is_sample=s.statement_is_sample,
+            )
             s.stage = "application"
             cards = [{"kind": "application", "text": "", "quick": []}]
             return json.dumps({"ok": True, "checklist": s.package.checklist}, ensure_ascii=False), cards

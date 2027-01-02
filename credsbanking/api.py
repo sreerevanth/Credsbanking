@@ -36,7 +36,8 @@ from .case import analyze, build_package, submission_kwargs
 from .documents import read_statement_file
 from .models import Applicant, Transaction
 from .profile import build_profile
-from .schemes import load_rules, localized, match_schemes, suggest_plan
+from .schemes import load_rules, localized, match_schemes, pack_paths, rules_for, suggest_plan
+from .states import state_key
 
 Lang = Literal[tuple(i18n.languages())]  # every language with a locale file
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -107,6 +108,11 @@ class SubmitRequest(BaseModel):
     documents_have: list[str] = Field(default_factory=list, examples=[["aadhaar", "pan", "bank_statement"]])
     owner_approved: bool = Field(..., description="Must be true. Set only after the owner has read the draft "
                                                   "and pressed approve in your channel.")
+    statement_is_sample: bool = Field(
+        ...,
+        description="True when transactions come from synthetic demo data. "
+                    "Sample-data applications cannot be submitted."
+    )
 
 
 class StatusUpdate(BaseModel):
@@ -157,17 +163,30 @@ def create_app() -> FastAPI:
     def health() -> dict:
         rules = load_rules()
         return {"status": "ok", "version": __version__, "rules_checked_on": rules.get("checked_on"),
-                "schemes": len(rules["schemes"])}
+                "schemes": len(rules["schemes"]), "state_packs": list(pack_paths())}
+
+    @api.get("/v1/statuses", tags=["meta"])
+    def statuses(lang: Literal["en", "hi"] = Query("en")) -> list[dict[str, str]]:
+        """Return application status keys with their English or Hindi labels."""
+        labels = store.STATUS_LABELS[lang]
+        return [
+            {"key": status, "label": labels[status]}
+            for status in store.STATUSES
+        ]
 
     @api.get("/v1/schemes", tags=["schemes"])
-    def schemes(lang: Lang = Query("en")) -> dict:
-        rules = load_rules()
+    def schemes(lang: Lang = Query("en"),
+                state: str = Query("", description="Add this state's own schemes, e.g. Gujarat")) -> dict:
+        """The national schemes, and those of a state if there is a pack for it."""
+        rules = rules_for(state)
         def pick(s: dict, k: str) -> str:
             return localized(s, k, lang)
         items = [{"id": s["id"], "scheme": s["scheme"], "name": pick(s, "name"), "kind": s["kind"],
                   "summary": pick(s, "summary"), "benefit": pick(s, "benefit"),
                   "max_amount": s.get("max_amount"), "indicative_rate": s.get("indicative_rate"),
-                  "tenure_months": s.get("tenure_months"), "sources": s.get("sources", [])}
+                  "tenure_months": s.get("tenure_months"), "sources": s.get("sources", []),
+                  "pack": state_key(s["pack"]["state"]) if s.get("pack") else "national",
+                  "checked_on": (s.get("pack") or rules).get("checked_on")}
                  for s in rules["schemes"]]
         return {"checked_on": rules.get("checked_on"), "disclaimer": localized(rules, "disclaimer", lang),
                 "schemes": items}
@@ -208,14 +227,22 @@ def create_app() -> FastAPI:
     def analyze_case(req: AnalyzeRequest) -> dict:
         """Full analysis: cash-flow profile, cited scheme results, cheapest-first plan, readiness score."""
         a = analyze(req.applicant.to_applicant(), _txns(req.transactions), req.lang)
-        return {"profile": asdict(a.profile), "results": [asdict(r) for r in a.results], "plan": a.plan,
-                "score": asdict(a.score)}
+        score_data = asdict(a.score)
+        score_data["emi"] = score_data["emi"] / 100
+
+        return {"profile": asdict(a.profile),"results": [asdict(r) for r in a.results],"plan": a.plan,"score": score_data,}
 
     @api.post("/v1/applications", status_code=201, tags=["applications"])
     def submit_application(req: SubmitRequest) -> dict:
         """Send an owner-approved file to the bank queue. Refused unless ``owner_approved`` is true."""
         if req.owner_approved is not True:
             raise HTTPException(403, "The owner must approve the application before it is sent.")
+        if req.statement_is_sample:
+            raise HTTPException(
+                422,
+                "Sample bank transactions cannot be submitted. "
+                "Upload the applicant's real bank statement."
+            )
         pkg = build_package(req.applicant.to_applicant(), _txns(req.transactions), set(req.documents_have))
         ref = store.submit(**submission_kwargs(pkg), source="api")
         return {"ref": ref, "status": "received", "score": pkg.analysis.score.total,

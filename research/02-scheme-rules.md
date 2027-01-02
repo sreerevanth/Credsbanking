@@ -1,6 +1,6 @@
 # 02 · Scheme rules
 
-The rules the Credsbanking eligibility engine encodes, written out in plain language with their sources. The machine-readable version is [`data/schemes.json`](../data/schemes.json). If the two ever disagree, the official source wins.
+The rules the Credsbanking eligibility engine encodes, written out in plain language with their sources. The machine-readable version is [`data/schemes.json`](../data/schemes.json), with state schemes in [`data/packs/`](../data/packs). If the two ever disagree, the official source wins.
 
 Checked November 2026. Rules change, so each scheme lists a **Verify** note where the status is moving.
 
@@ -25,6 +25,12 @@ Checked November 2026. Rules change, so each scheme lists a **Verify** note wher
 - No declared default with a bank or financial institution
 
 **Guarantee:** MUDRA loans are guaranteed through the **Credit Guarantee Fund for Micro Units (CGFMU)**, not CGTMSE. In November 2026 the Union Cabinet approved continuing CGFMU for five years, to 31 March 2031.
+
+**At the boundaries:** `tests/test_engine.py` checks ₹1 below, at and above every limit. Each limit belongs to the lower category (₹50,000 is Shishu, ₹50,001 is Kishore), which matches the "above ₹50,000 and up to ₹5 lakh" wording in the [PIB factsheet, Apr 2026](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/apr/doc202648842601.pdf). Three cases are less clear:
+
+- **Amounts with paise.** By the official wording, ₹50,000.50 is Kishore. The engine's ranges are whole rupees (`[1, 50000]`, `[50001, 500000]`), so it matches no category. The CLI and API reject such amounts, and the offline agent, quotation reader and guided form convert them to whole rupees. Claude mode stores the number it is given, so it relies on the model sending a whole number.
+- **No category fits.** The engine shows Shishu as "not a fit" for ₹0, for amounts above ₹20 lakh, and for ₹10–20 lakh when no Tarun loan has been repaid. In the last case the owner isn't told that a repaid Tarun loan is what's missing.
+- **Plans that use another loan first.** MUDRA is matched on the full amount before the plan is split. For ₹11 lakh with PM Vishwakarma covering ₹1 lakh, the remaining ₹10 lakh fits Tarun, but the plan leaves MUDRA out if no Tarun loan has been repaid. The same happens at ₹21 lakh, where the remaining ₹20 lakh fits Tarun Plus.
 
 **How to apply:** at a lender branch, or online through JanSamarth or Udyamimitra.
 
@@ -99,6 +105,7 @@ Checked November 2026. Rules change, so each scheme lists a **Verify** note wher
 **What it is:** a guarantee **to the lender**, not a loan. Set up by the Ministry of MSME and SIDBI, it lets lenders give collateral-free credit to micro and small enterprises without third-party guarantees.
 
 - Guarantee ceiling raised to **₹10 crore** per borrower (from ₹5 crore, effective April 2025)
+- The engine includes exactly ₹10 crore and excludes ₹10,00,00,001. [CGTMSE](https://www.cgtmse.in) Circular No. 250/2024-25 sets this ceiling for banks, for guarantees approved from 1 April 2025
 - Covers new and existing micro and small enterprises in manufacturing, services and trading
 - Coverage is typically 75–85% of the amount in default, **raised to 90% for women-led enterprises**
 - The lender applies. The owner can ask the branch to use it.
@@ -106,6 +113,42 @@ Checked November 2026. Rules change, so each scheme lists a **Verify** note wher
 **How the engine uses it:** shown as a "via lender" result for eligible micro and small enterprises on non-MUDRA loans, with a note that MUDRA loans use CGFMU instead.
 
 **Sources:** [cgtmse.in](https://www.cgtmse.in) · [DC-MSME – Credit Guarantee Scheme](https://dcmsme.gov.in/CLCS_TUS_Scheme/Credit_Guarantee_Scheme/Scheme_Guidelines.aspx) · [Goa MSME – CGTMSE](https://msme.goa.gov.in/home/Scheme-Details/Credit-Guarantee-Scheme-for-Micro-&-Small-Enterprises-(CGTMSE))
+
+---
+
+## State schemes: Gujarat – Shri Vajpayee Bankable Yojana
+
+Checked 2 January 2027. Rules file: [`data/packs/gujarat.json`](../data/packs/gujarat.json).
+
+**What it is:** a bank loan with a state subsidy for people who start their own industry, service or trading business in Gujarat, run by the Commissioner of Cottage and Rural Industries through the District Industries Centres. Applications are online, on the [Bankable Loan Portal](https://blp.gujarat.gov.in).
+
+| Rule | Value | Source |
+|---|---|---|
+| Age | 18 to 65 | [Resolution of 14 August 2015](https://cottage.gujarat.gov.in/FileExplorer/Branch/VBY_14-8-2015.pdf) |
+| Qualification, any one | Passed class 4; 1 year of experience; 3 months of training at a private institute; 1 month at a government-recognised one; hereditary artisan | Same |
+| Own contribution | 10%; 5% for SC, ST, women, ex-servicemen and people with disabilities | Same |
+| How often | Once per person, and not after help under a similar scheme | Same |
+| Largest loan | ₹25 lakh | [Resolution of 9 May 2025](https://cottage.gujarat.gov.in/FileExplorer/Dt_09-05-2025_tharav.pdf) |
+| Subsidy | Rural 25%, urban 20%. SC, ST, women, ex-servicemen and people with disabilities: rural 40%, urban 30% | Same |
+| Largest subsidy | ₹3.75 lakh | Same |
+| Largest subsidy for SC, ST and people with disabilities | ₹5 lakh | [Resolution of 18 June 2025](https://cottage.gujarat.gov.in/FileExplorer/Dt_18-06-2025_tharav.pdf) |
+| Left out | Meat and intoxicants, crop farming, fisheries, pig farming, and projects that harm the environment or are banned | [Negative list, 6 May 2016](https://cottage.gujarat.gov.in/FileExplorer/VBY_NegList.pdf) |
+
+"Left out" is the official list. The engine doesn't check all of it, because it only knows the kind of business and the trade. It says "needs info" and explains what to ask when the business is none of industry, service or trading (fisheries, for example), or when the trade doesn't show that no meat or intoxicants are involved.
+
+The resolutions are in Gujarati, and two of them are scans. If one is moved, the [scheme page](https://cottage.gujarat.gov.in/Home-5E25726C3B65-214079-2824725E2572-5E2572) links to them.
+
+**Not settled by these sources, so the engine answers "needs info":**
+
+- Whether a running business can get the loan. The resolution is about starting one.
+- Whether work such as dairy or poultry counts.
+- Whether meat or intoxicants are involved, unless the trade rules it out, such as tailoring.
+- Which earlier schemes count as "similar". Credsbanking asks about PMEGP, PM SVANidhi and MUDRA.
+- The qualification, if the owner has less than a year of experience. Credsbanking doesn't ask about school or training.
+
+**Not in the rules file:** the interest rate and repayment period (the sources give none), and the yearly budget, which also limits how many people get the subsidy.
+
+**Verify:** the department's question-and-answer page still gives the old limits (₹8 lakh loan, lower subsidies). The 2025 resolutions are newer, so the rules follow them.
 
 ---
 
