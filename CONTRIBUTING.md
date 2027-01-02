@@ -210,8 +210,8 @@ these differences:
 - Each pack has its own `checked_on`. An old one is only a warning.
 - Use the state's own websites and resolutions as sources. If they leave something open, add
   `"otherwise": "needs_info"` to that criterion: an owner who doesn't match it then gets "needs info", not "not a fit".
-- Leave out `indicative_rate` and `tenure_months` if no official page gives them. The scheme is shown, but not put in
-  the suggested plan.
+- Leave out `indicative_rate` or `tenure_months` if no official page gives it. If either is missing, the scheme is
+  shown, but not put in the suggested plan.
 
 `credsbanking rules validate` checks every pack.
 

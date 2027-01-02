@@ -32,6 +32,7 @@ from .schemes import (
     suggest_plan,
 )
 from .score import _inr
+from .states import state_key
 
 STATUS_MARK = {"eligible": "✅", "needs_info": "❔", "not_fit": "✖"}
 CRIT_MARK = {"pass": "✓", "fail": "✗", "unknown": "?"}
@@ -121,7 +122,11 @@ def _applicant(args: argparse.Namespace) -> Applicant:
 def cmd_schemes(args: argparse.Namespace, out) -> int:
     rules = rules_for(args.state)
     if args.json:
-        items = rules["schemes"]
+        items = [
+            {**s, "pack": state_key(s["pack"]["state"]) if s.get("pack") else "national",
+             "rules_checked_on": (s.get("pack") or rules).get("checked_on", "")}
+            for s in rules["schemes"]
+        ]
         if args.lang != "en":
             items = [
                 {**s, **{k: localized(s, k, args.lang) for k in ("name", "summary", "benefit") if k in s}}

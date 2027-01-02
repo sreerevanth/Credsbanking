@@ -217,12 +217,12 @@ def suggest_plan(applicant: Applicant, results: list[SchemeResult], lang: str = 
 
     Returns [{"scheme_id", "name", "amount", "rate", "tenure_months", "status"}]. The owner decides.
     Schemes past their ``valid_until`` date are never put in a plan, and neither are state schemes
-    without an ``indicative_rate``: nothing official says how cheap they are, so they can't be ranked.
+    without an ``indicative_rate`` or ``tenure_months``: nothing official says what they cost a month.
     """
     need = applicant.loan_amount or 0
     plan = []
     candidates = [r for r in results if r.kind == "loan" and r.status in ("eligible", "needs_info") and not r.expired
-                  and (r.indicative_rate or r.pack == "national")]
+                  and ((r.indicative_rate and r.tenure_months) or r.pack == "national")]
     candidates.sort(key=lambda r: (r.indicative_rate or 99, STATUS_ORDER[r.status]))
     used_schemes = set()
     for r in candidates:

@@ -108,7 +108,7 @@ def validate_rules(rules: Any, *, today: date | None = None, languages: tuple[st
             age = ((today or date.today()) - date.fromisoformat(checked_on)).days
             if age > MAX_AGE_DAYS:
                 report.warnings.append(f"rules were last checked {age} days ago ({checked_on}); please re-verify")
-        except ValueError:
+        except (ValueError, TypeError):
             report.errors.append(f"'checked_on' must be YYYY-MM-DD, got {checked_on!r}")
 
     for key in ("c_expired", "c_expired_fix"):

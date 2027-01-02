@@ -134,6 +134,8 @@ Checked 2 January 2027. Rules file: [`data/packs/gujarat.json`](../data/packs/gu
 | Largest subsidy for SC, ST and people with disabilities | ₹5 lakh | [Resolution of 18 June 2025](https://cottage.gujarat.gov.in/FileExplorer/Dt_18-06-2025_tharav.pdf) |
 | Left out | Meat and intoxicants, crop farming, fisheries, pig farming, and projects that harm the environment or are banned | [Negative list, 6 May 2016](https://cottage.gujarat.gov.in/FileExplorer/VBY_NegList.pdf) |
 
+"Left out" is the official list. The engine doesn't check all of it, because it only knows the kind of business and the trade. It says "needs info" and explains what to ask when the business is none of industry, service or trading (fisheries, for example), or when the trade doesn't show that no meat or intoxicants are involved.
+
 The resolutions are in Gujarati, and two of them are scans. If one is moved, the [scheme page](https://cottage.gujarat.gov.in/Home-5E25726C3B65-214079-2824725E2572-5E2572) links to them.
 
 **Not settled by these sources, so the engine answers "needs info":**

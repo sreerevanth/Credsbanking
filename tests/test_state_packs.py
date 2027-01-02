@@ -132,6 +132,21 @@ def test_a_state_loan_without_an_official_rate_is_shown_but_never_planned():
         assert all(p["rate"] for p in plan)
 
 
+@pytest.mark.parametrize("known, planned", [
+    ({"indicative_rate": 4.0}, False),
+    ({"tenure_months": 60}, False),
+    ({"indicative_rate": 4.0, "tenure_months": 60}, True),
+])
+def test_a_state_loan_is_planned_when_its_rate_and_its_months_are_known(known, planned):
+    here = owner()
+    results = match_schemes(here)
+    for name, value in known.items():
+        setattr(next(r for r in results if r.scheme_id == VBY), name, value)
+    plan = suggest_plan(here, results)
+    assert (VBY in {p["scheme_id"] for p in plan}) is planned
+    assert all(p["tenure_months"] for p in plan)
+
+
 # --- the validator ----------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("name", list(pack_paths()))
@@ -149,6 +164,7 @@ def pack():
 @pytest.mark.parametrize("change, expected", [
     (lambda p: p.pop("checked_on"), "its own 'checked_on'"),
     (lambda p: p.update(checked_on="soon"), "YYYY-MM-DD"),
+    (lambda p: p.update(checked_on=20270102), "YYYY-MM-DD"),
     (lambda p: p.update(state="Goa"), "'state' must be 'Gujarat'"),
     (lambda p: p.pop("languages"), "'languages' must list"),
     (lambda p: p.update(languages=["gu"]), "'languages' must list"),
@@ -220,6 +236,9 @@ def test_cli_shows_where_a_result_comes_from():
     assert "Vajpayee" not in run(*args)[1]
     data = json.loads(run(*args, "--state", "GJ", "--json")[1])
     assert {r["pack"] for r in data["results"]} == {"national", "gujarat"}
+    listed = {s["id"]: s for s in json.loads(run("schemes", "--state", "GJ", "--lang", "hi", "--json")[1])}
+    assert (listed[VBY]["pack"], listed[VBY]["rules_checked_on"]) == ("gujarat", checked) and "गुजरात" in listed[VBY]["name"]
+    assert (listed["pmegp"]["pack"], listed["pmegp"]["rules_checked_on"]) == ("national", load_rules()["checked_on"])
     assert "rules: Gujarat pack" in run("schemes", "--state", "Gujarat")[1] and "Vajpayee" not in run("schemes")[1]
 
 
