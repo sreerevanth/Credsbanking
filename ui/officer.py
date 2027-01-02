@@ -101,7 +101,7 @@ def _browser_binding_token() -> str | None:
 
 def _clear_oidc_session(*, keep_error: bool = False) -> None:
     """Remove cached OIDC auth state and sensitive officer workspace selections."""
-    for key in ("oidc_session", "oidc_principal", "officer_sel", "queue_search"):
+    for key in ("oidc_session", "oidc_principal", "oidc_pending", "provider_logout", "officer_sel", "queue_search"):
         st.session_state.pop(key, None)
     if not keep_error:
         st.session_state.pop("oidc_error", None)
@@ -136,6 +136,8 @@ def _authenticate_oidc(t: dict) -> auth.Principal | None:
 
     binding = _browser_binding_token()
     qp = st.query_params
+    if any(key in qp for key in ("error", "code", "state")):
+        st.session_state.pop("oidc_pending", None)
     if "error" in qp:
         qp.clear()
         st.session_state["oidc_error"] = t["oidc_failed"]
@@ -160,6 +162,8 @@ def _authenticate_oidc(t: dict) -> auth.Principal | None:
                 st.rerun()
 
     st.markdown(f"## 🏦 {t['title']}")
+    if logout := st.session_state.get("provider_logout"):
+        st.link_button(t["provider_logout"], url=logout)
     st.info(t["oidc_prompt"])
     err = st.session_state.get("oidc_error")
     if err:
@@ -169,7 +173,11 @@ def _authenticate_oidc(t: dict) -> auth.Principal | None:
         st.caption(t["oidc_note"])
         return None
     try:
-        auth_url, _ = client.begin_login(browser_binding=binding)
+        pending = st.session_state.get("oidc_pending")
+        if not pending or not client.login_pending(pending[1], binding):
+            pending = client.begin_login(browser_binding=binding)
+            st.session_state["oidc_pending"] = pending
+        auth_url, _ = pending
     except auth.AuthError:
         st.error(t["oidc_unavailable"])
         return None
@@ -220,6 +228,9 @@ def render() -> None:
         )
         if btn.button(t["oidc_sign_out"], width="stretch"):
             _clear_oidc_session()
+            client = oidc.get_oidc_client("ui")
+            if client.config.post_logout_redirect_uri:
+                st.session_state["provider_logout"] = client.logout_url()
             st.rerun()
         if principal.role == "auditor":
             st.info(t["auditor_readonly"])

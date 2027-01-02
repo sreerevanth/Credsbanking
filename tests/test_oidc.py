@@ -879,6 +879,7 @@ def test_streamlit_oidc_expired_session_and_logout_cleanup(tmp_path, monkeypatch
     assert not at_bare.exception and not at_bare.dataframe
     assert "oidc_principal" not in at_bare.session_state
 
+    monkeypatch.setenv("CREDSBANKING_OIDC_POST_LOGOUT_REDIRECT_URI", "http://localhost:8501/")
     # Explicit logout clears oidc_session and sensitive state.
     def logout_script():
         import sys
@@ -920,6 +921,9 @@ def test_streamlit_oidc_expired_session_and_logout_cleanup(tmp_path, monkeypatch
     assert "officer_sel" not in at_out.session_state
     assert "queue_search" not in at_out.session_state
     assert "queue_table_999" not in at_out.session_state
+    url = urlparse(at_out.session_state["provider_logout"])
+    assert url.path == "/logout"
+    assert parse_qs(url.query)["post_logout_redirect_uri"] == ["http://localhost:8501/"]
 
 
 def test_streamlit_oidc_reauthentication_after_expiry_with_cookie_binding(tmp_path, monkeypatch, idp):
@@ -1050,3 +1054,98 @@ def test_oidc_submit_does_not_leak_cross_branch_in_api(env):
     tok_j = idp.sign(sub="sub-off-2", role="officer", branch_id="jaipur")
     assert new_ref not in [a["ref"] for a in client.get("/v1/officer/applications", headers=_auth_header(tok_b)).json()["applications"]]
     assert new_ref in [a["ref"] for a in client.get("/v1/officer/applications", headers=_auth_header(tok_j)).json()["applications"]]
+
+
+def test_partial_oidc_settings_prevent_open_demo(monkeypatch):
+    from credsbanking import auth
+    for suffix in ("CLIENT_SECRET", "REDIRECT_URI", "SESSION_MAX_SECONDS"):
+        with monkeypatch.context() as patch:
+            patch.setenv("CREDSBANKING_OIDC_" + suffix, "configured")
+            assert auth.resolve_auth_mode("ui") == "oidc"
+            assert auth.resolve_auth_mode("api") == "oidc"
+            patch.setenv("CREDSBANKING_AUTH_MODE", "demo")
+            with pytest.raises(auth.AuthConfigError):
+                auth.resolve_auth_mode("ui")
+
+
+def test_exact_issuer_and_malformed_key(monkeypatch, idp):
+    from credsbanking import auth, oidc
+    idp.issuer += "/"
+    _configure_oidc(monkeypatch, idp)
+    client = oidc.get_oidc_client("ui")
+    assert client.discover()["issuer"] == idp.issuer
+    monkeypatch.setattr(client, "_fetch_jwks", lambda **kwargs: [{"kty": "RSA", "kid": "broken"}])
+    with pytest.raises(auth.IdPUnavailableError):
+        client._select_key(alg="RS256", kid="broken")
+
+
+def test_branch_file_verification_requires_explicit_scope(env, tmp_path):
+    from credsbanking import cli
+    _, db, ref, _, _ = env
+    store.update_status(ref, "under_review", path=db)
+    path = tmp_path / "branch.jsonl"
+    path.write_text(store.export_branch_audit("bhilwara", db), encoding="utf-8")
+    args = ["audit", "verify", "--file", str(path)]
+    assert cli.main(args) == 1
+    assert cli.main(args + ["--branch", "jaipur"]) == 1
+    args += ["--branch", "bhilwara"]
+    assert cli.main(args) == 0
+    assert cli.main(args + ["--anchor", audit.GENESIS]) == 1
+    path.write_text(path.read_text().replace("under_review", "sanctioned"), encoding="utf-8")
+    assert cli.main(args) == 1
+
+
+def test_receiving_branch_for_owner_submissions(monkeypatch, tmp_path):
+    monkeypatch.setenv("CREDSBANKING_AUTH_MODE", "oidc")
+    monkeypatch.delenv("CREDSBANKING_OIDC_DEFAULT_BRANCH", raising=False)
+    db = tmp_path / "owner.db"
+    data = dict(business_name="Demo", owner_name="Demo", trade="tailor", district="Jaipur", state="Rajasthan",
+                amount=1000, score=70, band="good", plan=[], file_json="{}", draft_md="", documents=[], path=db)
+    with pytest.raises(store.BranchRoutingError):
+        store.submit(**data)
+    monkeypatch.setenv("CREDSBANKING_OIDC_DEFAULT_BRANCH", "jaipur")
+    ref = store.submit(**data)
+    assert store.get(ref, db, branch_id="jaipur")
+    assert store.get(ref, db, branch_id="bhilwara") is None
+
+
+def test_concurrent_branch_migration(tmp_path):
+    import sqlite3
+    from concurrent.futures import ThreadPoolExecutor
+
+    path = tmp_path / "legacy.db"
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE applications (ref TEXT PRIMARY KEY)")
+    db.close()
+    start = threading.Barrier(2)
+
+    def migrate():
+        start.wait(timeout=10)
+        with store.connect(path) as con:
+            return [row[1] for row in con.execute("PRAGMA table_info(applications)")].count("branch_id")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(migrate) for _ in range(2)]
+        assert [f.result(timeout=15) for f in futures] == [1, 1]
+
+
+def test_signin_rerun_reuses_pending_state(monkeypatch, idp):
+    from ui import officer
+    _configure_oidc(monkeypatch, idp)
+    monkeypatch.setattr(officer, "_browser_binding_token", lambda: "a" * 43)
+
+    def signin():
+        import streamlit as st
+
+        from ui import officer
+        st.session_state["lang"] = "en"
+        officer.render()
+
+    app = AppTest.from_function(signin, default_timeout=60).run()
+    assert not app.exception
+    pending = app.session_state["oidc_pending"]
+    app.run()
+    assert app.session_state["oidc_pending"] == pending
+    monkeypatch.setattr(officer, "_browser_binding_token", lambda: "b" * 43)
+    app.run()
+    assert app.session_state["oidc_pending"] != pending

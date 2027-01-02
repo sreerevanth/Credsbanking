@@ -279,7 +279,10 @@ def create_app() -> FastAPI:
             except auth.AuthorizationError as exc:
                 raise HTTPException(422, str(exc)) from exc
         pkg = build_package(req.applicant.to_applicant(), _txns(req.transactions), set(req.documents_have))
-        ref = store.submit(**submission_kwargs(pkg), source="api", branch_id=branch_id)
+        try:
+            ref = store.submit(**submission_kwargs(pkg), source="api", branch_id=branch_id)
+        except store.BranchRoutingError as exc:
+            raise HTTPException(422, str(exc)) from exc
         return {"ref": ref, "status": "received", "score": pkg.analysis.score.total,
                 "checklist": pkg.checklist}
 

@@ -6,6 +6,7 @@
   "dir": "ltr"
  },
  "ui": {
+  "branch_required": "Submission paused. Contact the bank to configure a receiving branch.",
   "blocked_sample": "Submission blocked: this application uses synthetic sample bank transactions. Upload the applicant's real bank statement and prepare a new application before submitting.",
   "blocked_changed": "Submission blocked: your details or statement changed after this application card was made. Generate a new application card.",
   "nav_home": "Home",
@@ -338,6 +339,7 @@
   "branch_locked": "Demo Co-operative Bank · Bhilwara branch (fictional) · PIN protected",
   "oidc_prompt": "Sign in with your bank OpenID Connect (SSO) account to open your branch workspace.",
   "oidc_sign_in": "Sign in with SSO",
+  "provider_logout": "Finish signing out at the identity provider",
   "oidc_sign_out": "Sign out",
   "oidc_note": "OIDC mode is active. Demo PIN sign-in is disabled.",
   "oidc_failed": "Sign-in could not be verified. Please try again.",

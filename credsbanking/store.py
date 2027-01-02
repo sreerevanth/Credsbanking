@@ -21,7 +21,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from . import audit, crypto, i18n
+from . import audit, auth, crypto, i18n
 
 STATUSES = ["received", "under_review", "documents_requested", "sanctioned", "not_sanctioned"]
 
@@ -76,16 +76,22 @@ def connect(path: Optional[Path] = None):
     p = Path(path or db_path())
     p.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(p)
-    con.row_factory = sqlite3.Row
-    con.execute("PRAGMA secure_delete=ON")  # overwrite freed pages, so replaced plaintext doesn't linger
-    con.executescript(SCHEMA)
-    cols = {r[1] for r in con.execute("PRAGMA table_info(applications)")}
-    for col in ("dek", "review_json", "branch_id"):  # databases from before encryption / review flags / branches
-        if col not in cols:
-            con.execute(f"ALTER TABLE applications ADD COLUMN {col} TEXT")
-    con.execute("CREATE INDEX IF NOT EXISTS idx_applications_branch_id ON applications(branch_id)")
-    audit.migrate(con)
     try:
+        con.row_factory = sqlite3.Row
+        con.execute("PRAGMA secure_delete=ON")  # overwrite freed pages, so replaced plaintext doesn't linger
+        con.executescript(SCHEMA)
+        required = ("dek", "review_json", "branch_id")
+        cols = {r[1] for r in con.execute("PRAGMA table_info(applications)")}
+        if not cols.issuperset(required):
+            # Recheck under the write lock in case another connection migrated first.
+            con.execute("BEGIN IMMEDIATE")
+            cols = {r[1] for r in con.execute("PRAGMA table_info(applications)")}
+            for col in required:
+                if col not in cols:
+                    con.execute(f"ALTER TABLE applications ADD COLUMN {col} TEXT")
+        con.execute("CREATE INDEX IF NOT EXISTS idx_applications_branch_id ON applications(branch_id)")
+        audit.migrate(con)
+        con.commit()
         yield con
         con.commit()
     finally:
@@ -104,12 +110,28 @@ def new_ref(rng: Optional[random.Random] = None) -> str:
 MAX_REF_RETRIES = 5
 
 
+class BranchRoutingError(ValueError):
+    """The deployment has no valid receiving branch."""
+
+
+def receiving_branch(branch_id: Optional[str]) -> Optional[str]:
+    try:
+        if branch_id is None:
+            if auth.resolve_auth_mode("ui") != "oidc":
+                return None
+            branch_id = os.environ.get("CREDSBANKING_OIDC_DEFAULT_BRANCH")
+        return auth.validate_branch_id(branch_id)
+    except (auth.AuthorizationError, auth.AuthConfigError) as exc:
+        raise BranchRoutingError("A valid receiving branch is required.") from exc
+
+
 def submit(*, business_name: str, owner_name: str, trade: str, district: str, state: str, amount: int,
            score: int, band: str, plan: list, file_json: str, draft_md: str, documents: list,
            source: str = "owner", created_at: Optional[str] = None, path: Optional[Path] = None,
            ref: Optional[str] = None, review: Optional[list] = None,
            branch_id: Optional[str] = None,
            rng: Optional[random.Random] = None) -> str:
+    branch_id = receiving_branch(branch_id)
     at = created_at or _now()
     docs_json = json.dumps(documents, ensure_ascii=False)
     review_json = json.dumps(review or [], ensure_ascii=False)
@@ -243,7 +265,8 @@ def export_branch_audit(branch_id: str, path: Optional[Path] = None) -> str:
         ]
     header = {
         "algorithm": audit.ALGORITHM,
-        "spec": audit.SPEC,
+        "spec": audit.BRANCH_SPEC,
+        "scope": "branch",
         "branch_id": branch_id,
         "events": len(rows),
         "head": rows[-1]["hash"] if rows else audit.GENESIS,

@@ -20,6 +20,7 @@ Every setting is an environment variable, and all of them are optional.
 | `CREDSBANKING_OIDC_POST_LOGOUT_REDIRECT_URI` | empty | App | `https://app.example.org/` |
 | `CREDSBANKING_OIDC_SCOPES` | `openid profile` | App | `openid profile` |
 | `CREDSBANKING_OIDC_ROLE_CLAIM` | empty (checks client, `realm_access.roles`, `roles`) | Both | `realm_access.roles` |
+| `CREDSBANKING_OIDC_DEFAULT_BRANCH` | required for OIDC submissions without a destination | Both | `bhilwara` |
 | `CREDSBANKING_OIDC_BRANCH_CLAIM` | `branch_id` | Both | `branch_id` |
 | `CREDSBANKING_OIDC_ALGORITHMS` | `RS256,ES256` | Both | `RS256` (asymmetric only) |
 | `CREDSBANKING_OIDC_JWKS_URL` | discovery `jwks_uri` | Both | `https://idp.example.org/.../certs` |

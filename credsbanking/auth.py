@@ -15,13 +15,6 @@ from typing import Any, Literal, Optional
 VALID_ROLES = ("officer", "branch_admin", "auditor")
 BRANCH_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 
-_OIDC_INDICATOR_VARS = (
-    "CREDSBANKING_OIDC_ISSUER",
-    "CREDSBANKING_OIDC_CLIENT_ID",
-    "CREDSBANKING_OIDC_AUDIENCE",
-    "CREDSBANKING_OIDC_JWKS_URL",
-)
-
 AuthMode = Literal["oidc", "demo_token", "demo_pin", "demo_open", "disabled"]
 Surface = Literal["api", "ui"]
 
@@ -235,7 +228,7 @@ def principal_from_claims(
 
 
 def _any_oidc_env_set() -> bool:
-    return any(os.environ.get(name, "").strip() for name in _OIDC_INDICATOR_VARS)
+    return any(k.startswith("CREDSBANKING_OIDC_") and v.strip() for k, v in os.environ.items())
 
 
 def resolve_auth_mode(surface: Surface) -> AuthMode:

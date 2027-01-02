@@ -151,20 +151,23 @@ cannot spoof `actor`, `role`, or `branch_id`. Existing `credsbanking-audit-v1` e
 
 - **In-memory PKCE/state/binding store:** `PendingAuthStore` and the ephemeral HMAC key for
   browser-binding digests live in process memory with a 5-minute TTL and single-use pop. It is
-  suitable for local development and single-process deployments only. Multi-worker production
-  deployments should terminate OIDC at a dedicated reverse proxy (such as `oauth2-proxy`) or back
-  pending transactions with shared storage.
+  suitable for local development and single-process deployments only. A reverse proxy cannot share the app's
+  transaction store or binding key. Route the login, callback and Streamlit connection to
+  the same worker. Without affinity, use one worker until both secrets and pending state
+  are shared with atomic consumption.
 - **Browser-binding cookie limitations in Streamlit:** The binding token is read from
   Streamlit's built-in `_streamlit_xsrf` cookie via `st.context.cookies` (requiring
   `server.enableXsrfProtection = true`; if disabled or stripped by a proxy, OIDC sign-in fails
   closed). Because Streamlit's frontend JS reads `_streamlit_xsrf` for double-submit XSRF checks,
   that cookie is not `HttpOnly`. Same-origin XSS would therefore defeat browser binding as well
-  as any in-origin session. For Internet-facing production deployments, terminate OIDC at a
-  hardened reverse proxy (e.g., `oauth2-proxy`) that sets `HttpOnly; Secure; SameSite=Lax`
-  session cookies outside the app process.
-- **Branch routing dependency:** `applications.branch_id` is nullable and additive so it does not
-  introduce a competing lender registry while PR #129 (`lender_id`) is under review. Applications
-  without `branch_id` are hidden from branch-scoped OIDC callers (fail closed).
+  as any in-origin session. A hardened proxy can add a separate access control layer.
+- **Branch routing.** Configure a trusted default receiving branch for guided and chat
+  submissions. Explicit API branch IDs select a destination only and confer no read access.
+  Existing unassigned records remain hidden until an operator maps them (see DEPLOY.md).
+- **Branch audit exports.** The CLI requires explicit branch mode. It checks event hashes,
+  per-file links, event count and the last included hash. Global predecessors may be omitted.
+  This cannot prove global completeness, branch membership or detect removal of an entire
+  file by someone able to rewrite the header. Preserve a separate anchored global log.
 
 ## For contributors
 

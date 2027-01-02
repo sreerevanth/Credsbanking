@@ -103,7 +103,7 @@ def _parse_int(name: str, raw: str, default: int, *, minimum: int = 0) -> int:
 
 
 def _validate_url(url: str, *, allow_insecure_http: bool, label: str) -> str:
-    cleaned = url.strip().rstrip("/")
+    cleaned = url.strip()
     parsed = urlparse(cleaned)
     if parsed.scheme not in ("https", "http") or not parsed.netloc:
         raise AuthConfigError(f"Invalid {label} URL.")
@@ -278,6 +278,12 @@ class PendingAuthStore:
                 self._items.pop(oldest, None)
             self._items[state] = entry
 
+    def active(self, state: str, binding_hash: str) -> bool:
+        with self._lock:
+            self._prune(time.monotonic())
+            entry = self._items.get(state)
+            return entry is not None and hmac.compare_digest(entry.browser_binding_hash, binding_hash)
+
     def pop(self, state: str, *, browser_binding_hash: str) -> Optional[_PendingAuth]:
         if not state or not browser_binding_hash:
             return None
@@ -302,11 +308,14 @@ class PendingAuthStore:
 
 def _jwk_to_key(jwk_dict: dict[str, Any]) -> tuple[str, Any]:
     kty = jwk_dict.get("kty")
-    if kty == "RSA":
-        return "RSA", RSAAlgorithm.from_jwk(json.dumps(jwk_dict))
-    if kty == "EC":
-        return "EC", ECAlgorithm.from_jwk(json.dumps(jwk_dict))
-    raise ValueError(f"Unsupported JWK key type: {kty}")
+    try:
+        if kty == "RSA":
+            return "RSA", RSAAlgorithm.from_jwk(json.dumps(jwk_dict))
+        if kty == "EC":
+            return "EC", ECAlgorithm.from_jwk(json.dumps(jwk_dict))
+    except (jwt.exceptions.PyJWTError, ValueError, TypeError, KeyError, OverflowError) as exc:
+        raise IdPUnavailableError("Invalid signing key from identity provider.") from exc
+    raise IdPUnavailableError("Unsupported signing key type.")
 
 
 class OIDCClient:
@@ -355,9 +364,9 @@ class OIDCClient:
                 and now - self._metadata_at < self.config.jwks_cache_seconds
             ):
                 return self._metadata
-        url = f"{self.config.issuer}/.well-known/openid-configuration"
+        url = f"{self.config.issuer.rstrip('/')}/.well-known/openid-configuration"
         doc = self._http_get_json(url, "discovery")
-        doc_issuer = str(doc.get("issuer", "")).rstrip("/")
+        doc_issuer = doc.get("issuer")
         if doc_issuer != self.config.issuer:
             raise IdPUnavailableError("Identity provider discovery issuer does not match configured issuer.")
         for key in ("authorization_endpoint", "token_endpoint", "jwks_uri"):
@@ -512,6 +521,9 @@ class OIDCClient:
             branch_claim=self.config.branch_claim,
             client_id=self.config.client_id,
         )
+
+    def login_pending(self, state: str, browser_binding: str) -> bool:
+        return self._pending.active(state, self._hash_binding(browser_binding))
 
     def begin_login(
         self,
