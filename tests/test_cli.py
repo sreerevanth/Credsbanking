@@ -46,7 +46,8 @@ def test_check_hindi():
     assert "विश्वकर्मा" in text
 
 
-def test_rules_validate(tmp_path):
+def test_rules_validate(tmp_path, monkeypatch):
+    monkeypatch.delenv("CREDSBANKING_RULES", raising=False)
     code, text = run("rules", "validate")
     assert code == 0 and text.rstrip().splitlines()[-1].startswith("✓ ") and " schemes," in text
     bad = tmp_path / "bad.json"
@@ -58,7 +59,8 @@ def test_rules_validate(tmp_path):
     assert run("rules", "validate", str(broken))[0] == 2
 
 
-def test_rules_validate_json(tmp_path):
+def test_rules_validate_json(tmp_path, monkeypatch):
+    monkeypatch.delenv("CREDSBANKING_RULES", raising=False)
     code, text = run("rules", "validate", "--json")
     data = json.loads(text)
     assert code == 0
@@ -104,3 +106,21 @@ def test_rules_validate_json(tmp_path):
     assert code == 2
     assert data["path"] == str(broken)
     assert len(data["errors"]) == 1 and "couldn't read" in data["errors"][0]
+
+    invalid_utf8 = tmp_path / "invalid-utf8.json"
+    invalid_utf8.write_bytes(b'{"schemes": [], "note": "\xff"}')
+    code, text = run("rules", "validate", str(invalid_utf8), "--json")
+    data = json.loads(text)
+    assert code == 2
+    assert data["path"] == str(invalid_utf8)
+    assert len(data["errors"]) == 1 and "couldn't read" in data["errors"][0]
+
+    wrong_date_type = tmp_path / "wrong-date-type.json"
+    wrong_date_type.write_text(json.dumps({"checked_on": 123, "schemes": []}))
+    code, text = run("rules", "validate", str(wrong_date_type))
+    assert code == 1 and "'checked_on' must be YYYY-MM-DD" in text
+    code, text = run("rules", "validate", str(wrong_date_type), "--json")
+    data = json.loads(text)
+    assert code == 1
+    assert data["path"] == str(wrong_date_type)
+    assert any("'checked_on' must be YYYY-MM-DD" in error for error in data["errors"])

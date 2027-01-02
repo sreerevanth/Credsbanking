@@ -180,7 +180,7 @@ def cmd_rules_validate(args: argparse.Namespace, out) -> int:
     path = args.path or rules_path()
     try:
         rules = load_rules(path)
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         if args.json:
             out.write(json.dumps({
                 "path": str(path),
