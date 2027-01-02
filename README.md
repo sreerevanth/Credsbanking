@@ -86,7 +86,7 @@ Credsbanking is a **borrower-side agent** with a **lender-side workspace**. One 
 | ✍️ **Ready-made application** sent only when the owner presses **Approve** | 📥 Machine-readable JSON loan file for core banking systems |
 | 📦 **Track the application** with a live timeline | |
 
-**The "aha" in the demo:** Sunita, a tailor, asks for ₹3 lakh. Asha finds she fits **MUDRA Kishore**, and that as a tailor she's also likely eligible for **PM Vishwakarma**, a collateral-free loan at **5%** most artisans have never heard of. It explains why **Stand-Up India** and **PMEGP** are *not* a fit, plans the cheapest mix, drafts the file, and sends it to the bank once she approves.
+**The "aha" in the demo:** Sunita, a tailor, asks for ₹3 lakh. Asha finds she fits **MUDRA Kishore**, and that as a tailor she's also likely eligible for **PM Vishwakarma**, a collateral-free loan at **5%** most artisans have never heard of. It explains why **Stand-Up India** and **PMEGP** are *not* a fit, plans the cheapest mix and drafts the file. Because her statement is synthetic, the app blocks sending it to the bank.
 
 ## 🎬 Product tour
 
@@ -100,7 +100,7 @@ Credsbanking is a **borrower-side agent** with a **lender-side workspace**. One 
 
 > All demo data is **synthetic**: a 14-month statement for Sunita, a PDF version of it, a quotation photo, and six fictional businesses in the bank queue.
 
-**Try it in 60 seconds:** open the app → **⚡ See the 60-second demo** → **Prepare my application** → tick the approval box → **Approve and send to bank** → open **🏦 Bank officer** to see it arrive → update its status → check **📦 Track application**.
+**Try it in 60 seconds:** open the app → **⚡ See the 60-second demo** → **Prepare my application** → tick the approval box → **Approve and send to bank** → confirm that the sample application is blocked. To try the bank side, open **🏦 Bank officer**, pick one of the seeded files, update its status, then look up its reference in **📦 Track application**.
 
 ## 🗣️ 15 assistants, one per language
 
@@ -229,11 +229,11 @@ credsbanking api --reload          # interactive docs at http://localhost:8000/d
 |---|---|
 | `GET /health` | Version, scheme count, when the rules were last checked |
 | `GET /v1/statuses` | Application status keys and localized English or Hindi labels (defaults to English) |
-| `GET /v1/schemes?lang=hi` | Every scheme with its official sources |
+| `GET /v1/schemes?lang=hi&state=Gujarat` | Every national scheme, and those of the state if there is a [pack](data/packs) for it, with their official sources |
 | `POST /v1/eligibility` | Cited scheme results and a cheapest-first plan for an applicant |
 | `POST /v1/statements/parse` | Read a CSV/PDF statement (in memory, not stored) into transactions and a cash-flow profile |
 | `POST /v1/analyze` | Profile + scheme results + plan + explainable readiness score |
-| `POST /v1/applications` | Send a file to the bank queue. **Refused unless `owner_approved: true`** |
+| `POST /v1/applications` | Send a file to the bank queue. **Refused unless `owner_approved: true`**. `statement_is_sample` is required, and `true` is refused. The flag is your declaration: statements are not verified |
 | `GET /v1/applications/{ref}` | Owner-side tracking: status, officer note, timeline |
 | `GET/PATCH /v1/officer/applications…` | Officer queue and status updates. Off unless `CREDSBANKING_OFFICER_TOKEN` is set; send `Authorization: Bearer <token>` |
 
@@ -245,10 +245,11 @@ curl -s localhost:8000/v1/eligibility -H 'content-type: application/json' \
 The **CLI** gives the same answers in a terminal:
 
 ```bash
-credsbanking schemes                                   # every scheme and its sources
+credsbanking schemes                                   # every scheme and its sources (add --state Gujarat for that state's own)
 credsbanking check --trade tailor --amount 300000 --existing --age 34 --no-default \
-                 --statement data/sample_statement_sunita.csv          # add --lang hi or --json
-credsbanking rules validate                            # check data/schemes.json (CI runs this too)
+                 --statement data/sample_statement_sunita.csv          # add --state Gujarat, --lang hi or --json
+credsbanking rules validate                            # check data/schemes.json and every state pack (CI runs this too)
+credsbanking rules validate --json                     # the same check as machine-readable JSON
 credsbanking audit verify                              # check that no status change was edited afterwards
 ```
 
@@ -305,12 +306,13 @@ Credsbanking/
 │   ├── store.py               # SQLite application store + status events
 │   ├── api.py                 # REST API (FastAPI) for other channels
 │   ├── cli.py                 # `credsbanking` command line
-│   ├── rules_check.py         # Validator for data/schemes.json
+│   ├── rules_check.py         # Validator for data/schemes.json and the state packs
 │   ├── demo_seed.py           # Six fictional businesses for the bank queue
 │   ├── synthetic.py           # Synthetic statement generator
 │   └── locales/               # en.json, hi.json, mr.json …: every string the owner sees, per language
 ├── data/
 │   ├── schemes.json           # Scheme rules, every criterion with its official source
+│   ├── packs/                 # State schemes, one file per state (gujarat.json), same format
 │   ├── assistants.json        # 15 assistants: names, scripts, voices, issue numbers
 │   └── …                      # Synthetic statement (CSV/PDF) + quotation photo
 ├── tests/                     # 69 tests

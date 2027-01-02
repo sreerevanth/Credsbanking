@@ -17,7 +17,7 @@ import pytest
 from credsbanking import cli
 from credsbanking.documents import read_pdf_statement, read_statement_file
 from credsbanking.profile import build_profile
-from credsbanking.statement import BOUNCE_PATTERN, detect_mode, read_statement
+from credsbanking.statement import BOUNCE_PATTERN, _counterparty_from_narration, detect_mode, read_statement
 from credsbanking.synthetic import BusinessRhythm, generate_statement
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -566,3 +566,32 @@ def test_cli_and_router_accept_synthetic_bank_csv(tmp_path):
         out=out,
     )
     assert code == 0 and '"profile"' in out.getvalue()
+
+
+# ------------------------------------------------- upstream statement helpers
+@pytest.mark.parametrize(
+    "narration, expected",
+    [
+        ("UPI/CR/123/RAVI KUMAR/okaxis", "UPI"),
+        ("NEFT-CR-123456-SAMPLE PAYER-BANKREF", "NEFT"),
+        ("IMPS-CR-123456-TEST CUSTOMER-BANKREF", "IMPS"),
+        ("BY CASH DEP", "CASH"),
+        ("ATM WDL", "ATM"),
+        ("CHQ CLG", "CHEQUE"),
+        ("unknown transaction 123", "OTHER"),
+    ],
+)
+def test_detect_mode_classifies_bank_narrations(narration, expected):
+    assert detect_mode(narration) == expected
+
+
+@pytest.mark.parametrize(
+    "narration, expected",
+    [
+        ("UPI/CR/123/RAVI KUMAR/okaxis", "Ravi Kumar"),
+        ("NEFT-CR-123456-SAMPLE PAYER-BANKREF", "Sample Payer"),
+        ("IMPS-CR-123456-TEST CUSTOMER-BANKREF", "Test Customer"),
+    ],
+)
+def test_counterparty_from_narration_skips_payment_markers(narration, expected):
+    assert _counterparty_from_narration(narration) == expected

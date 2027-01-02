@@ -150,13 +150,14 @@ def _scheme_card(r) -> str:
     covers = f" · {u('covers')} {_inr(r.covers_amount)}" if r.covers_amount and r.status != "not_fit" else ""
     rate = f" · ~{r.indicative_rate:g}% {u('a_year')}" if r.indicative_rate else ""
     kind = f" · {u('guarantee')}" if r.kind == "guarantee" else ""
+    state = f" · 📍 {r.pack_name} ({r.rules_checked_on})" if r.pack_name else ""
     crit = "".join(
         f"<div class='crit {c.status}'>{c.text} <a href='{c.source_url}' target='_blank'>[{c.source_title}]</a>"
         + (f"<br><span class='small'>→ {c.fix}</span>" if c.fix and c.status != "pass" else "") + "</div>"
         for c in r.criteria)
     note = f"<div class='small' style='margin-top:6px'>⚠️ {r.status_note}</div>" if r.status_note else ""
     return (f"<div class='cs-card'><span class='pill {r.status}'>{u('status')[r.status]}</span>"
-            f"<h4 style='margin:8px 0 2px'>{r.name}</h4><div class='small'>{r.scheme}{kind}{rate}{covers}</div>"
+            f"<h4 style='margin:8px 0 2px'>{r.name}</h4><div class='small'>{r.scheme}{kind}{rate}{covers}{state}</div>"
             f"<p style='margin:8px 0'>{r.benefit}</p>{crit}{note}"
             f"<div class='small' style='margin-top:8px'>{u('apply_via')}: {r.apply_via}</div></div>")
 
@@ -206,21 +207,41 @@ def render_checklist(checklist: list) -> None:
         cols[i % 2].markdown(f"{icons[item['status']]} {label}")
 
 
+def _draft_id(pkg) -> str:
+    """Identity of a draft's content, ignoring the day it was generated."""
+    import hashlib
+    import json
+    import re
+
+    data = json.loads(pkg.file_json)
+    data.pop("generated_on", None)
+    draft = re.sub(r"(Prepared with Credsbanking on )[^.]*", r"\1", pkg.draft_md)
+    return hashlib.sha256((json.dumps(data, sort_keys=True) + draft).encode("utf-8")).hexdigest()
+
+
 def render_application(pkg, key: str, on_submit) -> None:
     """Checklist, draft, approval gate and submit button. ``on_submit()`` returns a reference."""
     st.markdown(f"#### {u('docs_title')}")
     render_checklist(pkg.checklist)
     with st.expander(u("draft_title")):
         st.markdown(pkg.draft_md)
-    sent_key = f"sent_{key}"
+    draft_id = _draft_id(pkg)  # a receipt belongs to one draft
+    sent_key = f"sent_{key}_{draft_id}"
     if st.session_state.get(sent_key):
-        st.success(u("sent").format(ref=st.session_state[sent_key]))
+        ref, draft_md, file_json = st.session_state[sent_key]  # exactly what was sent
+        st.success(u("sent").format(ref=ref))
+        if st.button("\U0001F4E6 " + u("nav_track"), key=f"trkr_{key}_{draft_id}"):
+            case().submitted_ref = ref  # only a click changes what Track opens
+            page = st.session_state.get("_pages", {}).get("track")
+            if page:
+                st.switch_page(page)
         c1, c2 = st.columns(2)
-        c1.download_button(u("dl_md"), pkg.draft_md, file_name="credsbanking_application.md", key=f"dlm_{key}", width="stretch")
-        c2.download_button(u("dl_json"), pkg.file_json, file_name="credsbanking_loan_file.json", key=f"dlj_{key}", width="stretch")
+        c1.download_button(u("dl_md"), draft_md, file_name="credsbanking_application.md", key=f"dlm_{key}", width="stretch")
+        c2.download_button(u("dl_json"), file_json, file_name="credsbanking_loan_file.json", key=f"dlj_{key}", width="stretch")
         return
-    ok = st.checkbox(u("approve_box"), key=f"ok_{key}")
+    ok = st.checkbox(u("approve_box"), key=f"ok_{key}_{draft_id}")
     if st.button(u("approve_btn"), type="primary", disabled=not ok, key=f"send_{key}"):
         ref = on_submit()
-        st.session_state[sent_key] = ref
-        st.rerun()
+        if ref:
+            st.session_state[sent_key] = (ref, pkg.draft_md, pkg.file_json)
+            st.rerun()

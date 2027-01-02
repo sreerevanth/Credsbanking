@@ -35,6 +35,7 @@ def test_bundled_rules_have_no_errors(rules):
                                                      "check": {"field": "age", "op": "between", "value": [60, 18]}}),
      "is above high"),
     (lambda r: r.update(checked_on="20/11/2026"), "YYYY-MM-DD"),
+    (lambda r: r.update(checked_on=123), "'checked_on' must be YYYY-MM-DD"),
 ])
 def test_catches_bad_edits(rules, mutate, expected):
     mutate(rules)

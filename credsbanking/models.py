@@ -97,6 +97,9 @@ class SchemeResult:
     tenure_months: Optional[int] = None
     status_note: str = ""
     expired: bool = False  # past the scheme's ``valid_until`` date in the rules
+    pack: str = "national"      # the rule pack it came from: "national", or a state such as "gujarat"
+    pack_name: str = ""         # that state's name in the reader's language; empty for national rules
+    rules_checked_on: str = ""  # when those rules were last checked against the official source
 
 
 @dataclass
