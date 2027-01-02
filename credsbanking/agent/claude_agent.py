@@ -122,7 +122,8 @@ class ClaudeAgent:
         if name == "use_sample_statement":
             s.txns = read_statement(SAMPLE)
             s.statement_name = "sample statement"
-            s.have_docs.add("bank_statement")
+            s.statement_is_sample = True
+            s.have_docs.discard("bank_statement")
             return json.dumps({"ok": True, "transactions": len(s.txns)}), cards
         if name == "analyze_case":
             missing = [k for k in ("trade", "loan_amount", "is_new_unit") if getattr(s.applicant, k) in (None, "")]
@@ -154,7 +155,12 @@ class ClaudeAgent:
             missing = [k for k in ("owner_name", "business_name") if not getattr(s.applicant, k)]
             if missing:
                 return json.dumps({"ok": False, "missing": missing}), cards
-            s.package = build_package(s.applicant, s.txns, s.have_docs)
+            s.package = build_package(
+                s.applicant,
+                s.txns,
+                s.have_docs,
+                statement_is_sample=s.statement_is_sample,
+            )
             s.stage = "application"
             cards = [{"kind": "application", "text": "", "quick": []}]
             return json.dumps({"ok": True, "checklist": s.package.checklist}, ensure_ascii=False), cards

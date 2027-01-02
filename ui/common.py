@@ -206,21 +206,41 @@ def render_checklist(checklist: list) -> None:
         cols[i % 2].markdown(f"{icons[item['status']]} {label}")
 
 
+def _draft_id(pkg) -> str:
+    """Identity of a draft's content, ignoring the day it was generated."""
+    import hashlib
+    import json
+    import re
+
+    data = json.loads(pkg.file_json)
+    data.pop("generated_on", None)
+    draft = re.sub(r"(Prepared with Credsbanking on )[^.]*", r"\1", pkg.draft_md)
+    return hashlib.sha256((json.dumps(data, sort_keys=True) + draft).encode("utf-8")).hexdigest()
+
+
 def render_application(pkg, key: str, on_submit) -> None:
     """Checklist, draft, approval gate and submit button. ``on_submit()`` returns a reference."""
     st.markdown(f"#### {u('docs_title')}")
     render_checklist(pkg.checklist)
     with st.expander(u("draft_title")):
         st.markdown(pkg.draft_md)
-    sent_key = f"sent_{key}"
+    draft_id = _draft_id(pkg)  # a receipt belongs to one draft
+    sent_key = f"sent_{key}_{draft_id}"
     if st.session_state.get(sent_key):
-        st.success(u("sent").format(ref=st.session_state[sent_key]))
+        ref, draft_md, file_json = st.session_state[sent_key]  # exactly what was sent
+        st.success(u("sent").format(ref=ref))
+        if st.button("\U0001F4E6 " + u("nav_track"), key=f"trkr_{key}_{draft_id}"):
+            case().submitted_ref = ref  # only a click changes what Track opens
+            page = st.session_state.get("_pages", {}).get("track")
+            if page:
+                st.switch_page(page)
         c1, c2 = st.columns(2)
-        c1.download_button(u("dl_md"), pkg.draft_md, file_name="credsbanking_application.md", key=f"dlm_{key}", width="stretch")
-        c2.download_button(u("dl_json"), pkg.file_json, file_name="credsbanking_loan_file.json", key=f"dlj_{key}", width="stretch")
+        c1.download_button(u("dl_md"), draft_md, file_name="credsbanking_application.md", key=f"dlm_{key}", width="stretch")
+        c2.download_button(u("dl_json"), file_json, file_name="credsbanking_loan_file.json", key=f"dlj_{key}", width="stretch")
         return
-    ok = st.checkbox(u("approve_box"), key=f"ok_{key}")
+    ok = st.checkbox(u("approve_box"), key=f"ok_{key}_{draft_id}")
     if st.button(u("approve_btn"), type="primary", disabled=not ok, key=f"send_{key}"):
         ref = on_submit()
-        st.session_state[sent_key] = ref
-        st.rerun()
+        if ref:
+            st.session_state[sent_key] = (ref, pkg.draft_md, pkg.file_json)
+            st.rerun()

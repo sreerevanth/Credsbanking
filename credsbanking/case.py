@@ -43,16 +43,43 @@ class LoanPackage:
     applicant: Applicant
     have: set = field(default_factory=set)
     review: list = field(default_factory=list)   # officer-only questions; never part of the score or file
+    statement_is_sample: bool = False
 
 
-def build_package(applicant: Applicant, txns: list, have: Optional[set] = None) -> LoanPackage:
+def build_package(
+    applicant: Applicant,
+    txns: list,
+    have: Optional[set] = None,
+    statement_is_sample: bool = False,
+) -> LoanPackage:
     a = analyze(applicant, txns, "en")
     have = set(have or set())
+    if statement_is_sample:
+        have.discard("bank_statement")
     checklist = document_checklist(applicant, have, a.plan)
-    draft = draft_application(applicant, a.profile, a.score, a.plan, a.results, checklist)
-    file_json = loan_file_json(applicant, a.profile, a.score, a.plan, a.results)
-    review = [f.as_dict() for f in review_flags(txns)]   # computed after, and apart from, the analysis
-    return LoanPackage(draft, file_json, checklist, a, applicant, have, review)
+
+    draft = draft_application(
+        applicant, a.profile, a.score, a.plan, a.results, checklist,
+        statement_is_sample=statement_is_sample,
+    )
+
+    file_json = loan_file_json(
+        applicant, a.profile, a.score, a.plan, a.results,
+        statement_is_sample=statement_is_sample,
+    )
+
+    review = [f.as_dict() for f in review_flags(txns)]
+
+    return LoanPackage(
+        draft_md=draft,
+        file_json=file_json,
+        checklist=checklist,
+        analysis=a,
+        applicant=applicant,
+        have=have,
+        review=review,
+        statement_is_sample=statement_is_sample,
+    )
 
 
 def submission_kwargs(pkg: LoanPackage) -> dict:
