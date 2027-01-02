@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from credsbanking.agent.claude_agent import ClaudeAgent
-from credsbanking.agent.nlu import extract_facts, parse_amount,find_trade
+from credsbanking.agent.nlu import extract_facts, find_trade, parse_amount
 from credsbanking.agent.offline import CaseState, OfflineAgent
 
 
