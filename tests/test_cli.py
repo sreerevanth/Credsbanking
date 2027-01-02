@@ -47,7 +47,8 @@ def test_check_hindi():
 
 
 def test_rules_validate(tmp_path):
-    assert run("rules", "validate")[0] == 0
+    code, text = run("rules", "validate")
+    assert code == 0 and text.rstrip().splitlines()[-1].startswith("✓ ") and " schemes," in text
     bad = tmp_path / "bad.json"
     bad.write_text(json.dumps({"checked_on": "2026-11-20", "schemes": [{"id": "x"}]}))
     code, text = run("rules", "validate", str(bad))
@@ -55,3 +56,51 @@ def test_rules_validate(tmp_path):
     broken = tmp_path / "broken.json"
     broken.write_text("{not json")
     assert run("rules", "validate", str(broken))[0] == 2
+
+
+def test_rules_validate_json(tmp_path):
+    code, text = run("rules", "validate", "--json")
+    data = json.loads(text)
+    assert code == 0
+    assert set(data) == {"path", "schemes", "errors", "warnings"}
+    assert Path(data["path"]).name == "schemes.json"
+    assert Path(data["path"]).parent.name == "data"
+    assert isinstance(data["schemes"], int) and data["schemes"] > 0
+    assert data["errors"] == []
+    assert isinstance(data["warnings"], list)
+
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"checked_on": "2026-11-20", "schemes": [{"id": "x"}]}))
+    code, text = run("rules", "validate", str(bad), "--json")
+    data = json.loads(text)
+    assert code == 1
+    assert data["path"] == str(bad)
+    assert data["schemes"] == 1
+    assert isinstance(data["errors"], list) and data["errors"]
+    assert isinstance(data["warnings"], list)
+    assert all(isinstance(error, str) for error in data["errors"])
+
+    warned = tmp_path / "warned.json"
+    warned.write_text(json.dumps({"schemes": []}))
+    code, text = run("rules", "validate", str(warned), "--json")
+    data = json.loads(text)
+    assert code == 0 and data["errors"] == [] and data["warnings"]
+    code, text = run("rules", "validate", str(warned), "--strict", "--json")
+    assert code == 1 and json.loads(text)["warnings"]
+
+    missing = tmp_path / "missing.json"
+    code, text = run("rules", "validate", str(missing), "--json")
+    data = json.loads(text)
+    assert code == 2
+    assert data["path"] == str(missing)
+    assert data["schemes"] == 0
+    assert len(data["errors"]) == 1 and "couldn't read" in data["errors"][0]
+    assert data["warnings"] == []
+
+    broken = tmp_path / "broken.json"
+    broken.write_text("{not json")
+    code, text = run("rules", "validate", str(broken), "--json")
+    data = json.loads(text)
+    assert code == 2
+    assert data["path"] == str(broken)
+    assert len(data["errors"]) == 1 and "couldn't read" in data["errors"][0]
