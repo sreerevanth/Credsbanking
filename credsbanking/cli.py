@@ -21,8 +21,8 @@ from typing import Optional
 
 from . import __version__, i18n
 from .models import Applicant
-from .rules_check import validate_rules
-from .schemes import load_rules, match_schemes, rules_path, suggest_plan
+from .rules_check import validate_pack, validate_rules
+from .schemes import load_rules, match_schemes, pack_paths, rules_for, rules_path, suggest_plan
 from .score import _inr
 
 STATUS_MARK = {"eligible": "✅", "needs_info": "❔", "not_fit": "✖"}
@@ -43,6 +43,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("schemes", help="List the schemes Credsbanking knows, with their sources")
+    s.add_argument("--state", default="", help="Add the schemes of this state, e.g. Gujarat")
     s.add_argument("--json", action="store_true")
 
     c = sub.add_parser("check", help="Check scheme eligibility (and readiness, with a statement)")
@@ -53,6 +54,8 @@ def _build_parser() -> argparse.ArgumentParser:
     c.add_argument("--gender", choices=["female", "male", "other"])
     c.add_argument("--category", dest="social_category", choices=["general", "obc", "sc", "st"])
     c.add_argument("--area", choices=["urban", "rural"])
+    c.add_argument("--state", default="", help="e.g. Gujarat. Also checks that state's own schemes, if there is a pack")
+    c.add_argument("--years", dest="years_in_business", type=float, help="Years in this line of work")
     unit = c.add_mutually_exclusive_group()
     unit.add_argument("--new", dest="is_new_unit", action="store_true", default=None, help="A new business")
     unit.add_argument("--existing", dest="is_new_unit", action="store_false", help="An existing business")
@@ -65,8 +68,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
     r = sub.add_parser("rules", help="Work with the scheme rules file")
     rsub = r.add_subparsers(dest="rules_cmd", required=True)
-    v = rsub.add_parser("validate", help="Check a rules file for errors and missing translations")
-    v.add_argument("path", nargs="?", type=Path)
+    v = rsub.add_parser("validate", help="Check the rules for errors and missing translations")
+    v.add_argument("path", nargs="?", type=Path, help="One file (default: the national rules and every state pack)")
     v.add_argument("--strict", action="store_true", help="Treat warnings as errors")
 
     au = sub.add_parser("audit", help="Check that the status history has not been edited")
@@ -102,11 +105,12 @@ def _applicant(args: argparse.Namespace) -> Applicant:
     return Applicant(trade=args.trade, sector=args.sector, loan_amount=args.amount, age=args.age, gender=args.gender,
                      social_category=args.social_category, area=args.area, is_new_unit=args.is_new_unit,
                      udyam_registered=args.udyam, has_default=args.default,
-                     vishwakarma_trained=args.vishwakarma_trained)
+                     vishwakarma_trained=args.vishwakarma_trained, state=args.state,
+                     years_in_business=args.years_in_business)
 
 
 def cmd_schemes(args: argparse.Namespace, out) -> int:
-    rules = load_rules()
+    rules = rules_for(args.state)
     if args.json:
         json.dump(rules["schemes"], out, ensure_ascii=False, indent=2)
         out.write("\n")
@@ -116,6 +120,8 @@ def cmd_schemes(args: argparse.Namespace, out) -> int:
         cap = f"up to {_inr(s['max_amount'])}" if s.get("max_amount") else ""
         rate = f"~{s['indicative_rate']}%" if s.get("indicative_rate") else ""
         out.write(f"• {s['name']}  [{s['kind']}] {cap} {rate}\n  {s['summary']}\n")
+        if s.get("pack"):
+            out.write(f"  rules: {s['pack']['state']} pack, checked on {s['pack']['checked_on']}\n")
         for src in s.get("sources", []):
             out.write(f"  ↳ {src['title']}: {src['url']}\n")
         out.write("\n")
@@ -153,6 +159,7 @@ def cmd_check(args: argparse.Namespace, out) -> int:
                 out.write(f"      → {c.fix}\n")
         if r.criteria:
             out.write(f"    source: {r.criteria[0].source_url}\n")
+        out.write(f"    rules: {r.pack_name + ' pack' if r.pack_name else 'national'}, checked on {r.rules_checked_on}\n")
     if plan:
         out.write("\nCheapest-first plan:\n")
         for p in plan:
@@ -168,21 +175,34 @@ def cmd_check(args: argparse.Namespace, out) -> int:
 
 def cmd_rules_validate(args: argparse.Namespace, out) -> int:
     path = args.path or rules_path()
-    try:
-        rules = load_rules(path)
-    except (OSError, json.JSONDecodeError) as exc:
-        out.write(f"✗ couldn't read {path}: {exc}\n")
-        return 2
-    report = validate_rules(rules)
-    for e in report.errors:
-        out.write(f"ERROR   {e}\n")
-    for w in report.warnings:
-        out.write(f"warning {w}\n")
-    failed = bool(report.errors) or (args.strict and bool(report.warnings))
-    n = len(rules.get("schemes", [])) if isinstance(rules, dict) else 0
-    out.write(f"{'✗' if failed else '✓'} {path}: {n} schemes, {len(report.errors)} errors, "
-              f"{len(report.warnings)} warnings\n")
-    return 1 if failed else 0
+    packs = {} if args.path else pack_paths()
+    if args.path and args.path.resolve().parent == (rules_path().parent / "packs").resolve():
+        packs, path = {args.path.stem: args.path}, None
+    taken: dict[str, str] = {}
+    worst = 0
+    for name, file in [(None, path)] * (path is not None) + list(packs.items()):
+        try:
+            rules = load_rules(file)
+        except (OSError, ValueError) as exc:
+            out.write(f"✗ couldn't read {file}: {exc}\n")
+            worst = 2
+            continue
+        if name is None:
+            report = validate_rules(rules)
+            if report.ok:
+                taken.update({f"id {s['id']}": file.name for s in rules["schemes"]})
+        else:
+            report = validate_pack(rules, name, taken=taken)
+        for e in report.errors:
+            out.write(f"ERROR   {e}\n")
+        for w in report.warnings:
+            out.write(f"warning {w}\n")
+        failed = bool(report.errors) or (args.strict and bool(report.warnings))
+        n = len(rules.get("schemes", [])) if isinstance(rules, dict) else 0
+        out.write(f"{'✗' if failed else '✓'} {file}: {n} schemes, {len(report.errors)} errors, "
+                  f"{len(report.warnings)} warnings\n")
+        worst = max(worst, int(failed))
+    return worst
 
 
 def cmd_api(args: argparse.Namespace, out) -> int:

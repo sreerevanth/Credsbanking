@@ -23,7 +23,7 @@ from typing import Optional
 from .. import i18n
 from ..assistants import assistant_for
 from ..case import analyze, build_package
-from ..schemes import load_rules
+from ..schemes import find_scheme
 from ..statement import read_statement
 from .offline import CaseState, OfflineAgent
 
@@ -137,7 +137,7 @@ class ClaudeAgent:
                      {"kind": "score", "text": "", "quick": []}]
             payload = {
                 "profile": {k: v for k, v in asdict(a.profile).items() if k != "monthly"},
-                "schemes": [{"id": r.scheme_id, "name": r.name, "status": r.status, "covers": r.covers_amount,
+                "schemes": [{"id": r.scheme_id, "name": r.name, "status": r.status, "covers": r.covers_amount, "rules": r.pack,
                              "criteria": [{"text": c.text, "status": c.status, "source": c.source_url} for c in r.criteria],
                              "note": r.status_note} for r in a.results],
                 "plan": a.plan,
@@ -146,7 +146,7 @@ class ClaudeAgent:
             }
             return json.dumps(payload, ensure_ascii=False, default=str), cards
         if name == "explain_scheme":
-            rule = next((r for r in load_rules()["schemes"] if r["id"] == args.get("scheme_id")), None)
+            rule = find_scheme(args.get("scheme_id") or "")
             return json.dumps(rule or {"error": "unknown scheme"}, ensure_ascii=False), cards
         if name == "prepare_application":
             if s.analysis is None:

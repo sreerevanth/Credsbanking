@@ -42,6 +42,14 @@ Checked November 2026. Official government sources are listed first in each grou
 - DC-MSME – Credit Guarantee Scheme guidelines: https://dcmsme.gov.in/CLCS_TUS_Scheme/Credit_Guarantee_Scheme/Scheme_Guidelines.aspx
 - Goa MSME – CGTMSE: https://msme.goa.gov.in/home/Scheme-Details/Credit-Guarantee-Scheme-for-Micro-&-Small-Enterprises-(CGTMSE)
 
+## Gujarat: Shri Vajpayee Bankable Yojana
+- Commissioner of Cottage and Rural Industries – scheme page: https://cottage.gujarat.gov.in/Home-5E25726C3B65-214079-2824725E2572-5E2572
+- Resolution, 14 August 2015 (who can apply): https://cottage.gujarat.gov.in/FileExplorer/Branch/VBY_14-8-2015.pdf
+- Resolution, 6 May 2016 (negative list): https://cottage.gujarat.gov.in/FileExplorer/VBY_NegList.pdf
+- Resolution, 9 May 2025 (loan and subsidy limits): https://cottage.gujarat.gov.in/FileExplorer/Dt_09-05-2025_tharav.pdf
+- Resolution, 18 June 2025 (higher subsidy limit for SC, ST and people with disabilities): https://cottage.gujarat.gov.in/FileExplorer/Dt_18-06-2025_tharav.pdf
+- Bankable Loan Portal: https://blp.gujarat.gov.in
+
 ## Udyam and Udyam Assist
 - RBI notification on UAP, May 2023: https://rbi.org.in/scripts/NotificationUser.aspx?Id=12500
 - SIDBI – Udyam Assist Platform: https://www.sidbi.in/udyam-assist-platform

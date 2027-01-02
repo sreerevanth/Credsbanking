@@ -21,7 +21,7 @@ from typing import Optional
 from .. import i18n
 from ..case import Analysis, analyze, build_package
 from ..models import Applicant
-from ..schemes import load_rules, localized
+from ..schemes import load_rules, localized, rules_for
 from ..score import _inr
 from .nlu import (
     TRADE_SECTOR,
@@ -279,7 +279,7 @@ class OfflineAgent:
             return [self._reply(t["privacy"])] + self._continue()
         if (re.search(r"which schemes|what schemes|schemes exist|kaun.?si yojana|कौन-सी योजना|कौन सी योजना", low)
                 or intent(text, "schemes")):
-            rules = load_rules()
+            rules = rules_for(self.s.applicant.state)
             rows = "\n".join(f"- **{localized(r, 'name', self.s.lang)}**: {localized(r, 'summary', self.s.lang)}"
                              for r in rules["schemes"] if r["id"] not in ("pmmy_shishu", "pmmy_tarun", "pmmy_tarun_plus"))
             return [self._reply(t["schemes_list"].format(rows=rows))] + self._continue()

@@ -10,6 +10,12 @@ applicant's facts and returns pass / fail / unknown. A scheme is:
 A scheme past its ``valid_until`` date is never ``eligible``: it becomes ``needs_info`` with a
 criterion saying until when it was approved, and it is left out of suggested plans.
 
+A criterion with ``"otherwise": "needs_info"`` is one where the official source doesn't settle the other
+case: if its check fails, the answer is "needs info" and never "not a fit".
+
+States run their own schemes. They live in packs (``data/packs/<state>.json``) with their own ``checked_on``
+and sources, and :func:`rules_for` adds the pack of the applicant's state to the national rules.
+
 The LLM never decides eligibility; it can only rephrase these results.
 """
 
@@ -23,6 +29,7 @@ from typing import Optional
 
 from . import i18n
 from .models import Applicant, CriterionResult, SchemeResult
+from .states import STATES, state_key
 
 DEFAULT_RULES = Path(__file__).resolve().parent.parent / "data" / "schemes.json"
 
@@ -37,6 +44,46 @@ def rules_path() -> Path:
 def load_rules(path: Optional[Path] = None) -> dict:
     with open(path or rules_path(), encoding="utf-8") as f:
         return json.load(f)
+
+
+def pack_paths() -> dict[str, Path]:
+    """Every state pack by its file name. They are in ``packs/`` next to the rules file in use."""
+    return {p.stem: p for p in sorted((rules_path().parent / "packs").glob("*.json"))}
+
+
+def load_pack(state: str) -> Optional[dict]:
+    """The pack of a state as an owner may write it ("Gujarat", "gj", "ગુજરાત"), or None."""
+    key = state_key(state)
+    if not key:
+        return None
+    paths = pack_paths()
+    if key in STATES:
+        return load_rules(paths[key]) if key in paths else None
+    for path in paths.values():
+        pack = load_rules(path)
+        if key in map(state_key, pack.get("also_written", [])):
+            return pack
+    return None
+
+
+def _with_pack(rules: dict, pack: dict) -> dict:
+    """The rules with a pack's schemes added. Each of those remembers the pack that it came from."""
+    origin = {k: v for k, v in pack.items() if k != "schemes"}
+    return {**rules, "schemes": rules["schemes"] + [{**s, "pack": origin} for s in pack["schemes"]]}
+
+
+def rules_for(state: str) -> dict:
+    """The national rules, plus the pack of this state if there is one."""
+    rules, pack = load_rules(), load_pack(state)
+    return _with_pack(rules, pack) if pack else rules
+
+
+def find_scheme(scheme_id: str) -> Optional[dict]:
+    """A scheme by its id, from the national rules or any pack."""
+    rules = load_rules()
+    for path in pack_paths().values():
+        rules = _with_pack(rules, load_rules(path))
+    return next((s for s in rules["schemes"] if s["id"] == scheme_id), None)
 
 
 def _check(check: dict, facts: dict):
@@ -104,6 +151,8 @@ def evaluate_scheme(rule: dict, applicant: Applicant, lang: str = "en", rules: O
             continue  # criterion doesn't apply to this applicant
         outcome = _check(crit["check"], facts)
         status = "pass" if outcome is True else ("unknown" if outcome == UNKNOWN else "fail")
+        if status == "fail" and crit.get("otherwise") == "needs_info":
+            status = "unknown"
         src = sources[crit.get("source", 0)] if sources else {"title": "", "url": ""}
         results.append(CriterionResult(text=_l(crit, "text", lang), status=status,
                                        source_title=src["title"], source_url=src["url"],
@@ -128,12 +177,15 @@ def evaluate_scheme(rule: dict, applicant: Applicant, lang: str = "en", rules: O
     if rule["kind"] == "loan" and applicant.loan_amount and rule.get("max_amount"):
         covers = min(applicant.loan_amount, rule["max_amount"])
 
+    pack = rule.get("pack")
     return SchemeResult(
         scheme_id=rule["id"], scheme=rule["scheme"], name=_l(rule, "name", lang), kind=rule["kind"],
         status=overall, summary=_l(rule, "summary", lang), benefit=_l(rule, "benefit", lang),
         apply_via=_l(rule, "apply_via", lang), criteria=results, covers_amount=covers,
         indicative_rate=rule.get("indicative_rate"), tenure_months=rule.get("tenure_months"),
         status_note=_l(rule, "status_note", lang), expired=bool(ended),
+        pack=state_key(pack["state"]) if pack else "national", pack_name=_l(pack or {}, "state", lang),
+        rules_checked_on=(pack or rules or load_rules()).get("checked_on", ""),
     )
 
 
@@ -142,12 +194,12 @@ STATUS_ORDER = {"eligible": 0, "needs_info": 1, "not_fit": 2}
 
 def match_schemes(applicant: Applicant, rules: Optional[dict] = None, lang: str = "en",
                   today: Optional[date] = None) -> list[SchemeResult]:
-    """Evaluate every scheme. Loans first (cheapest indicative rate first), then guarantees.
+    """Evaluate every national scheme and those of the applicant's state. Loans first (cheapest indicative rate first), then guarantees.
 
     MUDRA categories that don't match the loan amount are dropped from the list
     instead of shown as "not a fit", so the owner sees one MUDRA answer.
     """
-    rules = rules or load_rules()
+    rules = rules or rules_for(applicant.state)
     results = [evaluate_scheme(r, applicant, lang, rules=rules, today=today) for r in rules["schemes"]]
 
     mudra = [r for r in results if r.scheme == "PM MUDRA Yojana"]
@@ -164,11 +216,13 @@ def suggest_plan(applicant: Applicant, results: list[SchemeResult], lang: str = 
     """Greedy plan: fill the loan need from the cheapest eligible / likely-eligible loans first.
 
     Returns [{"scheme_id", "name", "amount", "rate", "tenure_months", "status"}]. The owner decides.
-    Schemes past their ``valid_until`` date are never put in a plan.
+    Schemes past their ``valid_until`` date are never put in a plan, and neither are state schemes
+    without an ``indicative_rate``: nothing official says how cheap they are, so they can't be ranked.
     """
     need = applicant.loan_amount or 0
     plan = []
-    candidates = [r for r in results if r.kind == "loan" and r.status in ("eligible", "needs_info") and not r.expired]
+    candidates = [r for r in results if r.kind == "loan" and r.status in ("eligible", "needs_info") and not r.expired
+                  and (r.indicative_rate or r.pack == "national")]
     candidates.sort(key=lambda r: (r.indicative_rate or 99, STATUS_ORDER[r.status]))
     used_schemes = set()
     for r in candidates:

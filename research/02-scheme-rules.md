@@ -1,6 +1,6 @@
 # 02 · Scheme rules
 
-The rules the Credsbanking eligibility engine encodes, written out in plain language with their sources. The machine-readable version is [`data/schemes.json`](../data/schemes.json). If the two ever disagree, the official source wins.
+The rules the Credsbanking eligibility engine encodes, written out in plain language with their sources. The machine-readable version is [`data/schemes.json`](../data/schemes.json), with state schemes in [`data/packs/`](../data/packs). If the two ever disagree, the official source wins.
 
 Checked November 2026. Rules change, so each scheme lists a **Verify** note where the status is moving.
 
@@ -113,6 +113,39 @@ Checked November 2026. Rules change, so each scheme lists a **Verify** note wher
 **How the engine uses it:** shown as a "via lender" result for eligible micro and small enterprises on non-MUDRA loans, with a note that MUDRA loans use CGFMU instead.
 
 **Sources:** [cgtmse.in](https://www.cgtmse.in) · [DC-MSME – Credit Guarantee Scheme](https://dcmsme.gov.in/CLCS_TUS_Scheme/Credit_Guarantee_Scheme/Scheme_Guidelines.aspx) · [Goa MSME – CGTMSE](https://msme.goa.gov.in/home/Scheme-Details/Credit-Guarantee-Scheme-for-Micro-&-Small-Enterprises-(CGTMSE))
+
+---
+
+## State schemes: Gujarat – Shri Vajpayee Bankable Yojana
+
+Checked 2 January 2027. Rules file: [`data/packs/gujarat.json`](../data/packs/gujarat.json).
+
+**What it is:** a bank loan with a state subsidy for people who start their own industry, service or trading business in Gujarat, run by the Commissioner of Cottage and Rural Industries through the District Industries Centres. Applications are online, on the [Bankable Loan Portal](https://blp.gujarat.gov.in).
+
+| Rule | Value | Source |
+|---|---|---|
+| Age | 18 to 65 | [Resolution of 14 August 2015](https://cottage.gujarat.gov.in/FileExplorer/Branch/VBY_14-8-2015.pdf) |
+| Qualification, any one | Passed class 4; 1 year of experience; 3 months of training at a private institute; 1 month at a government-recognised one; hereditary artisan | Same |
+| Own contribution | 10%; 5% for SC, ST, women, ex-servicemen and people with disabilities | Same |
+| How often | Once per person, and not after help under a similar scheme | Same |
+| Largest loan | ₹25 lakh | [Resolution of 9 May 2025](https://cottage.gujarat.gov.in/FileExplorer/Dt_09-05-2025_tharav.pdf) |
+| Subsidy | Rural 25%, urban 20%. SC, ST, women, ex-servicemen and people with disabilities: rural 40%, urban 30% | Same |
+| Largest subsidy | ₹3.75 lakh | Same |
+| Largest subsidy for SC, ST and people with disabilities | ₹5 lakh | [Resolution of 18 June 2025](https://cottage.gujarat.gov.in/FileExplorer/Dt_18-06-2025_tharav.pdf) |
+| Left out | Meat and intoxicants, crop farming, fisheries, pig farming, and projects that harm the environment or are banned | [Negative list, 6 May 2016](https://cottage.gujarat.gov.in/FileExplorer/VBY_NegList.pdf) |
+
+The resolutions are in Gujarati, and two of them are scans. If one is moved, the [scheme page](https://cottage.gujarat.gov.in/Home-5E25726C3B65-214079-2824725E2572-5E2572) links to them.
+
+**Not settled by these sources, so the engine answers "needs info":**
+
+- Whether a running business can get the loan. The resolution is about starting one.
+- Whether work such as dairy or poultry counts.
+- Which earlier schemes count as "similar". Credsbanking asks about PMEGP, PM SVANidhi and MUDRA.
+- The qualification, if the owner has less than a year of experience. Credsbanking doesn't ask about school or training.
+
+**Not in the rules file:** the interest rate and repayment period (the sources give none), and the yearly budget, which also limits how many people get the subsidy.
+
+**Verify:** the department's question-and-answer page still gives the old limits (₹8 lakh loan, lower subsidies). The 2025 resolutions are newer, so the rules follow them.
 
 ---
 

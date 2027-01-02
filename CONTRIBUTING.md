@@ -197,6 +197,23 @@ These protect real users. PRs that break them won't be merged, however good the 
    `research/sources.md` and `research/02-scheme-rules.md`.
 4. Run `credsbanking rules validate --strict` and add a test in `tests/test_engine.py`.
 
+### Adding a state's own schemes
+
+State schemes live in packs: `data/packs/<state>.json`, named like `tamil-nadu.json`. A pack is added to the
+national schemes when the owner is from that state. Copy `data/packs/gujarat.json` and follow the steps above, with
+these differences:
+
+- `state` is the full English name, with a translation such as `state_hi`. `also_written` lists other ways an owner may
+  write it, such as `GJ`.
+- `languages` lists the languages the pack is translated into. Hindi is required; other readers see English.
+- Each pack has its own `checked_on`. An old one is only a warning.
+- Use the state's own websites and resolutions as sources. If they leave something open, add
+  `"otherwise": "needs_info"` to that criterion: an owner who doesn't match it then gets "needs info", not "not a fit".
+- Leave out `indicative_rate` and `tenure_months` if no official page gives them. The scheme is shown, but not put in
+  the suggested plan.
+
+`credsbanking rules validate` checks every pack.
+
 ### Adding a language
 
 1. Add the language code to `LANGUAGES` in `credsbanking/rules_check.py`, then add

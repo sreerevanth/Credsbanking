@@ -229,7 +229,7 @@ credsbanking api --reload          # interactive docs at http://localhost:8000/d
 |---|---|
 | `GET /health` | Version, scheme count, when the rules were last checked |
 | `GET /v1/statuses` | Application status keys and localized English or Hindi labels (defaults to English) |
-| `GET /v1/schemes?lang=hi` | Every scheme with its official sources |
+| `GET /v1/schemes?lang=hi&state=Gujarat` | Every national scheme, and those of the state if there is a [pack](data/packs) for it, with their official sources |
 | `POST /v1/eligibility` | Cited scheme results and a cheapest-first plan for an applicant |
 | `POST /v1/statements/parse` | Read a CSV/PDF statement (in memory, not stored) into transactions and a cash-flow profile |
 | `POST /v1/analyze` | Profile + scheme results + plan + explainable readiness score |
@@ -245,10 +245,10 @@ curl -s localhost:8000/v1/eligibility -H 'content-type: application/json' \
 The **CLI** gives the same answers in a terminal:
 
 ```bash
-credsbanking schemes                                   # every scheme and its sources
+credsbanking schemes                                   # every scheme and its sources (add --state Gujarat for that state's own)
 credsbanking check --trade tailor --amount 300000 --existing --age 34 --no-default \
-                 --statement data/sample_statement_sunita.csv          # add --lang hi or --json
-credsbanking rules validate                            # check data/schemes.json (CI runs this too)
+                 --statement data/sample_statement_sunita.csv          # add --state Gujarat, --lang hi or --json
+credsbanking rules validate                            # check data/schemes.json and every state pack (CI runs this too)
 credsbanking audit verify                              # check that no status change was edited afterwards
 ```
 
@@ -305,12 +305,13 @@ Credsbanking/
 │   ├── store.py               # SQLite application store + status events
 │   ├── api.py                 # REST API (FastAPI) for other channels
 │   ├── cli.py                 # `credsbanking` command line
-│   ├── rules_check.py         # Validator for data/schemes.json
+│   ├── rules_check.py         # Validator for data/schemes.json and the state packs
 │   ├── demo_seed.py           # Six fictional businesses for the bank queue
 │   ├── synthetic.py           # Synthetic statement generator
 │   └── locales/               # en.json, hi.json, mr.json …: every string the owner sees, per language
 ├── data/
 │   ├── schemes.json           # Scheme rules, every criterion with its official source
+│   ├── packs/                 # State schemes, one file per state (gujarat.json), same format
 │   ├── assistants.json        # 15 assistants: names, scripts, voices, issue numbers
 │   └── …                      # Synthetic statement (CSV/PDF) + quotation photo
 ├── tests/                     # 69 tests

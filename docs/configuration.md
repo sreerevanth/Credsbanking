@@ -43,7 +43,8 @@ To load everything from a `.env` file on macOS / Linux, run `set -a; source .env
   Streamlit secret named `ANTHROPIC_API_KEY`.
 - **Shared database:** the default path is relative to the folder you start from. Start the app
   and the API from the same folder, or give both the same absolute `CREDSBANKING_DB`.
-- **Rules file:** check a custom file with `credsbanking rules validate path/to/schemes.json`.
+- **Rules file:** check a custom file with `credsbanking rules validate path/to/schemes.json`. State packs are read from
+  a `packs` folder next to it; without that folder there are no state schemes.
 - **Officer token:** make one with `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
 - **Encryption:** keep the key safe. If you lose it, encrypted files can't be read. See
   [SECURITY.md](../SECURITY.md#encryption-at-rest).
