@@ -17,6 +17,7 @@ Security guarantees:
 from __future__ import annotations
 
 import base64
+import binascii
 import hashlib
 import hmac
 import json
@@ -35,6 +36,7 @@ from jwt.algorithms import ECAlgorithm, RSAAlgorithm
 
 from .auth import (
     AuthConfigError,
+    AuthenticatedSession,
     AuthenticationError,
     IdPUnavailableError,
     Principal,
@@ -51,6 +53,37 @@ _RSA_ALGS = frozenset({"RS256", "RS384", "RS512", "PS256", "PS384", "PS512"})
 _EC_ALGS = frozenset({"ES256", "ES384", "ES512"})
 _PENDING_TTL_SECONDS = 300.0
 _PENDING_MAX_ENTRIES = 512
+_DEFAULT_SESSION_MAX_SECONDS = 1800
+_MIN_BINDING_BYTES = 16
+
+
+def extract_browser_binding(raw_xsrf_cookie: Optional[str]) -> Optional[str]:
+    """Derive a stable browser-binding secret from a Streamlit/Tornado V2 ``_streamlit_xsrf`` cookie.
+
+    Streamlit masks the underlying 16-byte random token with a fresh 4-byte random mask whenever
+    it re-issues the cookie (`2|<mask_hex>|<masked_hex>|<timestamp>`). Unmasking extracts the
+    stable browser secret so rotation of the mask does not break an in-flight OIDC redirect.
+    Returns ``None`` when the cookie is absent or malformed.
+    """
+    if not isinstance(raw_xsrf_cookie, str):
+        return None
+    value = raw_xsrf_cookie.strip().strip("\"'")
+    if not value.startswith("2|"):
+        return None
+    parts = value.split("|")
+    if len(parts) != 4:
+        return None
+    _, mask_hex, masked_hex, ts_str = parts
+    try:
+        mask = binascii.a2b_hex(mask_hex.encode("ascii"))
+        masked = binascii.a2b_hex(masked_hex.encode("ascii"))
+        int(ts_str)
+    except (binascii.Error, ValueError, UnicodeEncodeError):
+        return None
+    if not mask or len(masked) < _MIN_BINDING_BYTES:
+        return None
+    token_bytes = bytes(b ^ mask[i % len(mask)] for i, b in enumerate(masked))
+    return base64.urlsafe_b64encode(token_bytes).rstrip(b"=").decode("ascii")
 
 
 def _parse_bool(raw: str) -> bool:
@@ -106,6 +139,7 @@ class OIDCConfig:
     jwks_min_refresh_seconds: int = 5
     clock_skew_seconds: int = 30
     timeout_seconds: int = 5
+    session_max_seconds: int = _DEFAULT_SESSION_MAX_SECONDS
     allow_insecure_http: bool = False
 
     def __post_init__(self) -> None:
@@ -198,6 +232,12 @@ class OIDCConfig:
                 5,
                 minimum=1,
             ),
+            session_max_seconds=_parse_int(
+                "CREDSBANKING_OIDC_SESSION_MAX_SECONDS",
+                os.environ.get("CREDSBANKING_OIDC_SESSION_MAX_SECONDS", ""),
+                _DEFAULT_SESSION_MAX_SECONDS,
+                minimum=1,
+            ),
             allow_insecure_http=allow_http,
         )
 
@@ -207,11 +247,12 @@ class _PendingAuth:
     nonce: str
     code_verifier: str
     redirect_uri: str
+    browser_binding_hash: str
     created_at: float
 
 
 class PendingAuthStore:
-    """Thread-safe, TTL-bound, single-use store for OIDC state, nonce, and PKCE verifiers.
+    """Thread-safe, TTL-bound, single-use store for OIDC state, nonce, PKCE, and browser binding.
 
     Note: In-memory storage fits single-process deployments. Multi-worker deployments should
     back this flow with shared storage or terminate OIDC at a reverse proxy (see SECURITY.md).
@@ -237,8 +278,8 @@ class PendingAuthStore:
                 self._items.pop(oldest, None)
             self._items[state] = entry
 
-    def pop(self, state: str) -> Optional[_PendingAuth]:
-        if not state:
+    def pop(self, state: str, *, browser_binding_hash: str) -> Optional[_PendingAuth]:
+        if not state or not browser_binding_hash:
             return None
         now = time.monotonic()
         with self._lock:
@@ -250,8 +291,11 @@ class PendingAuthStore:
                     match_key = k
             if match_key is None:
                 return None
+            # Consume the transaction on lookup even if binding verification fails to prevent replay/probing.
             entry = self._items.pop(match_key, None)
-            if entry and now - entry.created_at > self._ttl:
+            if entry is None or now - entry.created_at > self._ttl:
+                return None
+            if not hmac.compare_digest(entry.browser_binding_hash, browser_binding_hash):
                 return None
             return entry
 
@@ -276,7 +320,13 @@ class OIDCClient:
         self._jwks: list[dict[str, Any]] = []
         self._jwks_at: float = 0.0
         self._last_refresh_attempt: float = 0.0
+        self._binding_key: bytes = secrets.token_bytes(32)
         self._pending = PendingAuthStore()
+
+    def _hash_binding(self, browser_binding: Optional[str]) -> str:
+        if not isinstance(browser_binding, str) or not browser_binding.strip():
+            raise AuthenticationError("Missing browser binding for login transaction.")
+        return hmac.new(self._binding_key, browser_binding.strip().encode("utf-8"), hashlib.sha256).hexdigest()
 
     def _http_get_json(self, url: str, label: str) -> dict[str, Any]:
         try:
@@ -463,12 +513,18 @@ class OIDCClient:
             client_id=self.config.client_id,
         )
 
-    def begin_login(self, redirect_uri: Optional[str] = None) -> tuple[str, str]:
-        """Start an Authorization Code + PKCE S256 login transaction.
+    def begin_login(
+        self,
+        redirect_uri: Optional[str] = None,
+        *,
+        browser_binding: Optional[str] = None,
+    ) -> tuple[str, str]:
+        """Start a browser-bound Authorization Code + PKCE S256 login transaction.
 
-        Returns ``(authorization_url, state)``. The secret ``nonce`` and ``code_verifier``
-        stay strictly server-side.
+        Returns ``(authorization_url, state)``. The secret ``nonce``, ``code_verifier``, and
+        HMAC-hashed ``browser_binding`` stay strictly server-side.
         """
+        binding_hash = self._hash_binding(browser_binding)
         meta = self.discover()
         effective_redirect = (redirect_uri or self.config.redirect_uri).strip()
         if not effective_redirect:
@@ -488,6 +544,7 @@ class OIDCClient:
                 nonce=nonce,
                 code_verifier=verifier,
                 redirect_uri=effective_redirect,
+                browser_binding_hash=binding_hash,
                 created_at=time.monotonic(),
             ),
         )
@@ -505,16 +562,24 @@ class OIDCClient:
         )
         return f"{meta['authorization_endpoint']}?{query}", state
 
-    def complete_login(self, code: str, state: str) -> Principal:
-        """Validate ``state``, exchange ``code`` with PKCE, verify ``id_token``, and return a ``Principal``.
+    def complete_login_session(
+        self,
+        code: str,
+        state: str,
+        *,
+        browser_binding: Optional[str] = None,
+    ) -> AuthenticatedSession:
+        """Validate ``state`` and browser binding, exchange ``code`` with PKCE, verify ``id_token``,
+        and return a bounded ``AuthenticatedSession``.
 
         Raw tokens are discarded after verification and are never returned or stored.
         """
         if not code or not state:
             raise AuthenticationError("Missing authorization code or state.")
-        tx = self._pending.pop(state)
+        binding_hash = self._hash_binding(browser_binding)
+        tx = self._pending.pop(state, browser_binding_hash=binding_hash)
         if tx is None:
-            raise AuthenticationError("Invalid or expired login state.")
+            raise AuthenticationError("Invalid, expired, or mismatched login state.")
 
         meta = self.discover()
         form: dict[str, str] = {
@@ -556,12 +621,35 @@ class OIDCClient:
             expected_audience=self.config.client_id,
             expected_nonce=tx.nonce,
         )
-        return principal_from_claims(
+        principal = principal_from_claims(
             claims,
             role_claim=self.config.role_claim,
             branch_claim=self.config.branch_claim,
             client_id=self.config.client_id,
         )
+        now = int(time.time())
+        try:
+            token_exp = int(claims["exp"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise AuthenticationError("ID token is missing a valid expiration claim.") from exc
+        expires_at = min(token_exp, now + self.config.session_max_seconds)
+        if expires_at <= now:
+            raise AuthenticationError("ID token is already expired.")
+        return AuthenticatedSession(
+            principal=principal,
+            authenticated_at=now,
+            expires_at=expires_at,
+        )
+
+    def complete_login(
+        self,
+        code: str,
+        state: str,
+        *,
+        browser_binding: Optional[str] = None,
+    ) -> Principal:
+        """Complete a browser-bound login and return the verified ``Principal``."""
+        return self.complete_login_session(code, state, browser_binding=browser_binding).principal
 
     def logout_url(self) -> Optional[str]:
         """Optional RP-initiated logout URL containing no tokens."""

@@ -558,33 +558,154 @@ def test_oidc_authorization_code_pkce_state_and_nonce(monkeypatch, idp):
     from credsbanking import auth, oidc
 
     client = oidc.get_oidc_client("ui")
-    auth_url, state = client.begin_login()
+    browser_a = "browser-binding-token-alpha-123456"
+    browser_b = "browser-binding-token-bravo-654321"
+
+    # Missing browser binding fails closed on both begin and complete.
+    with pytest.raises(auth.AuthenticationError):
+        client.begin_login(browser_binding=None)
+    with pytest.raises(auth.AuthenticationError):
+        client.begin_login(browser_binding="   ")
+
+    auth_url, state = client.begin_login(browser_binding=browser_a)
     params = parse_qs(urlparse(auth_url).query)
     assert params["response_type"] == ["code"]
     assert params["code_challenge_method"] == ["S256"]
     assert params["state"] == [state]
-    nonce = params["nonce"][0]
+    assert params["nonce"][0]
 
     # Wrong state fails closed.
     with pytest.raises(auth.AuthenticationError):
-        client.complete_login("any-code", "wrong-state")
+        client.complete_login("any-code", "wrong-state", browser_binding=browser_a)
 
-    # Valid PKCE + state + nonce succeeds once and rejects replay.
-    id_tok = idp.sign(sub="sub-ui-1", role="branch_admin", branch_id="bhilwara", aud="credsbanking-ui", nonce=nonce)
-    idp.register_code(code="good-code", code_challenge=params["code_challenge"][0], id_token=id_tok)
-    principal = client.complete_login("good-code", state)
-    assert principal.subject == "sub-ui-1" and principal.role == "branch_admin" and principal.branch_id == "bhilwara"
+    # Missing browser binding fails closed on callback.
+    with pytest.raises(auth.AuthenticationError):
+        client.complete_login("any-code", state, browser_binding=None)
+
+    # Valid PKCE + state + nonce + matching browser binding succeeds once and rejects replay.
+    auth_url_ok, state_ok = client.begin_login(browser_binding=browser_a)
+    params_ok = parse_qs(urlparse(auth_url_ok).query)
+    nonce_ok = params_ok["nonce"][0]
+    id_tok = idp.sign(sub="sub-ui-1", role="branch_admin", branch_id="bhilwara", aud="credsbanking-ui", nonce=nonce_ok)
+    idp.register_code(code="good-code", code_challenge=params_ok["code_challenge"][0], id_token=id_tok)
+    session = client.complete_login_session("good-code", state_ok, browser_binding=browser_a)
+    assert session.principal.subject == "sub-ui-1"
+    assert session.principal.role == "branch_admin"
+    assert session.principal.branch_id == "bhilwara"
+    assert session.expires_at > session.authenticated_at
+    assert not session.is_expired()
 
     with pytest.raises(auth.AuthenticationError):
-        client.complete_login("good-code", state)
+        client.complete_login("good-code", state_ok, browser_binding=browser_a)
+
+    # Mismatched browser binding fails closed and consumes the transaction (prevents replay/login CSRF).
+    auth_url_csrf, state_csrf = client.begin_login(browser_binding=browser_a)
+    params_csrf = parse_qs(urlparse(auth_url_csrf).query)
+    csrf_tok = idp.sign(
+        sub="sub-ui-csrf",
+        role="officer",
+        branch_id="bhilwara",
+        aud="credsbanking-ui",
+        nonce=params_csrf["nonce"][0],
+    )
+    idp.register_code(code="csrf-code", code_challenge=params_csrf["code_challenge"][0], id_token=csrf_tok)
+    with pytest.raises(auth.AuthenticationError):
+        client.complete_login_session("csrf-code", state_csrf, browser_binding=browser_b)
+    with pytest.raises(auth.AuthenticationError):
+        client.complete_login_session("csrf-code", state_csrf, browser_binding=browser_a)
 
     # Nonce mismatch fails closed.
-    auth_url_2, state_2 = client.begin_login()
+    auth_url_2, state_2 = client.begin_login(browser_binding=browser_a)
     params_2 = parse_qs(urlparse(auth_url_2).query)
     bad_nonce_tok = idp.sign(sub="sub-ui-2", role="officer", branch_id="bhilwara", aud="credsbanking-ui", nonce="wrong")
     idp.register_code(code="bad-nonce", code_challenge=params_2["code_challenge"][0], id_token=bad_nonce_tok)
     with pytest.raises(auth.AuthenticationError):
-        client.complete_login("bad-nonce", state_2)
+        client.complete_login("bad-nonce", state_2, browser_binding=browser_a)
+
+
+def test_xsrf_cookie_binding_extraction_handles_mask_rotation_and_rejects_bad_values():
+    import os
+
+    from credsbanking import oidc
+
+    raw_token = os.urandom(16)
+
+    def _make_v2(token: bytes, ts: int) -> str:
+        mask = os.urandom(4)
+        masked = bytes(b ^ mask[i % len(mask)] for i, b in enumerate(token))
+        return f"2|{mask.hex()}|{masked.hex()}|{ts}"
+
+    # Two cookies carrying the same underlying secret with different random masks produce identical binding.
+    c1 = _make_v2(raw_token, 1700000000)
+    c2 = _make_v2(raw_token, 1700000100)
+    c_other = _make_v2(os.urandom(16), 1700000000)
+    b1 = oidc.extract_browser_binding(c1)
+    assert b1 is not None and b1 == oidc.extract_browser_binding(c2)
+    assert b1 != oidc.extract_browser_binding(c_other)
+
+    for bad in (None, "", "not-a-v2-cookie", "2|zz|aa|1", "2|01020304|aabb|123", "2|01020304|"):
+        assert oidc.extract_browser_binding(bad) is None
+
+
+def test_pending_auth_transaction_expiration(monkeypatch, idp):
+    _configure_oidc(monkeypatch, idp)
+    from credsbanking import auth, oidc
+
+    clock = [1000.0]
+    monkeypatch.setattr(oidc.time, "monotonic", lambda: clock[0])
+
+    client = oidc.get_oidc_client("ui")
+    binding = "browser-binding-expiry-test-123456"
+    auth_url, state = client.begin_login(browser_binding=binding)
+    params = parse_qs(urlparse(auth_url).query)
+    tok = idp.sign(sub="sub-exp", role="officer", branch_id="bhilwara", aud="credsbanking-ui", nonce=params["nonce"][0])
+    idp.register_code(code="late-code", code_challenge=params["code_challenge"][0], id_token=tok)
+
+    # Advance past the 300s transaction TTL.
+    clock[0] = 1301.0
+    with pytest.raises(auth.AuthenticationError):
+        client.complete_login_session("late-code", state, browser_binding=binding)
+
+
+def test_session_lifetime_is_bounded_by_token_exp_and_config_cap(monkeypatch, idp):
+    from credsbanking import oidc
+
+    # Case 1: token exp (120s) is shorter than session_max_seconds (1800s).
+    _configure_oidc(monkeypatch, idp, CREDSBANKING_OIDC_SESSION_MAX_SECONDS="1800")
+    client = oidc.get_oidc_client("ui")
+    binding = "browser-binding-cap-test-12345678"
+    auth_url, state = client.begin_login(browser_binding=binding)
+    params = parse_qs(urlparse(auth_url).query)
+    short_tok = idp.sign(
+        sub="sub-short",
+        role="officer",
+        branch_id="bhilwara",
+        aud="credsbanking-ui",
+        exp_offset=120,
+        nonce=params["nonce"][0],
+    )
+    idp.register_code(code="short-code", code_challenge=params["code_challenge"][0], id_token=short_tok)
+    s_short = client.complete_login_session("short-code", state, browser_binding=binding)
+    assert s_short.expires_at - s_short.authenticated_at <= 121
+    assert s_short.is_expired(now=s_short.expires_at) is True
+    assert s_short.is_expired(now=s_short.expires_at - 1) is False
+
+    # Case 2: session_max_seconds (60s) is shorter than token exp (3600s).
+    _configure_oidc(monkeypatch, idp, CREDSBANKING_OIDC_SESSION_MAX_SECONDS="60")
+    client2 = oidc.get_oidc_client("ui")
+    auth_url2, state2 = client2.begin_login(browser_binding=binding)
+    params2 = parse_qs(urlparse(auth_url2).query)
+    long_tok = idp.sign(
+        sub="sub-long",
+        role="officer",
+        branch_id="bhilwara",
+        aud="credsbanking-ui",
+        exp_offset=3600,
+        nonce=params2["nonce"][0],
+    )
+    idp.register_code(code="long-code", code_challenge=params2["code_challenge"][0], id_token=long_tok)
+    s_long = client2.complete_login_session("long-code", state2, browser_binding=binding)
+    assert s_long.expires_at - s_long.authenticated_at == 60
 
 
 def test_streamlit_oidc_signin_auditor_readonly_and_admin_audit(tmp_path, monkeypatch, idp):
@@ -611,23 +732,32 @@ def test_streamlit_oidc_signin_auditor_readonly_and_admin_audit(tmp_path, monkey
     assert not at.dataframe
     assert not at.text_input, "PIN prompt must not appear in OIDC mode"
 
+    # Simulate missing browser binding cookie: fails closed without exposing SSO link or demo mode.
+    assert any("browser binding" in e.value.lower() for e in at.error)
+
     # Simulate authenticated auditor session: branch-isolated, read-only (no status update form).
     def auditor_script():
         import sys
+        import time
 
         import streamlit as st
 
         sys.path.insert(0, ".")
         from credsbanking import store
-        from credsbanking.auth import Principal
+        from credsbanking.auth import AuthenticatedSession, Principal
 
+        now = int(time.time())
         st.session_state["lang"] = "en"
-        st.session_state["oidc_principal"] = Principal(
-            subject="sub-aud",
-            role="auditor",
-            branch_id="bhilwara",
-            auth_mode="oidc",
-            display_name="Audit User",
+        st.session_state["oidc_session"] = AuthenticatedSession(
+            principal=Principal(
+                subject="sub-aud",
+                role="auditor",
+                branch_id="bhilwara",
+                auth_mode="oidc",
+                display_name="Audit User",
+            ),
+            authenticated_at=now,
+            expires_at=now + 600,
         )
         st.session_state["officer_sel"] = store.list_all(branch_id="bhilwara")[0]["ref"]
         from ui import officer
@@ -643,20 +773,26 @@ def test_streamlit_oidc_signin_auditor_readonly_and_admin_audit(tmp_path, monkey
     # Simulate authenticated branch_admin session: sees own branch, update form, and audit panel.
     def admin_script():
         import sys
+        import time
 
         import streamlit as st
 
         sys.path.insert(0, ".")
         from credsbanking import store
-        from credsbanking.auth import Principal
+        from credsbanking.auth import AuthenticatedSession, Principal
 
+        now = int(time.time())
         st.session_state["lang"] = "en"
-        st.session_state["oidc_principal"] = Principal(
-            subject="sub-admin-ui",
-            role="branch_admin",
-            branch_id="bhilwara",
-            auth_mode="oidc",
-            display_name="Admin User",
+        st.session_state["oidc_session"] = AuthenticatedSession(
+            principal=Principal(
+                subject="sub-admin-ui",
+                role="branch_admin",
+                branch_id="bhilwara",
+                auth_mode="oidc",
+                display_name="Admin User",
+            ),
+            authenticated_at=now,
+            expires_at=now + 600,
         )
         st.session_state["officer_sel"] = store.list_all(branch_id="bhilwara")[0]["ref"]
         from ui import officer
@@ -669,6 +805,195 @@ def test_streamlit_oidc_signin_auditor_readonly_and_admin_audit(tmp_path, monkey
     assert any("Save and notify owner" in b.label for b in at_adm.button)
     assert not any("Reset demo queue" in b.label for b in at_adm.button)
     assert any("Branch audit integrity" in e.label for e in at_adm.expander)
+
+
+def test_streamlit_oidc_expired_session_and_logout_cleanup(tmp_path, monkeypatch, idp):
+    db_path = tmp_path / "ui_expiry.db"
+    monkeypatch.setenv("CREDSBANKING_DB", str(db_path))
+    monkeypatch.chdir(ROOT)
+    _seed_branches(db_path)
+    _configure_oidc(monkeypatch, idp, CREDSBANKING_OFFICER_PIN="2468")
+
+    # Expired session clears auth + sensitive officer selection/search/table state and never falls back to PIN/demo.
+    def expired_script():
+        import sys
+        import time
+
+        import streamlit as st
+
+        sys.path.insert(0, ".")
+        from credsbanking.auth import AuthenticatedSession, Principal
+
+        now = int(time.time())
+        st.session_state["lang"] = "en"
+        st.session_state["oidc_session"] = AuthenticatedSession(
+            principal=Principal(
+                subject="sub-expired",
+                role="officer",
+                branch_id="bhilwara",
+                auth_mode="oidc",
+                display_name="Expired Officer",
+            ),
+            authenticated_at=now - 600,
+            expires_at=now - 10,
+        )
+        st.session_state["officer_sel"] = "CB-2701-00001"
+        st.session_state["queue_search"] = "Sunita"
+        st.session_state["queue_table_123"] = {"selection": {"rows": [0]}}
+        from ui import officer
+
+        officer.render()
+
+    at_exp = AppTest.from_function(expired_script, default_timeout=60).run()
+    assert not at_exp.exception
+    assert not at_exp.dataframe
+    assert not at_exp.text_input, "Must never fall back to demo PIN prompt after expiry"
+    assert "oidc_session" not in at_exp.session_state
+    assert "officer_sel" not in at_exp.session_state
+    assert "queue_search" not in at_exp.session_state
+    assert "queue_table_123" not in at_exp.session_state
+    assert any("expired" in e.value.lower() for e in at_exp.error)
+
+    # Bare legacy oidc_principal without AuthenticatedSession is rejected and cleared.
+    def bare_principal_script():
+        import sys
+
+        import streamlit as st
+
+        sys.path.insert(0, ".")
+        from credsbanking.auth import Principal
+
+        st.session_state["lang"] = "en"
+        st.session_state["oidc_principal"] = Principal(
+            subject="sub-bare",
+            role="officer",
+            branch_id="bhilwara",
+            auth_mode="oidc",
+            display_name="Legacy",
+        )
+        from ui import officer
+
+        officer.render()
+
+    at_bare = AppTest.from_function(bare_principal_script, default_timeout=60).run()
+    assert not at_bare.exception and not at_bare.dataframe
+    assert "oidc_principal" not in at_bare.session_state
+
+    # Explicit logout clears oidc_session and sensitive state.
+    def logout_script():
+        import sys
+        import time
+
+        import streamlit as st
+
+        sys.path.insert(0, ".")
+        from credsbanking.auth import AuthenticatedSession, Principal
+
+        now = int(time.time())
+        st.session_state["lang"] = "en"
+        if not st.session_state.get("_logout_seeded"):
+            st.session_state["_logout_seeded"] = True
+            st.session_state["oidc_session"] = AuthenticatedSession(
+                principal=Principal(
+                    subject="sub-out",
+                    role="officer",
+                    branch_id="bhilwara",
+                    auth_mode="oidc",
+                    display_name="Logout User",
+                ),
+                authenticated_at=now,
+                expires_at=now + 600,
+            )
+            st.session_state["officer_sel"] = "CB-2701-00001"
+            st.session_state["queue_search"] = "Bhilwara"
+            st.session_state["queue_table_999"] = {"selection": {"rows": [0]}}
+        from ui import officer
+
+        officer.render()
+
+    at_out = AppTest.from_function(logout_script, default_timeout=60).run()
+    assert not at_out.exception and at_out.dataframe
+    sign_out_btn = next(b for b in at_out.button if b.label == "Sign out")
+    sign_out_btn.click().run()
+    assert not at_out.exception and not at_out.dataframe
+    assert "oidc_session" not in at_out.session_state
+    assert "officer_sel" not in at_out.session_state
+    assert "queue_search" not in at_out.session_state
+    assert "queue_table_999" not in at_out.session_state
+
+
+def test_streamlit_oidc_reauthentication_after_expiry_with_cookie_binding(tmp_path, monkeypatch, idp):
+    import os
+
+    db_path = tmp_path / "ui_reauth.db"
+    monkeypatch.setenv("CREDSBANKING_DB", str(db_path))
+    monkeypatch.chdir(ROOT)
+    ref_b, _ = _seed_branches(db_path)
+    _configure_oidc(monkeypatch, idp)
+
+    # Create a valid V2 _streamlit_xsrf cookie matching what Streamlit sets in real browsers.
+    raw_token = os.urandom(16)
+    mask = os.urandom(4)
+    masked = bytes(b ^ mask[i % len(mask)] for i, b in enumerate(raw_token))
+    xsrf_cookie = f"2|{mask.hex()}|{masked.hex()}|1700000000"
+
+    import streamlit as st
+
+    monkeypatch.setattr(type(st.context), "cookies", property(lambda self: {"_streamlit_xsrf": xsrf_cookie}))
+    from credsbanking import oidc
+
+    binding = oidc.extract_browser_binding(xsrf_cookie)
+    client = oidc.get_oidc_client("ui")
+    auth_url, state = client.begin_login(browser_binding=binding)
+    params = parse_qs(urlparse(auth_url).query)
+    id_tok = idp.sign(
+        sub="sub-reauth",
+        role="officer",
+        branch_id="bhilwara",
+        aud="credsbanking-ui",
+        nonce=params["nonce"][0],
+    )
+    idp.register_code(code="reauth-code", code_challenge=params["code_challenge"][0], id_token=id_tok)
+
+    def callback_script():
+        import sys
+        import time
+
+        import streamlit as st
+
+        sys.path.insert(0, ".")
+        from credsbanking.auth import AuthenticatedSession, Principal
+
+        now = int(time.time())
+        st.session_state["lang"] = "en"
+        if not st.session_state.get("_reauth_seeded"):
+            st.session_state["_reauth_seeded"] = True
+            # Start from an expired session to verify reauthentication replaces it cleanly.
+            st.session_state["oidc_session"] = AuthenticatedSession(
+                principal=Principal(
+                    subject="sub-old",
+                    role="officer",
+                    branch_id="bhilwara",
+                    auth_mode="oidc",
+                ),
+                authenticated_at=now - 500,
+                expires_at=now - 10,
+            )
+        from ui import officer
+
+        officer.render()
+
+    at = AppTest.from_function(callback_script, default_timeout=60)
+    at.query_params["code"] = "reauth-code"
+    at.query_params["state"] = state
+    at.run()
+    assert not at.exception
+    assert at.dataframe
+    assert list(at.dataframe[0].value["Reference"]) == [ref_b]
+    new_session = at.session_state["oidc_session"]
+    assert new_session.principal.subject == "sub-reauth"
+    assert not new_session.is_expired()
+    assert "code" not in at.query_params and "state" not in at.query_params
 
 
 def test_demo_seed_assigns_branches_and_preserves_demo_mode(tmp_path, monkeypatch):

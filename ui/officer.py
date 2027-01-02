@@ -89,11 +89,43 @@ def _unlocked(t: dict) -> bool:
     return False
 
 
+def _browser_binding_token() -> str | None:
+    """Extract the stable browser-binding token from Streamlit's ``_streamlit_xsrf`` cookie."""
+    try:
+        cookies = st.context.cookies
+        raw = cookies.get("_streamlit_xsrf") if cookies else None
+    except Exception:
+        return None
+    return oidc.extract_browser_binding(raw)
+
+
+def _clear_oidc_session(*, keep_error: bool = False) -> None:
+    """Remove cached OIDC auth state and sensitive officer workspace selections."""
+    for key in ("oidc_session", "oidc_principal", "officer_sel", "queue_search"):
+        st.session_state.pop(key, None)
+    if not keep_error:
+        st.session_state.pop("oidc_error", None)
+    for key in list(st.session_state.keys()):
+        if isinstance(key, str) and key.startswith("queue_table_"):
+            st.session_state.pop(key, None)
+
+
 def _authenticate_oidc(t: dict) -> auth.Principal | None:
-    """Handle OIDC sign-in, callback validation, and session state without ever falling back to demo mode."""
-    existing = st.session_state.get("oidc_principal")
-    if isinstance(existing, auth.Principal) and existing.auth_mode == "oidc":
-        return existing
+    """Handle browser-bound OIDC sign-in, callback validation, and bounded session expiry.
+
+    Never falls back to demo mode on missing browser binding, failed validation, or session expiry.
+    """
+    session = st.session_state.get("oidc_session")
+    if session is not None:
+        if isinstance(session, auth.AuthenticatedSession) and not session.is_expired():
+            return session.principal
+        # Session expired or malformed: clear auth and sensitive officer state, then require fresh sign-in.
+        _clear_oidc_session()
+        st.session_state["oidc_error"] = t["oidc_session_expired"]
+    elif "oidc_principal" in st.session_state:
+        # Never trust a legacy/bare principal without a bounded AuthenticatedSession.
+        _clear_oidc_session()
+        st.session_state["oidc_error"] = t["oidc_session_expired"]
 
     try:
         client = oidc.get_oidc_client("ui")
@@ -102,6 +134,7 @@ def _authenticate_oidc(t: dict) -> auth.Principal | None:
         st.error(t["oidc_config_error"].format(error=str(exc)))
         return None
 
+    binding = _browser_binding_token()
     qp = st.query_params
     if "error" in qp:
         qp.clear()
@@ -110,27 +143,33 @@ def _authenticate_oidc(t: dict) -> auth.Principal | None:
         code = str(qp.get("code") or "")
         state = str(qp.get("state") or "")
         qp.clear()
-        try:
-            principal = client.complete_login(code, state)
-        except auth.AuthorizationError:
-            st.session_state["oidc_error"] = t["oidc_forbidden"]
-        except auth.IdPUnavailableError:
-            st.session_state["oidc_error"] = t["oidc_unavailable"]
-        except auth.AuthError:
-            st.session_state["oidc_error"] = t["oidc_failed"]
+        if not binding:
+            st.session_state["oidc_error"] = t["oidc_browser_binding_error"]
         else:
-            st.session_state.pop("oidc_error", None)
-            st.session_state["oidc_principal"] = principal
-            st.session_state.pop("officer_sel", None)
-            st.rerun()
+            try:
+                new_session = client.complete_login_session(code, state, browser_binding=binding)
+            except auth.AuthorizationError:
+                st.session_state["oidc_error"] = t["oidc_forbidden"]
+            except auth.IdPUnavailableError:
+                st.session_state["oidc_error"] = t["oidc_unavailable"]
+            except auth.AuthError:
+                st.session_state["oidc_error"] = t["oidc_failed"]
+            else:
+                _clear_oidc_session()
+                st.session_state["oidc_session"] = new_session
+                st.rerun()
 
     st.markdown(f"## 🏦 {t['title']}")
     st.info(t["oidc_prompt"])
     err = st.session_state.get("oidc_error")
     if err:
         st.error(err)
+    if not binding:
+        st.error(t["oidc_browser_binding_error"])
+        st.caption(t["oidc_note"])
+        return None
     try:
-        auth_url, _ = client.begin_login()
+        auth_url, _ = client.begin_login(browser_binding=binding)
     except auth.AuthError:
         st.error(t["oidc_unavailable"])
         return None
@@ -180,9 +219,7 @@ def render() -> None:
             )
         )
         if btn.button(t["oidc_sign_out"], width="stretch"):
-            st.session_state.pop("oidc_principal", None)
-            st.session_state.pop("officer_sel", None)
-            st.session_state.pop("oidc_error", None)
+            _clear_oidc_session()
             st.rerun()
         if principal.role == "auditor":
             st.info(t["auditor_readonly"])

@@ -95,9 +95,19 @@ Implemented in `credsbanking/auth.py` and `credsbanking/oidc.py`:
 - **Claims validation:** `iss`, `aud`, `exp`, `iat`, and `sub` are required and verified (plus
   `nbf` when present, `nonce` with constant-time comparison for ID tokens, and `azp` for
   multi-audience ID tokens). Unverified payload claims are never trusted.
-- **Browser sign-in flow:** Authorization Code flow with CSPRNG `state`, `nonce`, and PKCE
-  `S256`. Callback query parameters are cleared immediately after exchange, and raw tokens are
-  discarded after verification rather than persisted in session state, URLs, logs, or audit events.
+- **Browser sign-in flow:** Authorization Code flow with CSPRNG `state`, `nonce`, PKCE
+  `S256`, and browser binding derived from Streamlit's `_streamlit_xsrf` cookie (V2 cookie is
+  unmasked to its stable 16-byte token so mask rotation does not break redirects, then stored
+  only as an HMAC-SHA256 digest in memory). Missing or mismatched browser bindings fail closed
+  and consume the single-use transaction. Callback query parameters are cleared immediately after
+  exchange, and raw tokens are discarded after verification rather than persisted in session
+  state, URLs, logs, or audit events.
+- **Bounded UI session lifetime:** The Streamlit officer workspace stores only an
+  `AuthenticatedSession` (`principal`, `authenticated_at`, `expires_at`) bounded by
+  `min(id_token.exp, authenticated_at + CREDSBANKING_OIDC_SESSION_MAX_SECONDS)` (default `1800s`).
+  Every rerun checks expiry before trusting cached state; expired, malformed, or bare
+  `oidc_principal` state clears auth and sensitive officer selection/search/table keys and
+  requires fresh SSO sign-in (never falling back to demo mode).
 
 ### Role permissions
 
@@ -139,15 +149,19 @@ cannot spoof `actor`, `role`, or `branch_id`. Existing `credsbanking-audit-v1` e
 
 ### Known security limitations
 
-- **In-memory PKCE/state store:** `PendingAuthStore` lives in process memory with a 5-minute TTL
-  and single-use pop. It is suitable for local development and single-process deployments only.
-  Multi-worker production deployments should terminate OIDC at a dedicated reverse proxy (such as
-  `oauth2-proxy`) or back pending transactions with shared storage.
-- **No `HttpOnly` browser cookie binding in Streamlit:** Because Streamlit does not natively set
-  `HttpOnly; Secure; SameSite=Lax` cookies during the callback redirect, `state` is validated
-  server-side without browser-cookie binding (leaving a residual login-CSRF risk in browsers if an
-  attacker tricks a user into visiting a captured callback URL). Use a hardened OIDC reverse proxy
-  for Internet-facing production deployments.
+- **In-memory PKCE/state/binding store:** `PendingAuthStore` and the ephemeral HMAC key for
+  browser-binding digests live in process memory with a 5-minute TTL and single-use pop. It is
+  suitable for local development and single-process deployments only. Multi-worker production
+  deployments should terminate OIDC at a dedicated reverse proxy (such as `oauth2-proxy`) or back
+  pending transactions with shared storage.
+- **Browser-binding cookie limitations in Streamlit:** The binding token is read from
+  Streamlit's built-in `_streamlit_xsrf` cookie via `st.context.cookies` (requiring
+  `server.enableXsrfProtection = true`; if disabled or stripped by a proxy, OIDC sign-in fails
+  closed). Because Streamlit's frontend JS reads `_streamlit_xsrf` for double-submit XSRF checks,
+  that cookie is not `HttpOnly`. Same-origin XSS would therefore defeat browser binding as well
+  as any in-origin session. For Internet-facing production deployments, terminate OIDC at a
+  hardened reverse proxy (e.g., `oauth2-proxy`) that sets `HttpOnly; Secure; SameSite=Lax`
+  session cookies outside the app process.
 - **Branch routing dependency:** `applications.branch_id` is nullable and additive so it does not
   introduce a competing lender registry while PR #129 (`lender_id`) is under review. Applications
   without `branch_id` are hidden from branch-scoped OIDC callers (fail closed).

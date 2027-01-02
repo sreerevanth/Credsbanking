@@ -344,6 +344,8 @@
   "oidc_forbidden": "Your account does not have a valid role and branch assignment for Credsbanking.",
   "oidc_unavailable": "The identity provider is currently unavailable. Access is blocked until sign-in succeeds.",
   "oidc_config_error": "Authentication is misconfigured and access is blocked: {error}",
+  "oidc_session_expired": "Your session has expired. Please sign in again with SSO.",
+  "oidc_browser_binding_error": "Secure browser binding cookie is missing or invalid. Ensure cookies and Streamlit XSRF protection are enabled, then reload this page.",
   "oidc_branch_banner": "OIDC SSO · Branch: {branch} · Role: {role} · Signed in as: {user}",
   "auditor_readonly": "Read-only auditor mode: you can inspect branch files and verify audit history, but you cannot update application statuses.",
   "audit_panel": "Branch audit integrity",

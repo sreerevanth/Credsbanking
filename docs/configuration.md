@@ -27,6 +27,7 @@ Every setting is an environment variable, and all of them are optional.
 | `CREDSBANKING_OIDC_JWKS_MIN_REFRESH_SECONDS` | `5` | Both | `5` |
 | `CREDSBANKING_OIDC_CLOCK_SKEW_SECONDS` | `30` | Both | `30` |
 | `CREDSBANKING_OIDC_TIMEOUT_SECONDS` | `5` | Both | `5` |
+| `CREDSBANKING_OIDC_SESSION_MAX_SECONDS` | `1800` | App | `900` (bounded by `min(id_token.exp, now + cap)`) |
 | `CREDSBANKING_OIDC_ALLOW_INSECURE_HTTP` | `false` | Both | `true` (local dev/tests only) |
 | `CREDSBANKING_CORS_ORIGINS` | empty (no CORS headers) | API | `http://localhost:3000,https://example.org` |
 | `CREDSBANKING_KEY` | empty (new loan files are stored unencrypted) | Both | output of `credsbanking keys generate` |

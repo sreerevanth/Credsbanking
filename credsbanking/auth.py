@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import re
+import time
 from dataclasses import dataclass
 from typing import Any, Literal, Optional
 
@@ -162,6 +163,24 @@ class Principal:
             "can_view_audit": self.can_view_audit,
             "can_export_audit": self.can_export_audit,
         }
+
+
+@dataclass(frozen=True)
+class AuthenticatedSession:
+    """Bounded authenticated UI session holding only verified metadata (never raw tokens)."""
+
+    principal: Principal
+    authenticated_at: int
+    expires_at: int
+
+    def is_expired(self, now: Optional[float] = None) -> bool:
+        """Return True when the session has reached its bounded expiry or has invalid timestamps."""
+        if self.principal.auth_mode != "oidc":
+            return True
+        if self.expires_at <= self.authenticated_at:
+            return True
+        current = time.time() if now is None else now
+        return current >= self.expires_at
 
 
 def demo_principal(mode: Literal["demo_token", "demo_pin", "demo_open"]) -> Principal:
