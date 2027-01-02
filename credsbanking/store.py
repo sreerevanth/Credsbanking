@@ -16,12 +16,20 @@ import os
 import random
 import sqlite3
 import string
+from collections.abc import Callable
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
 from . import audit, crypto, i18n
+
+IDEMPOTENCY_TTL = timedelta(hours=24)
+
+
+class IdempotencyConflict(ValueError):
+    """Raised when an Idempotency-Key is reused with a different request body."""
+
 
 STATUSES = ["received", "under_review", "documents_requested", "sanctioned", "not_sanctioned"]
 
@@ -63,6 +71,16 @@ CREATE TABLE IF NOT EXISTS events (
     ref_prev_hash TEXT,
     hash TEXT
 );
+CREATE TABLE IF NOT EXISTS idempotency (
+    caller TEXT NOT NULL,
+    key TEXT NOT NULL,
+    request_hash TEXT NOT NULL,
+    status_code INTEGER NOT NULL,
+    response_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    PRIMARY KEY (caller, key)
+);
 """
 
 
@@ -99,26 +117,118 @@ def new_ref(rng: Optional[random.Random] = None) -> str:
     return "CB-" + datetime.now().strftime("%y%m") + "-" + "".join(rng.choices(string.digits, k=5))
 
 
-def submit(*, business_name: str, owner_name: str, trade: str, district: str, state: str, amount: int,
-           score: int, band: str, plan: list, file_json: str, draft_md: str, documents: list,
-           source: str = "owner", created_at: Optional[str] = None, path: Optional[Path] = None,
-           ref: Optional[str] = None, review: Optional[list] = None) -> str:
+def _now_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _insert_application(con: sqlite3.Connection, *, business_name: str, owner_name: str, trade: str, district: str,
+                        state: str, amount: int, score: int, band: str, plan: list, file_json: str, draft_md: str,
+                        documents: list, source: str = "owner", created_at: Optional[str] = None,
+                        ref: Optional[str] = None, review: Optional[list] = None) -> str:
     ref = ref or new_ref()
     at = created_at or _now()
     secret = {"file_json": file_json, "draft_md": draft_md, "documents_json": json.dumps(documents, ensure_ascii=False),
               "review_json": json.dumps(review or [], ensure_ascii=False), "dek": None}
     if crypto.enabled():
         crypto.seal_row(secret, ref)
-    with connect(path) as con:
-        con.execute(
-            "INSERT INTO applications (ref, created_at, updated_at, business_name, owner_name, trade, district, state,"
-            " amount, score, band, plan_json, file_json, draft_md, documents_json, status, source, dek, review_json)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (ref, at, at, business_name, owner_name, trade, district, state, amount, score, band,
-             json.dumps(plan, ensure_ascii=False), secret["file_json"], secret["draft_md"], secret["documents_json"],
-             "received", source, secret["dek"], secret["review_json"]))
-        audit.append(con, ref, at, "received", "Owner-approved file received via Credsbanking.", "system")
+    con.execute(
+        "INSERT INTO applications (ref, created_at, updated_at, business_name, owner_name, trade, district, state,"
+        " amount, score, band, plan_json, file_json, draft_md, documents_json, status, source, dek, review_json)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (ref, at, at, business_name, owner_name, trade, district, state, amount, score, band,
+         json.dumps(plan, ensure_ascii=False), secret["file_json"], secret["draft_md"], secret["documents_json"],
+         "received", source, secret["dek"], secret["review_json"]))
+    audit.append(con, ref, at, "received", "Owner-approved file received via Credsbanking.", "system")
     return ref
+
+
+def submit(*, business_name: str, owner_name: str, trade: str, district: str, state: str, amount: int,
+           score: int, band: str, plan: list, file_json: str, draft_md: str, documents: list,
+           source: str = "owner", created_at: Optional[str] = None, path: Optional[Path] = None,
+           ref: Optional[str] = None, review: Optional[list] = None) -> str:
+    with connect(path) as con:
+        return _insert_application(
+            con, business_name=business_name, owner_name=owner_name, trade=trade, district=district, state=state,
+            amount=amount, score=score, band=band, plan=plan, file_json=file_json, draft_md=draft_md,
+            documents=documents, source=source, created_at=created_at, ref=ref, review=review,
+        )
+
+
+def _lookup_idempotency(con: sqlite3.Connection, caller: str, key: str, now: datetime) -> Optional[dict]:
+    con.execute("DELETE FROM idempotency WHERE expires_at <= ?", (now.isoformat(timespec="seconds"),))
+    row = con.execute(
+        "SELECT request_hash, status_code, response_json, created_at, expires_at"
+        " FROM idempotency WHERE caller=? AND key=?",
+        (caller, key),
+    ).fetchone()
+    if not row:
+        return None
+    if datetime.fromisoformat(row["expires_at"]) <= now:
+        con.execute("DELETE FROM idempotency WHERE caller=? AND key=?", (caller, key))
+        return None
+    return dict(row)
+
+
+def _record_idempotency(con: sqlite3.Connection, caller: str, key: str, request_hash: str,
+                        status_code: int, response: dict, now: datetime, ttl: timedelta) -> None:
+    con.execute(
+        "INSERT OR REPLACE INTO idempotency (caller, key, request_hash, status_code, response_json,"
+        " created_at, expires_at) VALUES (?,?,?,?,?,?,?)",
+        (caller, key, request_hash, status_code, json.dumps(response, ensure_ascii=False),
+         now.isoformat(timespec="seconds"), (now + ttl).isoformat(timespec="seconds")),
+    )
+
+
+def get_idempotency(caller: str, key: str, request_hash: str, *, path: Optional[Path] = None,
+                    now: Optional[datetime] = None) -> Optional[tuple[int, dict]]:
+    """Return ``(status_code, response)`` for a live matching key, or ``None`` if absent/expired.
+
+    Raises :class:`IdempotencyConflict` if the key exists with a different ``request_hash``.
+    """
+    ts = now or _now_utc()
+    with connect(path) as con:
+        row = _lookup_idempotency(con, caller, key, ts)
+    if not row:
+        return None
+    if row["request_hash"] != request_hash:
+        raise IdempotencyConflict("Idempotency-Key was already used with a different request body.")
+    return row["status_code"], json.loads(row["response_json"])
+
+
+def save_idempotency(caller: str, key: str, request_hash: str, status_code: int, response: dict,
+                     *, path: Optional[Path] = None, now: Optional[datetime] = None,
+                     ttl: timedelta = IDEMPOTENCY_TTL) -> tuple[int, dict]:
+    """Store a response under ``(caller, key)`` atomically. If another request won the race,
+    return the winner's response (or raise :class:`IdempotencyConflict` on body mismatch)."""
+    ts = now or _now_utc()
+    with connect(path) as con:
+        con.execute("BEGIN IMMEDIATE")
+        existing = _lookup_idempotency(con, caller, key, ts)
+        if existing:
+            if existing["request_hash"] != request_hash:
+                raise IdempotencyConflict("Idempotency-Key was already used with a different request body.")
+            return existing["status_code"], json.loads(existing["response_json"])
+        _record_idempotency(con, caller, key, request_hash, status_code, response, ts, ttl)
+        return status_code, response
+
+
+def submit_idempotent(*, caller: str, key: str, request_hash: str, submit_kwargs: dict,
+                      response_builder: Callable[[str], dict], status_code: int = 201,
+                      path: Optional[Path] = None, now: Optional[datetime] = None,
+                      ttl: timedelta = IDEMPOTENCY_TTL) -> tuple[int, dict]:
+    """Create an application and record its idempotency entry in a single transaction."""
+    ts = now or _now_utc()
+    with connect(path) as con:
+        con.execute("BEGIN IMMEDIATE")
+        existing = _lookup_idempotency(con, caller, key, ts)
+        if existing:
+            if existing["request_hash"] != request_hash:
+                raise IdempotencyConflict("Idempotency-Key was already used with a different request body.")
+            return existing["status_code"], json.loads(existing["response_json"])
+        ref = _insert_application(con, **submit_kwargs)
+        response = response_builder(ref)
+        _record_idempotency(con, caller, key, request_hash, status_code, response, ts, ttl)
+        return status_code, response
 
 
 def update_status(ref: str, status: str, note: str = "", actor: str = "officer", path: Optional[Path] = None,
@@ -168,6 +278,7 @@ def reset(path: Optional[Path] = None) -> None:
     with connect(path) as con:
         con.execute("DELETE FROM applications")
         con.execute("DELETE FROM events")
+        con.execute("DELETE FROM idempotency")
 
 
 def encryption_status(path: Optional[Path] = None) -> dict:
