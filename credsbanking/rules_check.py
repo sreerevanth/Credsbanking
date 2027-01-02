@@ -219,6 +219,11 @@ def validate_pack(pack: Any, name: str, *, taken: dict[str, str] | None = None, 
     else:
         report.warnings.extend(f"no 'state_{lang}' translation" for lang in wanted if not pack.get(f"state_{lang}"))
 
+    for s in pack["schemes"]:
+        words = s.get("also_called", []) if isinstance(s, dict) else []
+        if not isinstance(words, list) or not all(isinstance(w, str) and w.strip() for w in words):
+            report.errors.append(f"schemes[{s.get('id')}]: 'also_called' must be a list of words")
+
     spellings = pack.get("also_written", [])
     if not isinstance(spellings, list) or not all(isinstance(s, str) and state_key(s) for s in spellings):
         report.errors.append("'also_written' must be a list of other ways to write the state")

@@ -205,6 +205,7 @@ these differences:
 
 - `state` is the full English name, with a translation such as `state_hi`. `also_written` lists other ways an owner may
   write it, such as `GJ`.
+- `also_called` lists words by which the chat recognises the scheme, in every script owners use.
 - `languages` lists the languages the pack is translated into. Hindi is required; other readers see English.
 - Each pack has its own `checked_on`. An old one is only a warning.
 - Use the state's own websites and resolutions as sources. If they leave something open, add

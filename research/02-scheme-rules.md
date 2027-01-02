@@ -140,6 +140,7 @@ The resolutions are in Gujarati, and two of them are scans. If one is moved, the
 
 - Whether a running business can get the loan. The resolution is about starting one.
 - Whether work such as dairy or poultry counts.
+- Whether meat or intoxicants are involved, unless the trade rules it out, such as tailoring.
 - Which earlier schemes count as "similar". Credsbanking asks about PMEGP, PM SVANidhi and MUDRA.
 - The qualification, if the owner has less than a year of experience. Credsbanking doesn't ask about school or training.
 

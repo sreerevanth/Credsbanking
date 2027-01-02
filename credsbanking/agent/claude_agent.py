@@ -55,9 +55,9 @@ TOOLS = [
     {"name": "analyze_case", "description": "Run the cash-flow profile, scheme rule engine and readiness score. Needs trade, loan_amount, is_new_unit and a statement. Shows result cards to the owner.",
      "input_schema": {"type": "object", "properties": {}}},
     {"name": "explain_scheme", "description": "Get the official rules, benefits and sources for one scheme.",
-     "input_schema": {"type": "object", "properties": {"scheme_id": {"type": "string", "enum": [
-         "pm_vishwakarma_t1", "pmmy_shishu", "pmmy_kishore", "pmmy_tarun", "pmmy_tarun_plus", "pmegp",
-         "stand_up_india", "cgfmu", "cgtmse"]}}, "required": ["scheme_id"]}},
+     "input_schema": {"type": "object", "properties": {"scheme_id": {"type": "string",
+         "description": "An id from analyze_case, which also has the owner's state schemes, or one of: pm_vishwakarma_t1, "
+                        "pmmy_shishu, pmmy_kishore, pmmy_tarun, pmmy_tarun_plus, pmegp, stand_up_india, cgfmu, cgtmse"}}, "required": ["scheme_id"]}},
     {"name": "prepare_application", "description": "Draft the loan application and document checklist for the owner to review. Needs owner_name and business_name.",
      "input_schema": {"type": "object", "properties": {}}},
 ]

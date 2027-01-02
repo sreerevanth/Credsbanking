@@ -9,6 +9,8 @@ from datetime import date
 import pytest
 
 from credsbanking import cli, schemes
+from credsbanking.agent.claude_agent import TOOLS
+from credsbanking.agent.offline import CaseState, OfflineAgent
 from credsbanking.models import Applicant
 from credsbanking.rules_check import validate_pack, validate_rules
 from credsbanking.schemes import (
@@ -103,13 +105,16 @@ def test_gujarat_eligible():
     ({"is_new_unit": False}, "needs_info"),
     ({"years_in_business": 0.5}, "needs_info"), ({"years_in_business": None}, "needs_info"),
     ({"prior_scheme_loan": True}, "needs_info"),
+    # Meat and intoxicants are excluded, so a trade that may involve them is never simply eligible.
+    ({"trade": "meat_shop", "sector": "trading"}, "needs_info"), ({"trade": "food_stall", "sector": "services"}, "needs_info"),
+    ({"trade": None}, "needs_info"),
     # A real failure still decides, whatever else is open.
     ({"is_new_unit": False, "age": 70}, "not_fit"),
 ])
 def test_gujarat_limits_and_open_questions(facts, status):
     r = vby(**facts)
     assert r.status == status
-    if status == "needs_info" and facts != {"age": None}:
+    if status == "needs_info" and facts != {"age": None}:  # an open point always comes with advice
         assert all(c.fix for c in r.criteria if c.status == "unknown")
 
 
@@ -152,6 +157,7 @@ def pack():
     (lambda p: p.update(also_written=["Goa"]), "another state"),
     (lambda p: p["schemes"][0].pop("sources"), "at least one official source"),
     (lambda p: p["schemes"][0]["criteria"][0].update(otherwise="pass"), "'otherwise' can only be"),
+    (lambda p: p["schemes"][0].update(also_called="Vajpayee"), "'also_called' must be a list"),
     (lambda p: p["schemes"][0].update(id="pmegp"), "already used in schemes.json"),
 ])
 def test_bad_packs_are_errors(pack, change, expected):
@@ -233,10 +239,26 @@ def test_api_shows_where_a_result_comes_from():
 
 
 def test_offline_agent_lists_the_state_schemes(monkeypatch):
-    from credsbanking.agent.offline import CaseState, OfflineAgent
     agent = OfflineAgent(CaseState(lang="en"))
     agent.start()
     assert "Vajpayee" not in agent.handle("which schemes")[0]["text"]
     agent.s.applicant.state = "Gujarat"
     assert "Vajpayee" in agent.handle("which schemes")[0]["text"]
     assert schemes.rules_path() == DEFAULT_RULES
+
+
+@pytest.mark.parametrize("lang, text, name", [
+    ("en", "tell me about Shri Vajpayee Bankable Yojana", "Shri Vajpayee"), ("hi", "वाजपेयी योजना क्या है", "श्री वाजपेयी")])
+def test_offline_agent_explains_a_state_scheme(lang, text, name):
+    agent = OfflineAgent(CaseState(lang=lang))
+    agent.start()
+    assert not any("cottage.gujarat.gov.in" in r["text"] for r in agent.handle(text))      # the state isn't known yet
+    agent.s.applicant.state = "Gujarat"
+    answer = agent.handle(text)[0]["text"]
+    assert name in answer and "cottage.gujarat.gov.in" in answer
+    assert "PMEGP" in agent.handle("what is pmegp")[0]["text"]
+
+
+def test_claude_tools_can_explain_a_state_scheme():
+    tool = next(t for t in TOOLS if t["name"] == "explain_scheme")
+    assert "enum" not in tool["input_schema"]["properties"]["scheme_id"]
